@@ -94,7 +94,6 @@ const initialStepStates: Partial<Record<WorkflowStep, StepState>> = {
   content: { status: "pending" },
   compliance: { status: "pending" },
   darren: { status: "pending" },
-  export: { status: "pending" },
 };
 
 export const useWorkflowStore = create<WorkflowStore>()(
@@ -819,14 +818,13 @@ export const useWorkflowStore = create<WorkflowStore>()(
             get().confirmDarren();
           }
           set({
-            activeStep: "export",
+            activeStep: "darren",
             stepStates: {
               ...get().stepStates,
-              export: { status: "done" },
               darren: { status: "done", confirmed: true },
             },
           });
-          get().addLog("系统", "全流程执行完成，可导出素材包", "success");
+          get().addLog("系统", "全流程执行完成，可在达人步复制素材包", "success");
         }
       },
 

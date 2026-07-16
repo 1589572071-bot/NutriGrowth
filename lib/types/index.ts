@@ -225,8 +225,7 @@ export type WorkflowStep =
   | "nutrition"
   | "compliance"
   | "content"
-  | "darren"
-  | "export";
+  | "darren";
 
 export const WORKFLOW_STEPS: Array<{
   id: WorkflowStep;
@@ -239,12 +238,11 @@ export const WORKFLOW_STEPS: Array<{
   { id: "nutrition", label: "营养知识", agent: "营养知识 Agent", owner: "品牌 / 产品运营" },
   {
     id: "content",
-    label: "内容创意（含合规）",
+    label: "内容创意",
     agent: "内容创意 + 合规审核 Agent",
     owner: "内容运营 / 合规审核",
   },
   { id: "darren", label: "达人匹配与分发", agent: "达人匹配 Agent", owner: "媒介运营" },
-  { id: "export", label: "导出素材", agent: "系统", owner: "内容运营" },
 ];
 
 export interface StepState {

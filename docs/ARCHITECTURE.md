@@ -231,12 +231,18 @@ interface FeishuService {
 
 | 组件 | 职责 |
 |------|------|
-| `stepper.tsx` | 工作流进度 |
-| `agent-settings-panel.tsx` | 每步设置项 + 负责人 |
-| `agent-output-panel.tsx` | AI 输出 + 可编辑剧本 Tab |
-| `confirm-gate.tsx` | 人工确认门禁 |
-| `compliance-meter.tsx` | 合规评分仪表 |
-| `pipeline-log.tsx` | 协作日志 |
+| `stepper.tsx` | 侧栏工作流进度（5 可见步） |
+| `agent-settings-panel.tsx` | 按步设置项 + 负责人徽章 |
+| `product-select-panel.tsx` | 选品主区 |
+| `insight/insight-workbench.tsx` | 洞察三列工作台 |
+| `nutrition/nutrition-workbench.tsx` | 营养双列 + 严禁词文本框 |
+| `content/content-workbench.tsx` | 内容创意 + 送审/复核 |
+| `content/compliance-embed-panel.tsx` | 抖音分镜嵌入式合规面板 |
+| `content/scene-card.tsx` | 分镜卡片编辑 |
+| `darren/darren-workbench.tsx` | 达人双轨池 + Brief + 飞书区 |
+| `compliance-meter.tsx` | 达人步右侧合规评分仪表 |
+| `confirm-gate.tsx` | 人工确认门禁（遗留，部分步已内联） |
+| `agent-output-panel.tsx` | Legacy 输出面板（主流程已改用各步 Workbench） |
 
 ### 知识库 `components/library/`
 

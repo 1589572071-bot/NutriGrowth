@@ -61,9 +61,6 @@ export function ProductSelectPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">选择产品</h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              从产品库选择 SKU，开始 Path A 内容生产流程
-            </p>
           </div>
           <input
             type="search"
@@ -154,10 +151,7 @@ export function ProductSelectPanel({
         </div>
       </div>
 
-      <footer className="shrink-0 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 px-4 py-3">
-        <p className="text-xs text-slate-500">
-          平台与剧本风格将在「内容创意」步配置，达人筛选在「达人匹配」步配置
-        </p>
+      <footer className="shrink-0 flex flex-wrap items-center justify-end gap-4 border-t border-slate-100 px-4 py-3">
         <button
           type="button"
           disabled={!selectedId}

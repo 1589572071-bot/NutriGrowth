@@ -65,9 +65,7 @@ export function AgentOutputPanel({
                 ))}
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-slate-400">点击「运行洞察 Agent」生成报告</p>
-          )}
+          ) : null}
         </section>
       )}
 
@@ -101,9 +99,7 @@ export function AgentOutputPanel({
                 </ul>
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-slate-400">等待营养知识 Agent…</p>
-          )}
+          ) : null}
         </section>
       )}
 
@@ -114,7 +110,7 @@ export function AgentOutputPanel({
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-semibold text-slate-900">多平台内容剧本</h3>
             {editable && (
-              <span className="text-xs text-brand-600">可编辑 · 修改后重新送审</span>
+              <span className="text-xs text-brand-600">可编辑</span>
             )}
           </div>
           {scripts ? (
@@ -236,9 +232,7 @@ export function AgentOutputPanel({
                 ))}
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-slate-400">等待内容创意 Agent 生成剧本…</p>
-          )}
+          ) : null}
         </section>
       )}
 
@@ -247,12 +241,6 @@ export function AgentOutputPanel({
           <h3 className="mb-3 font-semibold text-slate-900">剧本合规审核报告</h3>
           {ctx.compliance_score !== undefined ? (
             <div className="space-y-3 text-sm">
-              <p className="text-slate-600">
-                审核对象：全平台剧本拼接文本
-                {ctx.script_draft && (
-                  <span className="ml-2 text-amber-600">（含手动改稿）</span>
-                )}
-              </p>
               {ctx.risk_items && ctx.risk_items.length > 0 && (
                 <div>
                   <p className="font-medium text-slate-900">风险项</p>
@@ -297,37 +285,26 @@ export function AgentOutputPanel({
                 </div>
               )}
             </div>
-          ) : (
-            <p className="text-sm text-slate-400">提交剧本后运行合规审核 Agent…</p>
-          )}
+          ) : null}
         </section>
       )}
 
-      {(activeStep === "darren" || activeStep === "export" || ctx.darren_brief) && (
+      {(activeStep === "darren" || ctx.darren_brief) && (
         <section className="card">
-          <h3 className="mb-3 font-semibold text-slate-900">达人匹配 & Brief</h3>
+          <h3 className="mb-3 font-semibold text-slate-900">达人匹配</h3>
           {ctx.recommended_darrens ? (
-            <div className="space-y-3 text-sm">
-              <ul className="space-y-2">
-                {ctx.recommended_darrens.map((d) => (
-                  <li
-                    key={d.type}
-                    className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2"
-                  >
-                    <span>{d.type}</span>
-                    <span className="font-medium text-brand-700">匹配度 {d.match_score}%</span>
-                  </li>
-                ))}
-              </ul>
-              {ctx.darren_brief && (
-                <pre className="whitespace-pre-wrap rounded-md bg-brand-50 p-3 text-slate-700">
-                  {ctx.darren_brief}
-                </pre>
-              )}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-400">等待达人匹配 Agent…</p>
-          )}
+            <ul className="space-y-2 text-sm">
+              {ctx.recommended_darrens.map((d) => (
+                <li
+                  key={d.type}
+                  className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2"
+                >
+                  <span>{d.type}</span>
+                  <span className="font-medium text-brand-700">匹配度 {d.match_score}%</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </section>
       )}
     </div>

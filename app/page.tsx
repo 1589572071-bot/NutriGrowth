@@ -5,7 +5,7 @@ const paths = [
   {
     href: "/workflow/new",
     title: "新品内容生产",
-    desc: "选产品 → 6 Agent 串联 → 导出全套素材包",
+    desc: "选产品 → 5 步 Agent 串联 → 达人分发与素材包",
     tag: "Path A · 主 Demo",
     color: "border-brand-200 bg-brand-50",
   },

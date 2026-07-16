@@ -5,6 +5,8 @@ import {
   nutritionConfidenceColor,
   nutritionConfidenceLabel,
   nutritionConfidenceLevel,
+  parseRedlineText,
+  redlineClaimsToText,
 } from "@/lib/nutrition/utils";
 import type { NutritionData, NutritionDraftState } from "@/lib/types/nutrition";
 import type { WorkflowContext } from "@/lib/types";
@@ -160,10 +162,10 @@ export function NutritionWorkbench({
     }));
   };
 
-  const updateRedline = (id: string, patch: { text?: string; reason?: string }) => {
+  const updateRedlinesFromText = (text: string) => {
     onUpdateData((d) => ({
       ...d,
-      redline_claims: d.redline_claims.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+      redline_claims: parseRedlineText(text, d.redline_claims),
     }));
   };
 
@@ -208,14 +210,12 @@ export function NutritionWorkbench({
               #{ing}
             </span>
           ))}
-          <span className="text-[10px] text-slate-400">KG-RAG：标签过滤 → 图谱检索 → 向量补充</span>
         </div>
       </header>
 
       <div className="min-h-0 flex-1 p-2">
         {!data && (
           <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-200">
-            <p className="text-sm text-slate-500">尚未生成营养知识卡片</p>
             <button
               type="button"
               disabled={isRunning}
@@ -230,9 +230,7 @@ export function NutritionWorkbench({
         {data && draft && (
           <div className="grid h-full min-h-0 grid-rows-[auto_1fr_1fr_auto] grid-cols-2 gap-2">
             {/* OCR 成分解析条 */}
-            <div className="col-span-2 flex items-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
-              <span className="text-[10px] text-slate-500">📁 OCR Mock</span>
-              <span className="text-xs text-slate-700">已识别成分标签</span>
+            <div className="col-span-2 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
               <div className="flex flex-wrap gap-1">
                 {data.ocr_ingredients.map((ing) => (
                   <span
@@ -246,7 +244,7 @@ export function NutritionWorkbench({
             </div>
 
             {/* 白名单 | 红线 */}
-            <Panel title="备案允许表述" subtitle="合规白名单 · 可直接编辑">
+            <Panel title="备案允许表述">
               <ul className="space-y-2">
                 {data.compliant_claims.map((c) => (
                   <li
@@ -270,33 +268,19 @@ export function NutritionWorkbench({
               </ul>
             </Panel>
 
-            <Panel title="严禁涉及表述" subtitle="红线词清单 · 可直接编辑">
-              <ul className="space-y-2">
-                {data.redline_claims.map((r) => (
-                  <li
-                    key={r.id}
-                    className="rounded border border-red-100 bg-red-50/50 px-2 py-2"
-                  >
-                    <EditableField
-                      value={r.text}
-                      onSave={(text) => updateRedline(r.id, { text })}
-                      placeholder="红线表述"
-                    />
-                    <EditableField
-                      value={r.reason}
-                      onSave={(reason) => updateRedline(r.id, { reason })}
-                      multiline
-                      rows={2}
-                      className="mt-1.5"
-                      placeholder="违规原因"
-                    />
-                  </li>
-                ))}
-              </ul>
+            <Panel title="严禁涉及表述">
+              <EditableField
+                value={redlineClaimsToText(data.redline_claims)}
+                onSave={updateRedlinesFromText}
+                multiline
+                rows={5}
+                placeholder="每行填写一个禁用词或短语"
+                className="!border-red-200 !bg-red-50/40 focus:!border-red-300 focus:!ring-red-100"
+              />
             </Panel>
 
             {/* 科学依据 | 场景卖点 */}
-            <Panel title="专业成分 / 科学依据" subtitle="可直接编辑">
+            <Panel title="专业成分 / 科学依据">
               <ul className="space-y-2">
                 {data.selling_points.map((sp) => (
                   <li key={sp.id} className="rounded border border-slate-100 bg-slate-50 px-2 py-2">
@@ -323,7 +307,7 @@ export function NutritionWorkbench({
               </ul>
             </Panel>
 
-            <Panel title="场景化卖点话术" subtitle="勾选 · 反馈 · 可直接编辑">
+            <Panel title="场景化卖点话术">
               <ul className="space-y-2">
                 {data.selling_points.map((sp) => {
                   const selected = draft.selected_selling_point_ids.includes(sp.id);
@@ -400,7 +384,6 @@ export function NutritionWorkbench({
             {/* 引用源 — 只读，链接跳转原文 */}
             <div className="col-span-2 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2">
               <p className="text-[10px] font-semibold text-slate-700">科学依据引用源</p>
-              <p className="text-[10px] text-slate-500">知识输出依据 · 点击链接查看原文，不可编辑</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {data.scientific_backup.map((ref) => (
                   <div key={ref.id} className="rounded border border-slate-200 bg-white p-2.5">

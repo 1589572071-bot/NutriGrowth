@@ -12,7 +12,7 @@ export function confidenceLevel(score: number | null): "high" | "medium" | "low"
 export function confidenceLabel(level: "high" | "medium" | "low"): string {
   if (level === "high") return "高置信度";
   if (level === "medium") return "中置信度";
-  return "低置信度，建议人工确认";
+  return "低置信度";
 }
 
 export function confidenceColor(level: "high" | "medium" | "low"): string {

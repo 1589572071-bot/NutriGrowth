@@ -285,9 +285,6 @@ export function InsightWorkbench({
                 <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
                   {ctx.product_tags.target_audience[0]}
                 </span>
-                <span className="text-[10px] text-slate-400">
-                  检索：品类过滤 → 成分召回 → 人群痛点 · 点击各字段可编辑
-                </span>
               </div>
             )}
           </div>
@@ -300,7 +297,7 @@ export function InsightWorkbench({
         )}
         {data && data.confidence_overall !== null && data.confidence_overall <= 60 && (
           <div className="mt-2 rounded border border-red-200 bg-red-50 px-2 py-1 text-[10px] text-red-800">
-            低置信度：请至少勾选 1 个人群画像后方可继续
+            置信度过低
           </div>
         )}
       </header>
@@ -308,7 +305,6 @@ export function InsightWorkbench({
       <div className="min-h-0 flex-1 p-2">
         {!data && (
           <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-200">
-            <p className="text-sm text-slate-500">尚未生成洞察报告</p>
             <button
               type="button"
               disabled={isRunning}
@@ -322,7 +318,7 @@ export function InsightWorkbench({
 
         {data && draft && (
           <div className="grid h-full min-h-0 grid-cols-3 gap-2">
-            <Panel title="目标人群" subtitle="勾选目标 · 点击文字编辑">
+            <Panel title="目标人群">
               <div className="space-y-2">
                 {data.audiences.map((aud) => {
                   const selected = draft.selected_audience_ids.includes(aud.id);
@@ -370,7 +366,7 @@ export function InsightWorkbench({
               </div>
             </Panel>
 
-            <Panel title="场景痛点" subtitle="排序剔除 · 点击描述编辑">
+            <Panel title="场景痛点">
               <ul className="space-y-1.5">
                 {orderedPains.map((pain, i) => (
                   <li
@@ -426,7 +422,7 @@ export function InsightWorkbench({
               </ul>
             </Panel>
 
-            <Panel title="内容钩子" subtitle="切换版本 · 点击话术编辑">
+            <Panel title="内容钩子">
               <div className="space-y-2">
                 {orderedPains.map((pain) => {
                   const hooks = getHooksForPain(data, pain.id);

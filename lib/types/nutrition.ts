@@ -18,8 +18,10 @@ export interface CompliantClaim {
 
 export interface RedlineClaim {
   id: string;
+  /** 禁用词或短语（展示用，每项一条） */
   text: string;
-  reason: string;
+  /** 内部标注，不在 UI 展示 */
+  reason?: string;
   tags?: {
     violation_type: string;
     severity: "high" | "medium";

@@ -389,19 +389,13 @@ export function ContentWorkbench({
 
   const overallLevel = contentConfidenceLevel(data?.confidence_overall ?? null);
   const canConfirm = !!selectedVersion && !!data;
-  const durationHint =
-    activePlatform === "douyin" && totalSpeechSeconds > 20
-      ? "⚠️ 脚本过长，建议精简至 15-20 秒"
-      : activePlatform === "douyin" && totalSpeechSeconds < 10
-        ? "💡 脚本偏短，可增加 1-2 个分镜"
-        : null;
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="shrink-0 border-b border-slate-100 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
-            {auditMode ? "内容创意 · 合规审核" : "内容创意（含合规）"}
+            {auditMode ? "内容创意 · 合规审核" : "内容创意"}
           </h2>
           <span className="text-xs text-slate-500">· {ctx.product_name}</span>
           {auditMode && (
@@ -419,17 +413,12 @@ export function ContentWorkbench({
         </div>
         {reviewStatus === "pending" && !auditMode && (
           <p className="mt-1.5 rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-800">
-            ⚠️ 已送审，等待 @王法务 复核。Demo：点击底部「模拟合规人员入口」进入审核模式。
+            待 @王法务 复核
           </p>
         )}
         {reviewStatus === "approved" && complianceConfirmed && (
           <p className="mt-1.5 rounded bg-emerald-50 px-2 py-1 text-[10px] text-emerald-800">
-            ✅ 合规已通过，可进入达人匹配。
-          </p>
-        )}
-        {complianceBlocked && !auditMode && (
-          <p className="mt-1.5 rounded bg-red-50 px-2 py-1 text-[10px] text-red-800">
-            🔴 合规未通过或被驳回，请修改分镜后重新提交。
+            已通过
           </p>
         )}
         {data && (
@@ -449,9 +438,6 @@ export function ContentWorkbench({
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2">
         {!data ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-            <p className="text-sm text-slate-500">
-              基于已确认的洞察与营养知识，生成多平台结构化脚本
-            </p>
             <button
               type="button"
               disabled={isRunning}
@@ -564,7 +550,7 @@ export function ContentWorkbench({
                       <p className="text-[10px] font-semibold text-slate-700">执行级分镜脚本</p>
                       {activePlatform === "douyin" && (
                         <span className="text-[10px] text-slate-500">
-                          {durationHint ?? `预估口播 ${totalSpeechSeconds}s`}
+                          预估口播 {totalSpeechSeconds}s
                         </span>
                       )}
                     </div>
@@ -663,9 +649,7 @@ export function ContentWorkbench({
                     )}
 
                     <div className="shrink-0 border-t border-amber-100 bg-amber-50/40 px-2 py-1.5">
-                      <p className="text-[10px] font-medium text-amber-900">
-                        合规底条 · 不可编辑 ✅ 已注入
-                      </p>
+                      <p className="text-[10px] font-medium text-amber-900">合规底条</p>
                       <p className="text-[10px] text-amber-800">{data.legal_notice}</p>
                     </div>
                   </>
@@ -720,7 +704,7 @@ export function ContentWorkbench({
                     onClick={onEnterAuditMode}
                     className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-100"
                   >
-                    模拟：合规人员入口
+                    法务复核
                   </button>
                 )}
                 {complianceConfirmed ? (

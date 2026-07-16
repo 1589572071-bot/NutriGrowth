@@ -44,11 +44,9 @@ export function ComplianceEmbedPanel({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="shrink-0 border-b border-slate-100 bg-slate-50 px-2 py-1.5">
-        <p className="text-[10px] font-semibold text-slate-800">
-          {auditMode ? "⚖️ 合规审核工作台" : "⚖️ 合规嵌入式面板"}
-        </p>
+        <p className="text-[10px] font-semibold text-slate-800">⚖️ 合规审核</p>
         {auditMode && (
-          <p className="mt-0.5 text-[10px] text-amber-700">只读模式 · @王法务 复核中</p>
+          <p className="mt-0.5 text-[10px] text-amber-700">@王法务</p>
         )}
       </div>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
@@ -57,11 +55,6 @@ export function ComplianceEmbedPanel({
           <p className="mt-1 text-xs text-slate-800">
             状态：{statusLabel} · C_score：{displayScore}
           </p>
-          {agentScore !== undefined && agentScore !== score && (
-            <p className="mt-0.5 text-[10px] text-slate-500">
-              分镜预检 {score} · Agent 全量 {agentScore}
-            </p>
-          )}
           <p className="mt-0.5 text-[10px] text-slate-500">
             风险：P0[{countSeverity(openHits, "P0")}] P1[{countSeverity(openHits, "P1")}] P2[
             {countSeverity(openHits, "P2")}]
@@ -70,7 +63,7 @@ export function ComplianceEmbedPanel({
 
         {auditMode && riskItems.length > 0 && (
           <div className="rounded border border-slate-100 p-2">
-            <p className="text-[10px] font-medium text-slate-700">Agent 全量审计报告</p>
+            <p className="text-[10px] font-medium text-slate-700">审计报告</p>
             <ul className="mt-1 space-y-1">
               {riskItems.map((r, i) => (
                 <li key={i} className="rounded border border-slate-100 px-2 py-1 text-[10px]">
@@ -90,7 +83,7 @@ export function ComplianceEmbedPanel({
         )}
 
         <div className="rounded border border-slate-100 p-2">
-          <p className="text-[10px] font-medium text-slate-700">违规详情（点击定位分镜）</p>
+          <p className="text-[10px] font-medium text-slate-700">违规详情</p>
           {openHits.length === 0 ? (
             <p className="mt-1 text-[10px] text-emerald-600">🟢 当前版本分镜均通过校验</p>
           ) : (
@@ -152,7 +145,7 @@ export function ComplianceEmbedPanel({
               type="button"
               className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-[10px] text-slate-600 hover:bg-slate-50"
             >
-              📋 完整审计报告（Mock）
+              📋 完整审计报告
             </button>
           </>
         )}

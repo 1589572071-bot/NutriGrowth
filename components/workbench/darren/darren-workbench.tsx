@@ -7,17 +7,21 @@ import {
   formatCurrency,
   formatFans,
   getPrimaryKol,
+  getScriptPreview,
   getSelectedVersionName,
 } from "@/lib/darren/utils";
+import { getLibraryService } from "@/lib/services/library-index";
+import { buildExportMarkdown, getActiveScripts } from "@/lib/utils";
 import type { DarrenDraftState, RecommendedInfluencer } from "@/lib/types/darren";
 import type { WorkflowContext } from "@/lib/types";
 
 interface DarrenWorkbenchProps {
   ctx: WorkflowContext;
   isRunning: boolean;
+  darrenConfirmed?: boolean;
   onRunDarren: () => void;
   onUpdateDraft: (patch: Partial<DarrenDraftState>) => void;
-  onConfirm: () => void;
+  onConfirm: () => boolean;
 }
 
 function kolQuote(kol: RecommendedInfluencer): number {
@@ -107,13 +111,7 @@ function buildOrderedPool(
   return ordered;
 }
 
-function KolCardScroller({
-  children,
-  count,
-}: {
-  children: React.ReactNode;
-  count: number;
-}) {
+function KolCardScroller({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative -mx-1">
       <div
@@ -123,31 +121,8 @@ function KolCardScroller({
       >
         {children}
       </div>
-      {count > 3 && (
-        <p className="pointer-events-none mt-0.5 text-center text-[10px] text-slate-400">
-          ← 左右滑动查看更多达人 →
-        </p>
-      )}
     </div>
   );
-}
-
-function buildScoreExplanation(kol: RecommendedInfluencer): string {
-  const s = kol.match_scores;
-  const composite = Math.round(s.composite_score * 100);
-  const persona = Math.round(s.persona_fit * 100);
-  const content = Math.round(s.content_fit * 100);
-  const roi = Math.round(s.roi_predict * 100);
-
-  return [
-    `${kol.kol_name} 的综合匹配分为 ${composite} 分，算法按「人群 40% + 内容 35% + ROI 25%」加权得出。`,
-    `人群拟合 ${persona} 分：粉丝画像与斯伯特「精致宝妈」Baseline 重合度高，${persona >= 85 ? "属于高度匹配人群。" : "与目标人群有一定重叠。"}`,
-    `内容契合 ${content} 分：近期内容标签与本次脚本方向${content >= 85 ? "高度一致" : "较为接近"}。${kol.reasoning_trace.includes("成分党") ? "成分党达人获得额外加权。" : ""}`,
-    `ROI 预测 ${roi} 分：${kol.roi_avg_6m != null ? `近 6 个月历史 ROI 均值 ${kol.roi_avg_6m.toFixed(2)}。` : "基于互动率与粉丝量级估算。"}${kol.historical_tag === "HIGH_REPURCHASE" ? " 历史合作表现优秀，额外 +0.15 奖励分。" : ""}`,
-    kol.spt_exclusive_insight,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
 }
 
 function ScoreExplainModal({
@@ -187,7 +162,7 @@ function ScoreExplainModal({
         <div className="flex items-start justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
           <div className="min-w-0 pr-2">
             <p id="score-modal-title" className="text-sm font-semibold text-slate-900">
-              匹配分解读
+              匹配分
             </p>
             <p className="mt-0.5 truncate text-xs text-slate-500">{kol.kol_name}</p>
           </div>
@@ -222,19 +197,8 @@ function ScoreExplainModal({
             ))}
           </div>
 
-          <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              推荐理由
-            </p>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-              {buildScoreExplanation(kol)}
-            </p>
-          </div>
-
-          {kol.reasoning_trace && (
-            <p className="text-[11px] text-slate-500">
-              算法加权：{kol.reasoning_trace}
-            </p>
+          {kol.spt_exclusive_insight && (
+            <p className="text-sm leading-relaxed text-slate-700">{kol.spt_exclusive_insight}</p>
           )}
         </div>
       </div>
@@ -404,46 +368,51 @@ function KolPoolCard({
 }
 
 function BriefPreview({
-  brief,
   briefId,
   ctx,
   primaryName,
+  scriptPreview,
+  onCopyBrief,
+  briefCopied,
 }: {
-  brief: string;
   briefId: string;
   ctx: WorkflowContext;
   primaryName?: string;
+  scriptPreview: string;
+  onCopyBrief: () => void;
+  briefCopied: boolean;
 }) {
-  const claims = ctx.compliant_claims?.slice(0, 4) ?? [];
   const forbidden = ctx.forbidden_claims?.slice(0, 3) ?? [];
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white">
       <div className="border-b border-slate-100 bg-white/80 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-slate-900">达人 Brief</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500">
-            {briefId}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-slate-900">合作 Brief</span>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500">
+              {briefId}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onCopyBrief}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[10px] text-slate-700 hover:bg-slate-50"
+          >
+            {briefCopied ? "已复制 ✓" : "复制 Brief"}
+          </button>
         </div>
-        <p className="mt-0.5 text-[10px] text-slate-500">{ctx.product_name} · 首选 {primaryName ?? "待选定"}</p>
+        <p className="mt-1 text-[11px] text-slate-600">
+          {ctx.product_name} · 首选 <span className="font-medium">{primaryName ?? "待选定"}</span>
+        </p>
       </div>
 
-      <div className="grid gap-3 p-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-brand-100 bg-brand-50/50 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-700">核心卖点</p>
-          <ul className="mt-2 space-y-1">
-            {claims.length > 0 ? (
-              claims.map((c) => (
-                <li key={c} className="flex gap-1.5 text-[11px] text-slate-700">
-                  <span className="text-brand-500">•</span>
-                  {c}
-                </li>
-              ))
-            ) : (
-              <li className="text-[11px] text-slate-500">见完整 Brief 正文</li>
-            )}
-          </ul>
+      <div className="space-y-3 p-3">
+        <div className="rounded-lg border border-slate-100 bg-white p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">脚本摘要</p>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
+            {scriptPreview.length > 120 ? `${scriptPreview.slice(0, 120)}…` : scriptPreview}
+          </p>
         </div>
 
         <div className="rounded-lg border border-red-100 bg-red-50/30 p-3">
@@ -452,7 +421,7 @@ function BriefPreview({
             {forbidden.map((c) => (
               <li key={c} className="flex gap-1.5 text-[11px] text-slate-700">
                 <span className="text-red-400">✕</span>
-                禁止：{c}
+                {c}
               </li>
             ))}
             <li className="flex gap-1.5 text-[11px] text-slate-700">
@@ -460,15 +429,6 @@ function BriefPreview({
               必须标注：保健食品不是药物，不能代替药物治疗疾病
             </li>
           </ul>
-        </div>
-
-        <div className="rounded-lg border border-slate-100 bg-white p-3 sm:col-span-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">完整 Brief</p>
-          <div className="mt-2 max-h-36 overflow-y-auto rounded-md bg-slate-50/80 p-3">
-            <pre className="whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-slate-700">
-              {brief}
-            </pre>
-          </div>
         </div>
       </div>
     </div>
@@ -498,6 +458,7 @@ function Panel({
 export function DarrenWorkbench({
   ctx,
   isRunning,
+  darrenConfirmed = false,
   onRunDarren,
   onUpdateDraft,
   onConfirm,
@@ -507,6 +468,11 @@ export function DarrenWorkbench({
   const [quotationSent, setQuotationSent] = useState(draft?.quotation_sent ?? false);
   const [distributed, setDistributed] = useState(draft?.distribution_confirmed ?? false);
   const [scoreModalKol, setScoreModalKol] = useState<RecommendedInfluencer | null>(null);
+  const [copiedPackage, setCopiedPackage] = useState(false);
+  const [savedLibrary, setSavedLibrary] = useState(false);
+  const [copiedBrief, setCopiedBrief] = useState(false);
+
+  const scriptPreview = useMemo(() => getScriptPreview(ctx), [ctx]);
 
   const primary = useMemo(
     () => (data && draft ? getPrimaryKol(data, draft) : undefined),
@@ -557,6 +523,73 @@ export function DarrenWorkbench({
   const cScore = ctx.compliance_score ?? 0;
   const canDistribute = cScore >= 70 && !!primary && !distributed;
 
+  const handleCopyBrief = async () => {
+    const text = ctx.darren_brief ?? data?.brief;
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    setCopiedBrief(true);
+    setTimeout(() => setCopiedBrief(false), 2000);
+  };
+
+  const handleExportPackage = async () => {
+    const scripts = getActiveScripts(ctx);
+    const md = buildExportMarkdown({
+      product_name: ctx.product_name,
+      target_audience: ctx.target_audience,
+      pain_points: ctx.pain_points,
+      compliant_claims: ctx.compliant_claims,
+      compliance_score: ctx.compliance_score,
+      compliant_version: ctx.compliant_version,
+      xiaohongshu_copy: scripts?.xiaohongshu_copy,
+      douyin_script: scripts?.douyin_script,
+      darren_brief: ctx.darren_brief ?? data?.brief,
+      brief_id: ctx.brief_id ?? data?.brief_id,
+    });
+    await navigator.clipboard.writeText(md);
+    setCopiedPackage(true);
+    setTimeout(() => setCopiedPackage(false), 2000);
+  };
+
+  const handleSaveToLibrary = async () => {
+    const scripts = getActiveScripts(ctx);
+    if (!scripts) return;
+    const svc = getLibraryService();
+    const briefId = ctx.brief_id ?? data?.brief_id;
+
+    if (scripts.douyin_script) {
+      await svc.createContentAsset({
+        id: "",
+        title: `${ctx.product_name} · 抖音脚本`,
+        platform: "douyin",
+        tags: ctx.content_tags ?? [],
+        script_summary: scripts.douyin_script.scenes
+          .map((s) => `[${s.time}] ${s.copy}`)
+          .join(" → "),
+        product_id: ctx.product_id,
+        source_brief_id: briefId,
+        created_at: new Date().toISOString(),
+      });
+    }
+    if (scripts.xiaohongshu_copy) {
+      await svc.createContentAsset({
+        id: "",
+        title: `${ctx.product_name} · 小红书笔记`,
+        platform: "xiaohongshu",
+        tags: ctx.content_tags ?? [],
+        script_summary: scripts.xiaohongshu_copy.slice(0, 120),
+        product_id: ctx.product_id,
+        source_brief_id: briefId,
+        created_at: new Date().toISOString(),
+      });
+    }
+    setSavedLibrary(true);
+    setTimeout(() => setSavedLibrary(false), 2000);
+  };
+
+  const handleConfirmComplete = () => {
+    onConfirm();
+  };
+
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="shrink-0 border-b border-slate-100 px-4 py-2.5">
@@ -586,7 +619,6 @@ export function DarrenWorkbench({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {!data ? (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-            <p className="text-sm text-slate-500">基于已通过合规的脚本，运行三维匹配算法推荐达人</p>
             <button
               type="button"
               disabled={isRunning}
@@ -598,14 +630,11 @@ export function DarrenWorkbench({
           </div>
         ) : (
           <>
-            <Panel
-              title="🎯 达人双轨池"
-              subtitle={`共 ${data.recommended_influencers.length} 位候选 · 左右滑动浏览 · 点击匹配分查看推荐理由`}
-            >
+            <Panel title="🎯 达人双轨池">
               {orderedPool.length === 0 ? (
-                <p className="text-[11px] text-slate-500">暂无推荐达人，请重新匹配</p>
+                <p className="text-[11px] text-slate-500">暂无推荐达人</p>
               ) : (
-                <KolCardScroller count={orderedPool.length}>
+                <KolCardScroller>
                   {orderedPool.map(({ kol, role }) => (
                     <KolPoolCard
                       key={kol.kol_id}
@@ -628,13 +657,15 @@ export function DarrenWorkbench({
             </Panel>
 
             <BriefPreview
-              brief={data.brief}
               briefId={data.brief_id}
               ctx={ctx}
               primaryName={primary?.kol_name}
+              scriptPreview={scriptPreview}
+              onCopyBrief={handleCopyBrief}
+              briefCopied={copiedBrief}
             />
 
-            <Panel title="✉️ 飞书媒介建联" subtitle="询价 · 分发 · 终审">
+            <Panel title="✉️ 飞书媒介建联">
               <div className="space-y-2 text-[10px] text-slate-600">
                 <p>
                   当前首选：{primary?.kol_name ?? "—"} · 合规 C_score {cScore}
@@ -651,9 +682,17 @@ export function DarrenWorkbench({
                   </button>
                   <button
                     type="button"
+                    onClick={handleExportPackage}
                     className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50"
                   >
-                    📦 生成素材包
+                    {copiedPackage ? "已复制素材包 ✓" : "📦 复制素材包"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveToLibrary}
+                    className="rounded-md border border-brand-300 bg-brand-50 px-3 py-1.5 text-brand-700 hover:bg-brand-100"
+                  >
+                    {savedLibrary ? "已保存 ✓" : "保存至资产库"}
                   </button>
                   <button
                     type="button"
@@ -676,15 +715,28 @@ export function DarrenWorkbench({
 
       {data && draft && (
         <footer className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
-          <p className="text-[10px] text-slate-500">首选 {primary?.kol_name ?? "未选定"}</p>
-          <button
-            type="button"
-            disabled={!primary}
-            onClick={onConfirm}
-            className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
-          >
-            确认并进入导出
-          </button>
+          <p className="text-[10px] text-slate-500">
+            首选 {primary?.kol_name ?? "未选定"}
+            {darrenConfirmed && " · ✅ 流程已完成"}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              disabled={!data}
+              onClick={handleExportPackage}
+              className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {copiedPackage ? "已复制 ✓" : "复制素材包"}
+            </button>
+            <button
+              type="button"
+              disabled={!primary || darrenConfirmed}
+              onClick={handleConfirmComplete}
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
+            >
+              {darrenConfirmed ? "已完成 ✓" : "确认并完成"}
+            </button>
+          </div>
         </footer>
       )}
     </div>

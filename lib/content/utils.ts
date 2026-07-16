@@ -52,7 +52,7 @@ export function contentConfidenceLevel(
 export function contentConfidenceLabel(level: "high" | "medium" | "low"): string {
   if (level === "high") return "高匹配度";
   if (level === "medium") return "中匹配度";
-  return "建议人工调整";
+  return "低匹配度";
 }
 
 export function contentConfidenceColor(level: "high" | "medium" | "low"): string {

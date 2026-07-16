@@ -37,7 +37,7 @@
 | 路由 | 名称 | 类型 | 核心用户 |
 |------|------|------|---------|
 | `/` | 首页 | 入口 | 所有人 |
-| `/workflow/new` | 新品内容生产 | Path A 主流程 | 内容运营 |
+| `/workflow/new` | 新品内容生产 | Path A 主流程（5 步） | 内容运营 |
 | `/compliance` | 合规快审 | Path B 独立工具 | 合规审核团队 |
 | `/demo/closed-loop` | 增长闭环 | Path C 演示 | 品牌增长 |
 | `/library` | 知识库中枢 | 数据维护 | 品牌/合规/内容运营 |
@@ -46,8 +46,8 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Path A  新品内容生产（主 Demo）                              │
-│  选品 → 洞察 → 营养 → 内容 → 合规 → 达人 → 导出              │
+│  Path A  新品内容生产（主 Demo · 5 步）                        │
+│  选品 → 洞察 → 营养 → 内容创意（含合规）→ 达人匹配与分发        │
 ├─────────────────────────────────────────────────────────────┤
 │  Path B  合规快审                                            │
 │  粘贴达人脚本 → 五层检测 → 风险报告 + 合规改写版               │
@@ -71,18 +71,21 @@ flowchart LR
     Insight --> Nutrition[营养知识]
     Nutrition --> Content[内容创意]
     Content --> Compliance[剧本合规审核]
-    Compliance --> Darren[达人匹配]
-    Darren --> Export[导出素材]
+    Compliance --> Darren[达人匹配与分发]
 
     Compliance -->|"不通过"| Fix[手动改稿或重新生成]
     Fix --> Compliance
 ```
+
+**侧栏可见步骤（5 步）**：选择产品 → 用户洞察 → 营养知识 → 内容创意 → 达人匹配与分发
 
 **管道执行顺序**（代码 `PIPELINE_ORDER`）：
 
 ```
 insight → nutrition → content → compliance → darren
 ```
+
+合规在 UI 上并入「内容创意」步，不再单独占 Stepper 节点。
 
 ### 3.2 逐步规格
 
@@ -113,53 +116,48 @@ insight → nutrition → content → compliance → darren
 |----|------|
 | 负责人 | 品牌 / 产品运营 |
 | Agent 输入 | 产品备案信息 + `target_audience` |
-| Agent 输出 | `compliant_claims`, `forbidden_claims`, `scenario_copy`, `scientific_backup` |
-| 数据来源 | `/library` 产品库（可跳转核对） |
-| 用户操作 |「运行营养 Agent」→ 核对允许/禁止表述 |
+| Agent 输出 | `compliant_claims`, `redline_claims`, `selling_points`, `scientific_backup` |
+| UI 布局 | 左：备案允许表述；右：**严禁涉及表述**（单文本框，每行一个禁用词/短语，可编辑） |
+| 数据来源 | `/library` 产品库（Agent 设置可跳转） |
+| 用户操作 |「运行营养 Agent」→ 编辑严禁词 · 勾选卖点 →「确认营养知识」 |
 | 下游用途 | **硬约束供内容 Agent 引用**，本步不单独合规门禁 |
 
-#### Step 3 · 内容创意 Agent
+#### Step 3 · 内容创意 Agent（含合规）
 
 | 项 | 内容 |
 |----|------|
-| 负责人 | 内容运营 |
-| Agent 输入 | `pain_points`, `scenario_copy`, `compliant_claims`, `forbidden_claims`, `platform`, `darren_style` |
-| Agent 输出 | `xiaohongshu_copy`, `douyin_script`, `live_script`, `content_tags` |
-| 设置项 | 平台覆盖、参考模板（内容资产库，可选） |
-| 用户操作 |「运行内容 Agent」→ **编辑剧本**（三平台 Tab）→「确认内容剧本」→「提交合规审核」 |
-| 说明 | 生成时注入 `forbidden_claims`，允许创意发挥，合规步兜底 |
+| 负责人 | 内容运营 / 合规审核 |
+| Agent 输入 | 洞察确认载荷、营养约束、`platform`、`darren_style` |
+| Agent 输出 | 多平台多版本剧本（小红书 / 抖音分镜 / 直播） |
+| UI 布局 | 策略控制台 + A/B 版本选择；抖音分镜左编辑、右 `compliance-embed-panel` |
+| 设置项 | 参考模板、合规审核范围、审核严格度 |
+| 用户操作 |「运行内容 Agent」→ 编辑分镜 →「提交审核并 CC 合规人员」→ 法务复核 → 进入达人匹配 |
+| 说明 | 分镜级预检 + Agent 全量审核；`blocked` 时顶栏提示并可一键重新生成 |
 
-#### Step 4 · 剧本合规审核 Agent
+#### Step 4 · 剧本合规审核（并入内容步）
 
 | 项 | 内容 |
 |----|------|
 | 负责人 | 合规审核团队 |
-| 审核对象 | `flattenScriptsForAudit(scripts)` 拼接全文（小红书 + 抖音分镜 + 直播口播 + 标注） |
-| Agent 输出 | `compliance_score`, `risk_items`, `modification_suggestions`, `compliant_version`, `blocked_flag` |
-| 检测维度 | L1 违禁词 · L2 功效越界 · L3 绝对化 · L4 强制标注 · L5 剧本合理性 |
+| 审核对象 | `flattenScriptsForAudit(scripts)` 拼接全文 + 抖音分镜字段级扫描 |
+| Agent 输出 | `compliance_score`, `risk_items`, `modification_suggestions`, `blocked_flag` |
 | 门禁规则 | `blocked_flag=true` 或 `score<60` → 阻断达人匹配 |
-| 用户操作（通过） | 查看风险 →「剧本合规确认」 |
-| 用户操作（驳回） | **手动修改剧本** +「重新送审」 / **重新生成内容** |
+| 用户操作（通过） | 法务「审核通过」或运营确认 → 进入达人步 |
+| 用户操作（驳回） | 修改分镜后重新提交 / 顶栏「重新生成内容」 |
 | 确认类型 | **硬确认**（唯一必审节点） |
 
 #### Step 5 · 达人匹配 Agent
 
 | 项 | 内容 |
 |----|------|
-| 负责人 | 达人管理 |
+| 负责人 | 媒介运营 |
 | 前置条件 | `compliance.confirmed === true` 且非 blocked |
-| Agent 输入 | 已通过合规的剧本 + `target_audience` + `content_tags` |
-| Agent 输出 | `recommended_darrens`, `darren_brief`, `brief_id` |
+| Agent 输入 | 合规放行剧本 + 人群 Baseline + 外部达人池 Mock |
+| Agent 输出 | 双轨池推荐（1 主推 + 4 备选）、Brief、匹配分 |
+| UI 布局 | 横滑达人卡片 · 匹配分弹窗 · Brief 预览 · 飞书媒介区 |
 | 设置项 | 预算区间、优先达人类型 |
-| 用户操作 |「运行达人匹配 Agent」→「确认 Brief」 |
-
-#### Step 6 · 导出素材
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 内容运营 |
-| 用户操作 |「复制素材包」（Markdown）/「保存至内容资产库」 |
-| 导出内容 | 洞察摘要、合规评分、三平台剧本、达人 Brief、AI 生成标识 |
+| 用户操作 |「运行达人匹配 Agent」→ 设主推/备选 → 飞书询价 →「复制素材包」/「保存至资产库」→「确认并完成」 |
+| 导出能力 | 素材包 Markdown 一键复制（原独立导出步已并入本步） |
 
 ---
 
@@ -247,8 +245,10 @@ insight → nutrition → content → compliance → darren
 | 类型定义 | `lib/types/index.ts` | WorkflowContext、Agent I/O |
 | Mock Agent | `lib/services/mock-agent-service.ts` | 六 Agent 模拟 |
 | 合规检测 | `lib/compliance/keyword-matcher.ts` | 词库匹配 |
+| 分镜合规 | `lib/content/scene-compliance.ts` | 抖音分镜字段级预检 |
+| 达人匹配 | `lib/darren/match-engine.ts` | 三维加权 + 双轨池 |
 | 剧本拼接 | `lib/utils.ts` → `flattenScriptsForAudit` | 合规输入 |
-| 工作台 UI | `components/workbench/*` | Stepper、输出、设置、确认 |
+| 工作台 UI | `components/workbench/*` | 各步 Workbench + Stepper + 设置 |
 
 ### 7.3 环境变量
 
@@ -267,17 +267,42 @@ NEXT_PUBLIC_USE_MOCK=false   # 接入后端 API
 
 ## 8. 工作台 UI 布局
 
-Path A 页面 `/workflow/new` 三栏结构：
+Path A 页面 `/workflow/new` 为**左栏 + 主工作区**（达人步可选右侧合规摘要栏）：
 
 ```
-┌──────────────┬──────────────────────────┬──────────────┐
-│ 左栏 25%     │ 中栏 50%                 │ 右栏 25%     │
-├──────────────┼──────────────────────────┼──────────────┤
-│ 工作流进度   │ 操作按钮区               │ 合规仪表     │
-│ Agent 设置   │ 确认门禁（按需）         │ 风险摘要     │
-│ 协作日志     │ AI 输出 / 可编辑剧本     │ （合规步起） │
-└──────────────┴──────────────────────────┴──────────────┘
+┌─────────────────┬──────────────────────────────────────────────┐
+│ 左栏 w-52       │ 主工作区                                      │
+├─────────────────┼──────────────────────────────────────────────┤
+│ 标题            │ 工具条：一键跑通全流程 · 单步 Agent · 重置    │
+│ Stepper（5步）  │ 状态条：合规未通过（内容步 blocked 时）       │
+│ Agent 设置      │ 当前步 Workbench（见下表）                    │
+│ · 负责人徽章    │                                               │
+│ · 按步表单项    │ 达人步右侧 w-52：ComplianceMeter + 风险摘要   │
+└─────────────────┴──────────────────────────────────────────────┘
 ```
+
+### 8.1 侧栏 Stepper（可见 5 步）
+
+| 序号 | 步骤 | Workbench 组件 |
+|------|------|----------------|
+| 0 | 选择产品 | `product-select-panel.tsx` |
+| 1 | 用户洞察 | `insight-workbench.tsx` — 三列：目标人群 / 场景痛点 / 内容钩子 |
+| 2 | 营养知识 | `nutrition-workbench.tsx` — 备案表述 \| 严禁词（单文本框，每行一词）/ 卖点 / 引用源 |
+| 3 | 内容创意 | `content-workbench.tsx` — 平台与 A/B 版本、分镜编辑；抖音右侧 `compliance-embed-panel` |
+| 4 | 达人匹配与分发 | `darren-workbench.tsx` — 横滑双轨池、Brief、飞书询价、复制素材包 |
+
+> 管道内部仍执行 `insight → nutrition → content → compliance → darren`，合规在 UI 上合并进「内容创意」步，不再单独占 Stepper 节点。
+
+### 8.2 Agent 设置面板（左栏底部）
+
+各步统一 `text-[10px]` 样式规范：
+
+| 步骤 | 设置项 |
+|------|--------|
+| 洞察 | 营销策略（偏转化/偏曝光）、检索数据源、产品标签摘要 |
+| 营养 | 产品库跳转链接 |
+| 内容 | 参考模板、合规审核范围、审核严格度 |
+| 达人 | 预算区间、优先达人类型 |
 
 子页面左上角有**返回首页**箭头（`components/layout/header.tsx`）。
 

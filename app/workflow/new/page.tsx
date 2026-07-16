@@ -1,26 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AgentOutputPanel } from "@/components/workbench/agent-output-panel";
 import { AgentSettingsPanel } from "@/components/workbench/agent-settings-panel";
 import { InsightWorkbench } from "@/components/workbench/insight/insight-workbench";
 import { NutritionWorkbench } from "@/components/workbench/nutrition/nutrition-workbench";
 import { ContentWorkbench } from "@/components/workbench/content/content-workbench";
 import { DarrenWorkbench } from "@/components/workbench/darren/darren-workbench";
 import { ComplianceMeter } from "@/components/workbench/compliance-meter";
-import { ConfirmGate } from "@/components/workbench/confirm-gate";
 import { ProductSelectPanel } from "@/components/workbench/product-select-panel";
 import { Stepper } from "@/components/workbench/stepper";
 import { getLibraryService } from "@/lib/services/library-index";
 import { useWorkflowStore } from "@/lib/store/workflow-store";
-import { buildExportMarkdown, getActiveScripts } from "@/lib/utils";
-import type { GeneratedScripts, Product, RiskItem, WorkflowStep } from "@/lib/types";
+import type { Product, RiskItem, WorkflowStep } from "@/lib/types";
 
 export default function WorkflowPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const {
     ctx,
@@ -47,11 +42,9 @@ export default function WorkflowPage() {
     setContentViewMode,
     updateDarrenDraft,
     confirmDarren,
-    editScripts,
     runStep,
     runFullPipeline,
     regenerateContent,
-    confirmStep,
     setActiveStep,
     reset,
   } = useWorkflowStore();
@@ -81,70 +74,9 @@ export default function WorkflowPage() {
     if (product) selectProduct(product);
   };
 
-  const handleExport = async () => {
-    if (!ctx) return;
-    const scripts = getActiveScripts(ctx);
-    const md = buildExportMarkdown({
-      product_name: ctx.product_name,
-      target_audience: ctx.target_audience,
-      pain_points: ctx.pain_points,
-      compliant_claims: ctx.compliant_claims,
-      compliance_score: ctx.compliance_score,
-      compliant_version: ctx.compliant_version,
-      xiaohongshu_copy: scripts?.xiaohongshu_copy,
-      douyin_script: scripts?.douyin_script,
-      darren_brief: ctx.darren_brief,
-      brief_id: ctx.brief_id,
-    });
-    await navigator.clipboard.writeText(md);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleSaveToLibrary = async () => {
-    if (!ctx) return;
-    const scripts = getActiveScripts(ctx);
-    if (!scripts) return;
-    const svc = getLibraryService();
-
-    if (scripts.douyin_script) {
-      await svc.createContentAsset({
-        id: "",
-        title: `${ctx.product_name} · 抖音脚本`,
-        platform: "douyin",
-        tags: ctx.content_tags ?? [],
-        script_summary: scripts.douyin_script.scenes
-          .map((s) => `[${s.time}] ${s.copy}`)
-          .join(" → "),
-        product_id: ctx.product_id,
-        source_brief_id: ctx.brief_id,
-        created_at: new Date().toISOString(),
-      });
-    }
-    if (scripts.xiaohongshu_copy) {
-      await svc.createContentAsset({
-        id: "",
-        title: `${ctx.product_name} · 小红书笔记`,
-        platform: "xiaohongshu",
-        tags: ctx.content_tags ?? [],
-        script_summary: scripts.xiaohongshu_copy.slice(0, 120),
-        product_id: ctx.product_id,
-        source_brief_id: ctx.brief_id,
-        created_at: new Date().toISOString(),
-      });
-    }
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
-
-  const handleScriptsChange = (scripts: GeneratedScripts) => {
-    editScripts(scripts);
-  };
-
   const complianceBlocked = stepStates.compliance?.status === "blocked";
   const complianceConfirmed = stepStates.compliance?.confirmed === true;
-  const showDarrenConfirm =
-    stepStates.darren?.status === "done" && !stepStates.darren?.confirmed;
+  const darrenConfirmed = stepStates.darren?.confirmed === true;
 
   const sidebarStepStates = useMemo(() => {
     const contentStatus = complianceBlocked
@@ -161,10 +93,9 @@ export default function WorkflowPage() {
   }, [stepStates, complianceBlocked]);
 
   const showCompliancePanel =
-    (activeStep === "darren" || activeStep === "export") &&
-    ctx?.compliance_score !== undefined;
+    activeStep === "darren" && ctx?.compliance_score !== undefined;
 
-  const showAgentSettings = ctx && activeStep !== "export";
+  const showAgentSettings = !!ctx;
 
   const isSelectStep = activeStep === "select";
   const isInsightStep = activeStep === "insight";
@@ -177,9 +108,6 @@ export default function WorkflowPage() {
       <aside className="flex h-full w-52 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
         <div className="shrink-0 border-b border-slate-100 px-3 py-2.5">
           <h1 className="text-sm font-bold text-slate-900">新品内容生产</h1>
-          <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">
-            Path A · 洞察 → 营养 → 内容（含合规）→ 达人
-          </p>
         </div>
         <nav className="shrink-0 px-1.5 py-2">
           <Stepper
@@ -262,10 +190,8 @@ export default function WorkflowPage() {
 
         {complianceBlocked && isContentStep && (
           <div className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2">
-            <p className="text-xs text-red-800">
-              剧本合规审核未通过。请在本页修改分镜后重新提交，或一键重新生成内容。
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-red-800">合规未通过</p>
               <button
                 type="button"
                 disabled={isRunning}
@@ -349,58 +275,11 @@ export default function WorkflowPage() {
                   <DarrenWorkbench
                     ctx={ctx}
                     isRunning={isRunning}
+                    darrenConfirmed={darrenConfirmed}
                     onRunDarren={() => runStep("darren")}
                     onUpdateDraft={updateDarrenDraft}
-                    onConfirm={() => {
-                      if (confirmDarren()) setActiveStep("export");
-                    }}
+                    onConfirm={confirmDarren}
                   />
-                )}
-
-                {showDarrenConfirm && !isDarrenStep && (
-                  <div className="mb-4">
-                    <ConfirmGate
-                      label="达人 Brief"
-                      onConfirm={() => {
-                        confirmStep("darren");
-                        setActiveStep("export");
-                      }}
-                    />
-                  </div>
-                )}
-
-                {!isInsightStep && !isNutritionStep && !isContentStep && !isDarrenStep && (
-                  <AgentOutputPanel
-                    ctx={ctx}
-                    activeStep={activeStep}
-                    editable={false}
-                    onScriptsChange={handleScriptsChange}
-                  />
-                )}
-
-                {activeStep === "export" && stepStates.darren?.confirmed && (
-                  <div className="card mt-4">
-                    <h3 className="font-semibold text-slate-900">导出素材包</h3>
-                    <p className="mt-2 text-sm text-slate-600">
-                      一键复制 Markdown 格式完整素材包（含 AI 生成标识）
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={handleExport}
-                        className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700"
-                      >
-                        {copied ? "已复制到剪贴板 ✓" : "复制素材包"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSaveToLibrary}
-                        className="rounded-md border border-brand-300 bg-brand-50 px-4 py-2 text-sm text-brand-700 hover:bg-brand-100"
-                      >
-                        {saved ? "已保存至内容资产库 ✓" : "保存至内容资产库"}
-                      </button>
-                    </div>
-                  </div>
                 )}
               </>
             )}

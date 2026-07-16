@@ -30,6 +30,30 @@ export function initNutritionDraft(data: NutritionData): NutritionDraftState {
   };
 }
 
+export function redlineClaimsToText(claims: NutritionData["redline_claims"]): string {
+  return claims.map((r) => r.text).join("\n");
+}
+
+export function parseRedlineText(
+  text: string,
+  existing: NutritionData["redline_claims"]
+): NutritionData["redline_claims"] {
+  const lines = text
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  return lines.map((line, index) => {
+    const prev = existing[index];
+    return {
+      id: prev?.id ?? `rl_${String(index + 1).padStart(2, "0")}`,
+      text: line,
+      reason: prev?.reason,
+      tags: prev?.tags ?? { violation_type: "custom", severity: "high" },
+    };
+  });
+}
+
 export function mapNutritionToLegacy(
   data: NutritionData,
   draft: NutritionDraftState
