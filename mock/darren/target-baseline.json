@@ -1,0 +1,21 @@
+{
+  "mock_spt_target_baseline": {
+    "baseline_id": "mock_bl_20260716_001",
+    "product_line": "儿童精准营养系列",
+    "product_tags": {
+      "category": ["儿童营养"],
+      "formulation": ["液态饮"],
+      "target_audience": ["4-12岁儿童"]
+    },
+    "core_demographics": {
+      "gender": { "value": "Female", "weight": 0.85 },
+      "age_range": { "value": "30-39", "weight": 0.7 },
+      "geo_distribution": { "value": "Tier_1_Cities", "weight": 0.65 },
+      "purchasing_power": { "value": "High", "weight": 0.8 }
+    },
+    "behavioral_tags": ["成分党", "科学育儿", "进口配方偏好", "高频购买保健品"],
+    "negative_tags": ["价格敏感", "泛娱乐受众", "非精准育儿"],
+    "source": "MOCK_DATA",
+    "data_ready": false
+  }
+}

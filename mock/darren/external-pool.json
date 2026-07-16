@@ -1,0 +1,427 @@
+{
+  "mock_external_pool": {
+    "pool_id": "mock_ext_20260716_002",
+    "platform": "抖音",
+    "fetched_at": "2026-07-16T10:00:00Z",
+    "candidates": [
+      {
+        "mock_kol_id": "ext_dy_001",
+        "kol_name": "【模拟】育儿配方师_Lily",
+        "kol_uid": "dy_mock_88271",
+        "avatar": "https://i.pravatar.cc/256?img=5",
+        "fans_count": 420000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.88,
+          "age_30_39_ratio": 0.72,
+          "tier_1_city_ratio": 0.68,
+          "purchasing_power_high_ratio": 0.75
+        },
+        "behavioral_tags": ["成分党", "科学育儿", "进口偏好"],
+        "recent_content_tags": ["儿童营养", "补钙科普", "配方拆解"],
+        "avg_play_count_30d": 85000,
+        "engagement_rate_30d": 0.052,
+        "commercial_quote": {
+          "duration_15s_video": 32000,
+          "duration_30s_video": 48000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_002",
+        "kol_name": "【模拟】萌娃配方严选",
+        "kol_uid": "dy_mock_77345",
+        "avatar": "https://i.pravatar.cc/256?img=9",
+        "fans_count": 280000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.82,
+          "age_30_39_ratio": 0.65,
+          "tier_1_city_ratio": 0.55,
+          "purchasing_power_high_ratio": 0.62
+        },
+        "behavioral_tags": ["科学育儿", "性价比追求"],
+        "recent_content_tags": ["母婴好物", "性价比测评"],
+        "avg_play_count_30d": 62000,
+        "engagement_rate_30d": 0.045,
+        "commercial_quote": {
+          "duration_15s_video": 22000,
+          "duration_30s_video": 35000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_003",
+        "kol_name": "【模拟】科学育儿张博士",
+        "kol_uid": "dy_mock_66412",
+        "avatar": "https://i.pravatar.cc/256?img=12",
+        "fans_count": 680000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.75,
+          "age_30_39_ratio": 0.68,
+          "tier_1_city_ratio": 0.72,
+          "purchasing_power_high_ratio": 0.78
+        },
+        "behavioral_tags": ["成分党", "专家型", "硬核科普"],
+        "recent_content_tags": ["营养科学", "膳食指南", "实验室测评"],
+        "avg_play_count_30d": 120000,
+        "engagement_rate_30d": 0.038,
+        "commercial_quote": {
+          "duration_15s_video": 55000,
+          "duration_30s_video": 80000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_004",
+        "kol_name": "【模拟】宝妈营养师小陈",
+        "kol_uid": "dy_mock_55102",
+        "avatar": "https://i.pravatar.cc/256?img=23",
+        "fans_count": 320000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.9,
+          "age_30_39_ratio": 0.74,
+          "tier_1_city_ratio": 0.7,
+          "purchasing_power_high_ratio": 0.72
+        },
+        "behavioral_tags": ["成分党", "科学育儿", "精致生活"],
+        "recent_content_tags": ["儿童营养", "钙铁锌科普", "早餐搭配"],
+        "avg_play_count_30d": 72000,
+        "engagement_rate_30d": 0.048,
+        "commercial_quote": {
+          "duration_15s_video": 28000,
+          "duration_30s_video": 42000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_005",
+        "kol_name": "【模拟】二胎妈妈补钙日记",
+        "kol_uid": "dy_mock_44891",
+        "avatar": "https://i.pravatar.cc/256?img=26",
+        "fans_count": 185000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.91,
+          "age_30_39_ratio": 0.76,
+          "tier_1_city_ratio": 0.62,
+          "purchasing_power_high_ratio": 0.68
+        },
+        "behavioral_tags": ["科学育儿", "精致生活"],
+        "recent_content_tags": ["亲子日常", "儿童补钙", "好物分享"],
+        "avg_play_count_30d": 45000,
+        "engagement_rate_30d": 0.061,
+        "commercial_quote": {
+          "duration_15s_video": 18000,
+          "duration_30s_video": 28000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_006",
+        "kol_name": "【模拟】儿童健康观察室",
+        "kol_uid": "dy_mock_33780",
+        "avatar": "https://i.pravatar.cc/256?img=32",
+        "fans_count": 510000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.78,
+          "age_30_39_ratio": 0.7,
+          "tier_1_city_ratio": 0.75,
+          "purchasing_power_high_ratio": 0.8
+        },
+        "behavioral_tags": ["成分党", "专家型", "科学育儿"],
+        "recent_content_tags": ["营养科学", "儿童健康", "成分拆解"],
+        "avg_play_count_30d": 98000,
+        "engagement_rate_30d": 0.042,
+        "commercial_quote": {
+          "duration_15s_video": 45000,
+          "duration_30s_video": 68000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_007",
+        "kol_name": "【模拟】辅食搭配研究所",
+        "kol_uid": "dy_mock_22669",
+        "avatar": "https://i.pravatar.cc/256?img=38",
+        "fans_count": 240000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.86,
+          "age_30_39_ratio": 0.69,
+          "tier_1_city_ratio": 0.58,
+          "purchasing_power_high_ratio": 0.65
+        },
+        "behavioral_tags": ["科学育儿", "性价比追求"],
+        "recent_content_tags": ["辅食教程", "儿童营养", "母婴好物"],
+        "avg_play_count_30d": 55000,
+        "engagement_rate_30d": 0.055,
+        "commercial_quote": {
+          "duration_15s_video": 24000,
+          "duration_30s_video": 36000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_008",
+        "kol_name": "【模拟】妈妈选购指南",
+        "kol_uid": "dy_mock_11558",
+        "avatar": "https://i.pravatar.cc/256?img=44",
+        "fans_count": 156000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.89,
+          "age_30_39_ratio": 0.73,
+          "tier_1_city_ratio": 0.64,
+          "purchasing_power_high_ratio": 0.7
+        },
+        "behavioral_tags": ["成分党", "进口偏好", "精致生活"],
+        "recent_content_tags": ["成分拆解", "母婴测评", "补钙科普"],
+        "avg_play_count_30d": 38000,
+        "engagement_rate_30d": 0.058,
+        "commercial_quote": {
+          "duration_15s_video": 16000,
+          "duration_30s_video": 26000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_009",
+        "kol_name": "【模拟】儿科护士说营养",
+        "kol_uid": "dy_mock_99447",
+        "avatar": "https://i.pravatar.cc/256?img=47",
+        "fans_count": 398000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.84,
+          "age_30_39_ratio": 0.71,
+          "tier_1_city_ratio": 0.66,
+          "purchasing_power_high_ratio": 0.74
+        },
+        "behavioral_tags": ["专家型", "科学育儿", "成分党"],
+        "recent_content_tags": ["儿童营养", "健康科普", "钙铁锌"],
+        "avg_play_count_30d": 78000,
+        "engagement_rate_30d": 0.046,
+        "commercial_quote": {
+          "duration_15s_video": 35000,
+          "duration_30s_video": 52000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_010",
+        "kol_name": "【模拟】成长记录簿",
+        "kol_uid": "dy_mock_88336",
+        "avatar": "https://i.pravatar.cc/256?img=49",
+        "fans_count": 920000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.8,
+          "age_30_39_ratio": 0.67,
+          "tier_1_city_ratio": 0.71,
+          "purchasing_power_high_ratio": 0.77
+        },
+        "behavioral_tags": ["科学育儿", "精致生活"],
+        "recent_content_tags": ["亲子日常", "儿童营养", "成长记录"],
+        "avg_play_count_30d": 210000,
+        "engagement_rate_30d": 0.035,
+        "commercial_quote": {
+          "duration_15s_video": 72000,
+          "duration_30s_video": 105000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_011",
+        "kol_name": "【模拟】理性消费妈咪",
+        "kol_uid": "dy_mock_77225",
+        "avatar": "https://i.pravatar.cc/256?img=51",
+        "fans_count": 128000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.87,
+          "age_30_39_ratio": 0.75,
+          "tier_1_city_ratio": 0.6,
+          "purchasing_power_high_ratio": 0.63
+        },
+        "behavioral_tags": ["性价比追求", "成分党"],
+        "recent_content_tags": ["好物测评", "儿童补钙", "成分拆解"],
+        "avg_play_count_30d": 32000,
+        "engagement_rate_30d": 0.064,
+        "commercial_quote": {
+          "duration_15s_video": 12000,
+          "duration_30s_video": 20000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_012",
+        "kol_name": "【模拟】进口母婴探店",
+        "kol_uid": "dy_mock_66114",
+        "avatar": "https://i.pravatar.cc/256?img=53",
+        "fans_count": 275000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.85,
+          "age_30_39_ratio": 0.72,
+          "tier_1_city_ratio": 0.78,
+          "purchasing_power_high_ratio": 0.82
+        },
+        "behavioral_tags": ["进口偏好", "精致生活", "成分党"],
+        "recent_content_tags": ["探店测评", "儿童营养", "进口好物"],
+        "avg_play_count_30d": 68000,
+        "engagement_rate_30d": 0.051,
+        "commercial_quote": {
+          "duration_15s_video": 30000,
+          "duration_30s_video": 45000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_dy_013",
+        "kol_name": "【模拟】早教育儿笔记",
+        "kol_uid": "dy_mock_55003",
+        "avatar": "https://i.pravatar.cc/256?img=55",
+        "fans_count": 198000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.83,
+          "age_30_39_ratio": 0.68,
+          "tier_1_city_ratio": 0.57,
+          "purchasing_power_high_ratio": 0.66
+        },
+        "behavioral_tags": ["科学育儿"],
+        "recent_content_tags": ["早教启蒙", "亲子互动", "育儿心得"],
+        "avg_play_count_30d": 42000,
+        "engagement_rate_30d": 0.049,
+        "commercial_quote": {
+          "duration_15s_video": 20000,
+          "duration_30s_video": 32000
+        },
+        "platform": "抖音"
+      },
+      {
+        "mock_kol_id": "ext_xhs_001",
+        "kol_name": "【模拟】精致宝妈小课堂",
+        "kol_uid": "xhs_mock_33281",
+        "avatar": "https://i.pravatar.cc/256?img=57",
+        "fans_count": 150000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.92,
+          "age_30_39_ratio": 0.78,
+          "tier_1_city_ratio": 0.82,
+          "purchasing_power_high_ratio": 0.85
+        },
+        "behavioral_tags": ["成分党", "精致生活", "进口偏好"],
+        "recent_content_tags": ["母婴测评", "成分拆解", "育儿好物"],
+        "avg_play_count_30d": 18000,
+        "engagement_rate_30d": 0.078,
+        "commercial_quote": {
+          "duration_图文": 15000,
+          "duration_视频": 25000
+        },
+        "platform": "小红书"
+      },
+      {
+        "mock_kol_id": "ext_xhs_002",
+        "kol_name": "【模拟】成分党妈咪笔记",
+        "kol_uid": "xhs_mock_44192",
+        "avatar": "https://i.pravatar.cc/256?img=59",
+        "fans_count": 98000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.93,
+          "age_30_39_ratio": 0.77,
+          "tier_1_city_ratio": 0.8,
+          "purchasing_power_high_ratio": 0.83
+        },
+        "behavioral_tags": ["成分党", "精致生活"],
+        "recent_content_tags": ["成分拆解", "儿童营养", "钙铁锌"],
+        "avg_play_count_30d": 12000,
+        "engagement_rate_30d": 0.082,
+        "commercial_quote": {
+          "duration_图文": 12000,
+          "duration_视频": 20000
+        },
+        "platform": "小红书"
+      },
+      {
+        "mock_kol_id": "ext_xhs_003",
+        "kol_name": "【模拟】育儿好物清单",
+        "kol_uid": "xhs_mock_55003",
+        "avatar": "https://i.pravatar.cc/256?img=61",
+        "fans_count": 220000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.9,
+          "age_30_39_ratio": 0.74,
+          "tier_1_city_ratio": 0.76,
+          "purchasing_power_high_ratio": 0.79
+        },
+        "behavioral_tags": ["科学育儿", "性价比追求"],
+        "recent_content_tags": ["好物清单", "儿童补钙", "母婴测评"],
+        "avg_play_count_30d": 22000,
+        "engagement_rate_30d": 0.071,
+        "commercial_quote": {
+          "duration_图文": 18000,
+          "duration_视频": 28000
+        },
+        "platform": "小红书"
+      },
+      {
+        "mock_kol_id": "ext_live_001",
+        "kol_name": "【模拟】母婴直播严选官",
+        "kol_uid": "live_mock_11223",
+        "avatar": "https://i.pravatar.cc/256?img=63",
+        "fans_count": 350000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.86,
+          "age_30_39_ratio": 0.7,
+          "tier_1_city_ratio": 0.65,
+          "purchasing_power_high_ratio": 0.73
+        },
+        "behavioral_tags": ["科学育儿", "性价比追求"],
+        "recent_content_tags": ["直播讲品", "儿童营养", "好物推荐"],
+        "avg_play_count_30d": 150000,
+        "engagement_rate_30d": 0.028,
+        "commercial_quote": {
+          "amount": 8000
+        },
+        "platform": "直播"
+      },
+      {
+        "mock_kol_id": "ext_live_002",
+        "kol_name": "【模拟】营养师直播间",
+        "kol_uid": "live_mock_22334",
+        "avatar": "https://i.pravatar.cc/256?img=65",
+        "fans_count": 480000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.81,
+          "age_30_39_ratio": 0.69,
+          "tier_1_city_ratio": 0.68,
+          "purchasing_power_high_ratio": 0.76
+        },
+        "behavioral_tags": ["成分党", "专家型"],
+        "recent_content_tags": ["营养科普", "直播答疑", "钙铁锌"],
+        "avg_play_count_30d": 185000,
+        "engagement_rate_30d": 0.025,
+        "commercial_quote": {
+          "amount": 12000
+        },
+        "platform": "直播"
+      },
+      {
+        "mock_kol_id": "ext_dy_blacklist",
+        "kol_name": "【模拟】泛娱乐搞笑萌娃",
+        "kol_uid": "dy_mock_99245",
+        "avatar": "https://i.pravatar.cc/256?img=11",
+        "fans_count": 950000,
+        "follower_demographics": {
+          "gender_female_ratio": 0.45,
+          "age_30_39_ratio": 0.22,
+          "tier_1_city_ratio": 0.35,
+          "purchasing_power_high_ratio": 0.3
+        },
+        "behavioral_tags": ["搞笑剧情", "泛娱乐"],
+        "recent_content_tags": ["搞笑", "萌娃整蛊"],
+        "avg_play_count_30d": 500000,
+        "engagement_rate_30d": 0.12,
+        "commercial_quote": {
+          "duration_15s_video": 80000,
+          "duration_30s_video": 120000
+        },
+        "platform": "抖音"
+      }
+    ],
+    "source": "MOCK_DATA",
+    "data_ready": false
+  }
+}

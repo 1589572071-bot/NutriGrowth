@@ -1,0 +1,131 @@
+{
+  "compliant_claims": [
+    {
+      "id": "cc_01",
+      "type": "registered",
+      "text": "补充钙、铁、锌",
+      "confidence": 95,
+      "tags": {
+        "claim_type": "registered",
+        "related_ingredient": ["钙", "铁", "锌"],
+        "related_audience": ["3-10岁儿童家长"]
+      }
+    },
+    {
+      "id": "cc_02",
+      "type": "registered",
+      "text": "有助于骨骼健康",
+      "confidence": 95,
+      "tags": {
+        "claim_type": "registered",
+        "related_ingredient": ["钙"],
+        "related_audience": ["3-10岁儿童家长"]
+      }
+    },
+    {
+      "id": "cc_03",
+      "type": "scientific",
+      "text": "有机离子态小分子钙，吸收率优于传统碳酸钙",
+      "confidence": 85,
+      "tags": {
+        "claim_type": "scientific",
+        "source": "PubMed 研究",
+        "related_ingredient": ["钙", "柠檬酸钙"]
+      }
+    }
+  ],
+  "redline_claims": [
+    {
+      "id": "rl_01",
+      "text": "治疗缺钙",
+      "reason": "涉及疾病治疗功效",
+      "tags": { "violation_type": "medical_treatment", "severity": "high" }
+    },
+    {
+      "id": "rl_02",
+      "text": "彻底解决孩子个子矮问题",
+      "reason": "夸大功效与绝对化表达",
+      "tags": { "violation_type": "absolute_language", "severity": "high" }
+    },
+    {
+      "id": "rl_03",
+      "text": "增强免疫力",
+      "reason": "超出备案功效范围",
+      "tags": { "violation_type": "unapproved_claim", "severity": "high" }
+    }
+  ],
+  "selling_points": [
+    {
+      "id": "sp_01",
+      "level": "P0",
+      "headline": "开袋即饮，不冲泡、不抗拒",
+      "desc": "液态直饮包设计，解决孩子吞咽钙片困难的使用痛点。",
+      "scientific_basis": "液态饮剂型 · 开袋即饮",
+      "tags": {
+        "related_pain_id": ["pain_01"],
+        "related_ingredient": ["钙", "铁", "锌"],
+        "audience_fit": ["精致中产宝妈"],
+        "platform": ["抖音", "小红书"]
+      }
+    },
+    {
+      "id": "sp_02",
+      "level": "P0",
+      "headline": "有机离子态小分子，更好吸收",
+      "desc": "每包含 300mg 钙，配方温和，减少胀气不适。",
+      "scientific_basis": "有机离子态钙 · PubMed 吸收率研究",
+      "tags": {
+        "related_pain_id": ["pain_03"],
+        "related_ingredient": ["钙"],
+        "audience_fit": ["精致中产宝妈", "职场高知妈妈"],
+        "platform": ["全平台"]
+      }
+    },
+    {
+      "id": "sp_03",
+      "level": "P1",
+      "headline": "黄金三角配方，钙铁锌同补",
+      "desc": "一袋补齐三种微量元素，省去多瓶补剂的麻烦。",
+      "scientific_basis": "钙铁锌复配 · 备案配方",
+      "tags": {
+        "related_ingredient": ["钙", "铁", "锌"],
+        "audience_fit": ["职场高知妈妈"],
+        "platform": ["小红书"]
+      }
+    }
+  ],
+  "scientific_backup": [
+    {
+      "id": "sb_01",
+      "source": "《中国居民膳食营养素参考摄入量（2023 版）》",
+      "evidence": "4-8 岁儿童每日钙推荐摄入量为 800mg。",
+      "url": "https://www.cnsoc.org/",
+      "tags": {
+        "source_type": "DRI",
+        "related_audience": ["3-10岁儿童家长"],
+        "related_ingredient": ["钙"]
+      }
+    },
+    {
+      "id": "sb_02",
+      "source": "SGS 权威检测报告",
+      "evidence": "本品重金属/防腐剂未检出，配方纯净。",
+      "url": "https://www.sgs.com.cn/",
+      "tags": {
+        "source_type": "test_report",
+        "related_ingredient": ["钙", "铁", "锌"]
+      }
+    }
+  ],
+  "ocr_ingredients": ["钙", "铁", "锌", "柠檬酸钙", "有机离子态"],
+  "confidence_overall": 88,
+  "knowledge_id": "know_ntl_20260716",
+  "generated_at": "2026-07-16T14:35:00Z",
+  "tags_summary": {
+    "ingredients": ["钙", "铁", "锌", "柠檬酸钙"],
+    "top_claim_type": "registered",
+    "top_level": "P0",
+    "total_references": 2
+  },
+  "warnings": []
+}

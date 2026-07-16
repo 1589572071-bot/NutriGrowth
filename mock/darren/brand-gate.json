@@ -1,0 +1,22 @@
+{
+  "mock_spt_brand_gate": {
+    "gate_id": "mock_gate_20260716_001",
+    "forbidden_kol_types": [
+      "无货常专业度恶搞网红",
+      "有食品安全负面言论者",
+      "打低俗擦边球账号",
+      "曾涉及虚假宣传被平台处罚"
+    ],
+    "tier_preference_weight": {
+      "top_vloggers_1m_plus": 0.1,
+      "waist_vertical_10w_50w": 0.7,
+      "koc_under_10w": 0.2
+    },
+    "industry_restrictions": [
+      "禁止与竞品近30天有深度合作",
+      "禁止出现在医疗健康类负面新闻中"
+    ],
+    "source": "MOCK_DATA",
+    "data_ready": false
+  }
+}

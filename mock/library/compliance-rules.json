@@ -1,0 +1,19 @@
+[
+  { "id": "rule-001", "keyword": "治疗", "level": "high", "category": "医疗化", "suggestion": "删除，不得涉及疾病治疗功能" },
+  { "id": "rule-002", "keyword": "治愈", "level": "high", "category": "医疗化", "suggestion": "删除，不得宣称治愈效果" },
+  { "id": "rule-003", "keyword": "预防", "level": "high", "category": "医疗化", "suggestion": "删除，不得涉及疾病预防" },
+  { "id": "rule-004", "keyword": "康复", "level": "high", "category": "医疗化", "suggestion": "删除，不得暗示康复功效" },
+  { "id": "rule-005", "keyword": "增强免疫力", "level": "high", "category": "功效越界", "suggestion": "改为「支持正常免疫功能所需营养」或删除" },
+  { "id": "rule-006", "keyword": "预防贫血", "level": "high", "category": "功效越界", "suggestion": "删除，超出备案功效范围" },
+  { "id": "rule-007", "keyword": "长高", "level": "high", "category": "功效越界", "suggestion": "改为「支持儿童骨骼健康发育」" },
+  { "id": "rule-008", "keyword": "最好", "level": "high", "category": "绝对化", "suggestion": "删除绝对化用语" },
+  { "id": "rule-009", "keyword": "第一", "level": "high", "category": "绝对化", "suggestion": "删除绝对化用语" },
+  { "id": "rule-010", "keyword": "唯一", "level": "high", "category": "绝对化", "suggestion": "删除绝对化用语" },
+  { "id": "rule-011", "keyword": "国家级", "level": "high", "category": "绝对化", "suggestion": "删除绝对化用语" },
+  { "id": "rule-012", "keyword": "最高级", "level": "high", "category": "绝对化", "suggestion": "删除绝对化用语" },
+  { "id": "rule-013", "keyword": "不愁", "level": "medium", "category": "功效越界", "suggestion": "弱化表述，避免暗示治疗效果" },
+  { "id": "rule-014", "keyword": "绝对", "level": "medium", "category": "绝对化", "suggestion": "删除或改为客观描述" },
+  { "id": "rule-015", "keyword": "100%", "level": "medium", "category": "绝对化", "suggestion": "删除绝对化数据表述" },
+  { "id": "rule-016", "keyword": "立刻见效", "level": "medium", "category": "功效越界", "suggestion": "删除即时效果承诺" },
+  { "id": "rule-017", "keyword": "保证", "level": "medium", "category": "绝对化", "suggestion": "删除功效保证性表述" }
+]

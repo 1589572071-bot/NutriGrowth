@@ -1,0 +1,148 @@
+{
+  "audiences": [
+    {
+      "id": "aud_01",
+      "name": "健身硬核派",
+      "desc": "18-35岁男性为主，注重训练效率与成分含量透明",
+      "is_core": true,
+      "confidence": 86,
+      "tags": {
+        "identity": ["健身爱好者"],
+        "age_range": "18-35",
+        "city_tier": ["一线城市", "二线城市"],
+        "consumer_trait": ["注重训练效率", "成分党"],
+        "decision_role": "决策购买者",
+        "info_channel": ["抖音", "健身社群"],
+        "emotion_type": "理性型"
+      }
+    },
+    {
+      "id": "aud_02",
+      "name": "运动营养进阶用户",
+      "desc": "有补剂使用经验，关注精氨酸含量与训练前后时机",
+      "is_core": false,
+      "confidence": 74,
+      "tags": {
+        "identity": ["运动营养进阶用户"],
+        "age_range": "22-40",
+        "city_tier": ["新一线", "二线"],
+        "consumer_trait": ["专业可信", "功效敏感"],
+        "decision_role": "决策购买者",
+        "info_channel": ["小红书", "抖音"],
+        "emotion_type": "向往型"
+      }
+    }
+  ],
+  "pain_points": [
+    {
+      "id": "pain_01",
+      "weight": 1,
+      "text": "训练后恢复慢，影响下次训练状态",
+      "emotion": "痛点：训练瓶颈",
+      "tags": {
+        "pain_type": ["效果痛点"],
+        "emotion": "痛点",
+        "scenario": ["训练后场景"],
+        "source_type": ["达人评论", "用户调研"],
+        "frequency": "高频",
+        "source_detail": "健身达人评论区 + 1份调研",
+        "related_category": ["运动营养"],
+        "related_ingredient": ["L-精氨酸"],
+        "related_audience": ["健身硬核派"]
+      }
+    },
+    {
+      "id": "pain_02",
+      "weight": 2,
+      "text": "市面产品功效宣称模糊，不敢乱买",
+      "emotion": "痒点：追求专业可信",
+      "tags": {
+        "pain_type": ["信任痛点"],
+        "emotion": "痒点",
+        "scenario": ["选购场景"],
+        "source_type": ["客服工单"],
+        "frequency": "中频",
+        "source_detail": "客服咨询 TOP3",
+        "related_category": ["运动营养"],
+        "related_ingredient": ["L-精氨酸"],
+        "related_audience": ["健身硬核派", "运动营养进阶用户"]
+      }
+    },
+    {
+      "id": "pain_03",
+      "weight": 3,
+      "text": "胶囊类产品吞咽体验差",
+      "emotion": "爽点：易服用",
+      "tags": {
+        "pain_type": ["使用痛点"],
+        "emotion": "爽点",
+        "scenario": ["训练前后场景"],
+        "source_type": ["达人评论"],
+        "frequency": "中频",
+        "source_detail": "抖音评论区",
+        "related_category": ["运动营养"],
+        "related_ingredient": ["胶囊"],
+        "related_audience": ["健身硬核派"]
+      }
+    }
+  ],
+  "content_hooks": [
+    {
+      "id": "hook_01",
+      "related_pain_id": "pain_01",
+      "text": "「练完还在喘？可能是恢复没跟上」",
+      "style": "直击痛点型",
+      "confidence": 85,
+      "version_label": "A版",
+      "tags": {
+        "hook_style": "直击痛点型",
+        "platform": ["抖音"],
+        "intensity": "强",
+        "related_pain_id": ["pain_01"],
+        "related_selling_point": ["1000mg精氨酸"]
+      }
+    },
+    {
+      "id": "hook_02",
+      "related_pain_id": "pain_01",
+      "text": "「训练前后差这一粒，状态完全不一样」",
+      "style": "功效陈述型",
+      "confidence": 79,
+      "version_label": "B版",
+      "tags": {
+        "hook_style": "功效陈述型",
+        "platform": ["抖音", "小红书"],
+        "intensity": "中",
+        "related_pain_id": ["pain_01"],
+        "related_selling_point": ["训练补给"]
+      }
+    },
+    {
+      "id": "hook_03",
+      "related_pain_id": "pain_02",
+      "text": "「成分表看不懂？这粒只讲你能验证的」",
+      "style": "专业科普型",
+      "confidence": 72,
+      "version_label": "C版",
+      "tags": {
+        "hook_style": "专业科普型",
+        "platform": ["小红书"],
+        "intensity": "中",
+        "related_pain_id": ["pain_02"],
+        "related_selling_point": ["成分透明"]
+      }
+    }
+  ],
+  "confidence_overall": 81,
+  "insight_id": "ins_oxy_20260716",
+  "generated_at": "2026-07-16T14:30:00Z",
+  "generation_mode": "ai",
+  "tags_summary": {
+    "category": ["运动营养"],
+    "core_audience": ["健身硬核派"],
+    "top_pain_type": ["效果痛点"],
+    "top_scenario": ["训练后场景"],
+    "hook_styles": ["直击痛点型", "功效陈述型", "专业科普型"]
+  },
+  "warnings": []
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "asset-001",
+    "title": "钙铁锌直饮包 · 剧情种草抖音脚本",
+    "platform": "douyin",
+    "tags": ["#痛点开场", "#成分可视化", "#家庭场景"],
+    "script_summary": "每次喂钙片都像打仗？→ 开袋即饮的钙铁锌 → 300mg钙+1.2mg铁+2mg锌成分特写",
+    "conversion_rate": 3.2,
+    "source_brief_id": "BRIEF-NTL-20260714-001",
+    "product_id": "ntl-calcium-iron-zinc",
+    "created_at": "2026-07-10T10:00:00.000Z"
+  },
+  {
+    "id": "asset-002",
+    "title": "钙铁锌直饮包 · 小红书种草笔记",
+    "platform": "xiaohongshu",
+    "tags": ["#精细化育儿", "#开袋即饮", "#儿童营养"],
+    "script_summary": "追着喂钙片像打仗？这支直饮包孩子主动喝！300mg钙+1.2mg铁+2mg锌",
+    "conversion_rate": 2.8,
+    "source_brief_id": "BRIEF-NTL-20260714-001",
+    "product_id": "ntl-calcium-iron-zinc",
+    "created_at": "2026-07-11T14:00:00.000Z"
+  },
+  {
+    "id": "asset-003",
+    "title": "钙铁锌直饮包 · 直播转化口播稿",
+    "platform": "live",
+    "tags": ["#痛点开场", "#现场试喝"],
+    "script_summary": "开场痛点互动 → 产品成分展示 → 现场试喝 → 限时优惠转化",
+    "conversion_rate": 4.1,
+    "source_brief_id": "BRIEF-NTL-20260714-001",
+    "product_id": "ntl-calcium-iron-zinc",
+    "created_at": "2026-07-12T09:00:00.000Z"
+  },
+  {
+    "id": "asset-004",
+    "title": "精氨酸胶囊 · 健身测评抖音脚本",
+    "platform": "douyin",
+    "tags": ["#训练场景", "#成分可视化", "#专业测评"],
+    "script_summary": "训练前吃什么？→ 1000mg精氨酸高含量 → 训练前后精准补充",
+    "conversion_rate": 2.5,
+    "source_brief_id": "BRIEF-OXY-20260714-001",
+    "product_id": "oxy-energy-arginine",
+    "created_at": "2026-07-13T16:00:00.000Z"
+  }
+]

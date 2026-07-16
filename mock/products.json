@@ -1,0 +1,58 @@
+[
+  {
+    "product_id": "ntl-calcium-iron-zinc",
+    "product_name": "诺特兰德钙铁锌直饮包",
+    "brand": "诺特兰德",
+    "category": "儿童营养",
+    "product_type": "保健食品",
+    "ingredients": [
+      { "name": "钙", "amount": "300mg" },
+      { "name": "铁", "amount": "1.2mg" },
+      { "name": "锌", "amount": "2mg" }
+    ],
+    "allowed_claims": [
+      "补充钙、铁、锌",
+      "有助于骨骼健康",
+      "支持儿童成长营养补充"
+    ],
+    "forbidden_claims": [
+      "增强免疫力",
+      "预防贫血",
+      "长高",
+      "治疗缺钙"
+    ],
+    "mandatory_labels": [
+      "保健食品不是药物，不能代替药物治疗疾病"
+    ],
+    "target_audience_tags": ["3-10岁儿童家长", "精细化育儿人群"],
+    "scenes": ["早餐后备一支", "孩子抗拒钙片", "开袋即饮"],
+    "description": "有机离子态小分子钙铁锌，开袋即饮，解决孩子不爱喝钙片的痛点。"
+  },
+  {
+    "product_id": "oxy-energy-arginine",
+    "product_name": "氧气能量精氨酸胶囊",
+    "brand": "氧气能量",
+    "category": "运动营养",
+    "product_type": "运动营养食品",
+    "ingredients": [
+      { "name": "L-精氨酸", "amount": "1000mg" },
+      { "name": "维生素B6", "amount": "1.4mg" }
+    ],
+    "allowed_claims": [
+      "补充运动所需营养",
+      "训练前后能量支持"
+    ],
+    "forbidden_claims": [
+      "增强性功能",
+      "治疗",
+      "预防疾病",
+      "增强免疫力"
+    ],
+    "mandatory_labels": [
+      "运动营养食品，非保健食品"
+    ],
+    "target_audience_tags": ["健身爱好者", "运动人群", "18-35岁男性"],
+    "scenes": ["训练前补充", "训练后恢复", "健身房场景"],
+    "description": "专为运动人群设计的精氨酸胶囊，训练前后精准补充。"
+  }
+]

@@ -1,0 +1,140 @@
+[
+  {
+    "product_id": "ntl-calcium-iron-zinc",
+    "product_name": "诺特兰德钙铁锌直饮包",
+    "brand": "诺特兰德",
+    "category": "儿童营养",
+    "product_type": "保健食品",
+    "ingredients": [
+      { "name": "钙", "amount": "300mg" },
+      { "name": "铁", "amount": "1.2mg" },
+      { "name": "锌", "amount": "2mg" }
+    ],
+    "allowed_claims": [
+      "补充钙、铁、锌",
+      "有助于骨骼健康",
+      "支持儿童成长营养补充"
+    ],
+    "forbidden_claims": [
+      "增强免疫力",
+      "预防贫血",
+      "长高",
+      "治疗缺钙"
+    ],
+    "mandatory_labels": [
+      "保健食品不是药物，不能代替药物治疗疾病"
+    ],
+    "target_audience_tags": ["3-10岁儿童家长", "精细化育儿人群"],
+    "scenes": ["早餐后备一支", "孩子抗拒钙片", "开袋即饮"],
+    "description": "有机离子态小分子钙铁锌，开袋即饮，解决孩子不爱喝钙片的痛点。"
+  },
+  {
+    "product_id": "oxy-energy-arginine",
+    "product_name": "氧气能量精氨酸胶囊",
+    "brand": "氧气能量",
+    "category": "运动营养",
+    "product_type": "运动营养食品",
+    "ingredients": [
+      { "name": "L-精氨酸", "amount": "1000mg" },
+      { "name": "维生素B6", "amount": "1.4mg" }
+    ],
+    "allowed_claims": [
+      "补充运动所需营养",
+      "训练前后能量支持"
+    ],
+    "forbidden_claims": [
+      "增强性功能",
+      "治疗",
+      "预防疾病",
+      "增强免疫力"
+    ],
+    "mandatory_labels": [
+      "运动营养食品，非保健食品"
+    ],
+    "target_audience_tags": ["健身爱好者", "运动人群", "18-35岁男性"],
+    "scenes": ["训练前补充", "训练后恢复", "健身房场景"],
+    "description": "专为运动人群设计的精氨酸胶囊，训练前后精准补充。"
+  },
+  {
+    "product_id": "ntl-probiotic-powder",
+    "product_name": "诺特兰德儿童益生菌粉",
+    "brand": "诺特兰德",
+    "category": "儿童营养",
+    "product_type": "保健食品",
+    "ingredients": [
+      { "name": "益生菌", "amount": "100亿CFU" }
+    ],
+    "allowed_claims": ["调节肠道菌群"],
+    "forbidden_claims": ["治疗腹泻", "增强免疫力"],
+    "mandatory_labels": ["保健食品不是药物，不能代替药物治疗疾病"],
+    "target_audience_tags": ["3-10岁儿童家长"],
+    "scenes": ["换季肠胃调理", "辅食期补充"],
+    "description": "活性益生菌配方，独立小包便携，解决儿童肠道调理需求。"
+  },
+  {
+    "product_id": "ntl-vitamin-gummies",
+    "product_name": "诺特兰德维生素软糖",
+    "brand": "诺特兰德",
+    "category": "儿童营养",
+    "product_type": "保健食品",
+    "ingredients": [
+      { "name": "维生素C", "amount": "60mg" },
+      { "name": "维生素D", "amount": "400IU" }
+    ],
+    "allowed_claims": ["补充维生素"],
+    "forbidden_claims": ["预防感冒", "治疗缺乏症"],
+    "mandatory_labels": ["保健食品不是药物，不能代替药物治疗疾病"],
+    "target_audience_tags": ["3-10岁儿童家长", "挑食儿童家庭"],
+    "scenes": ["零食替代", "每日一颗"],
+    "description": "Q弹软糖形态，孩子爱吃，补充日常维生素缺口。"
+  },
+  {
+    "product_id": "oxy-whey-protein",
+    "product_name": "氧气能量乳清蛋白粉",
+    "brand": "氧气能量",
+    "category": "运动营养",
+    "product_type": "运动营养食品",
+    "ingredients": [
+      { "name": "乳清蛋白", "amount": "24g/份" }
+    ],
+    "allowed_claims": ["补充蛋白质"],
+    "forbidden_claims": ["增肌神药", "快速减脂"],
+    "mandatory_labels": ["运动营养食品，非保健食品"],
+    "target_audience_tags": ["健身爱好者", "运动人群"],
+    "scenes": ["训练后恢复", "增肌期补充"],
+    "description": "高生物价乳清蛋白，训练后 30 分钟黄金窗口快速补给。"
+  },
+  {
+    "product_id": "spt-fish-oil",
+    "product_name": "斯伯特深海鱼油软胶囊",
+    "brand": "斯伯特",
+    "category": "成人营养",
+    "product_type": "保健食品",
+    "ingredients": [
+      { "name": "EPA", "amount": "180mg" },
+      { "name": "DHA", "amount": "120mg" }
+    ],
+    "allowed_claims": ["有助于维持血脂健康水平"],
+    "forbidden_claims": ["治疗高血脂", "预防心脑血管疾病"],
+    "mandatory_labels": ["保健食品不是药物，不能代替药物治疗疾病"],
+    "target_audience_tags": ["中老年人群", "久坐办公族"],
+    "scenes": ["日常保健", "血脂管理"],
+    "description": "深海鱼油高纯度提取，适合关注心血管健康的成年人群。"
+  },
+  {
+    "product_id": "spt-collagen-peptide",
+    "product_name": "斯伯特胶原蛋白肽饮",
+    "brand": "斯伯特",
+    "category": "成人营养",
+    "product_type": "普通食品",
+    "ingredients": [
+      { "name": "胶原蛋白肽", "amount": "5000mg" }
+    ],
+    "allowed_claims": [],
+    "forbidden_claims": ["抗衰老", "去皱", "医美效果"],
+    "mandatory_labels": [],
+    "target_audience_tags": ["精致女性", "25-40岁"],
+    "scenes": ["睡前美容饮", "抗糖护肤"],
+    "description": "小分子胶原蛋白肽，液态即饮，面向关注肌肤状态的都市女性。"
+  }
+]
