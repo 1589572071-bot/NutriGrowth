@@ -40,6 +40,7 @@ import {
   mapContentToLegacy,
 } from "@/lib/content/utils";
 import { patchDeliverySlot } from "@/lib/darren/utils";
+import { buildCreatorDeliveryScript } from "@/lib/darren/delivery-script";
 import { getAgentService } from "@/lib/services";
 import { flattenScriptsForAudit } from "@/lib/utils";
 import type {
@@ -51,13 +52,6 @@ import { DEFAULT_KOL_DELIVERIES } from "@/lib/types/darren";
 import type { ContentData, ContentDraftState, ContentPlatformKey, ContentStyleKey } from "@/lib/types/content";
 import { DEFAULT_CONTENT_DRAFT } from "@/lib/types/content";
 import type { GeneratedScripts, RiskItem, WorkflowContext } from "@/lib/types";
-
-function buildShootingScriptText(scripts: GeneratedScripts | null): string {
-  if (!scripts?.douyin_script?.scenes?.length) return "";
-  return scripts.douyin_script.scenes
-    .map((s) => `[${s.time}] ${s.visual}\n口播：${s.copy}`)
-    .join("\n\n");
-}
 
 function defaultPlatform(brief: BriefPackageSnapshot): ContentPlatformKey {
   if (brief.platform.includes("小红书")) return "xiaohongshu";
@@ -189,18 +183,6 @@ export function CreatorWorkbench() {
     }
     setPerformanceData(getCreatorPerformance(activeBriefId));
   }, [activeBriefId, brief, analyticsUnlocked, reviewTick]);
-
-  useEffect(() => {
-    if (videoApprovedByOps && phase === "video") {
-      setPhase("analytics");
-    }
-  }, [videoApprovedByOps, phase]);
-
-  useEffect(() => {
-    if (scriptApprovedByOps && phase === "create" && scriptSubmitted) {
-      setPhase("video");
-    }
-  }, [scriptApprovedByOps, scriptSubmitted, phase]);
 
   const applyWorkspace = useCallback(
     (ws: CreatorWorkspaceState, snapshot: BriefPackageSnapshot) => {
@@ -386,22 +368,19 @@ export function CreatorWorkbench() {
   const handleSubmitScript = () => {
     if (!brief || !scripts) return;
     const now = new Date().toISOString();
-    let deliveries = { ...DEFAULT_KOL_DELIVERIES };
+    const built = buildCreatorDeliveryScript(scripts, activePlatform);
+    if (!built) return;
 
-    deliveries = patchDeliverySlot(deliveries, "shooting_script", {
-      text: buildShootingScriptText(scripts),
+    const deliveries = patchDeliverySlot({ ...DEFAULT_KOL_DELIVERIES }, "shooting_script", {
+      text: built.text,
+      platform: built.platform,
       review_status: "submitted",
       submitted_at: now,
       compliance_score: complianceScore ?? undefined,
       blocked_flag: blocked,
     });
-    deliveries = patchDeliverySlot(deliveries, "xiaohongshu_copy", {
-      text: scripts.xiaohongshu_copy ?? "",
-      review_status: "submitted",
-      submitted_at: now,
-    });
 
-  submitCreatorScript({
+    submitCreatorScript({
       brief_id: brief.brief_id,
       product_id: brief.product_id,
       session_id: brief.session_id,
@@ -632,6 +611,9 @@ export function CreatorWorkbench() {
                   previewSceneIndex={previewSceneIndex}
                   onVideoUrlChange={setVideoUrl}
                   onPreviewSceneChange={setPreviewSceneIndex}
+                  complianceScore={complianceScore}
+                  blocked={blocked}
+                  selfCheckRunning={isRunning}
                 />
               </div>
             )}
@@ -748,26 +730,15 @@ export function CreatorWorkbench() {
               >
                 {isGeneratingVideo ? "生成中…" : "生成视频"}
               </button>
-              <button
-                type="button"
-                disabled={isRunning || !videoReady}
-                onClick={handleSelfCheck}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 disabled:opacity-40"
-              >
-                成片合规自检
-              </button>
-              {complianceScore !== null && (
-                <span
-                  className={`rounded px-2 py-0.5 text-[10px] ${
-                    blocked || complianceScore < 60
-                      ? "bg-red-50 text-red-800"
-                      : "bg-brand-50 text-brand-800"
-                  }`}
-                >
-                  {complianceScore}/100
-                </span>
-              )}
               <div className="ml-auto flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={isRunning || !videoReady}
+                  onClick={handleSelfCheck}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 disabled:opacity-40"
+                >
+                  {isRunning ? "检测中…" : "成片合规自检"}
+                </button>
                 <button
                   type="button"
                   disabled={!videoReady || videoSubmitted || blocked}

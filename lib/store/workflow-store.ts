@@ -1313,19 +1313,14 @@ export const useWorkflowStore = create<WorkflowStore>()(
               brief_package_sent: true,
               kol_deliveries: {
                 shooting_script: {
-                  text: "达人二创拍摄脚本（一键跑通 Mock）",
+                  text: "【抖音 · 拍摄脚本】\n\n[0-3s] 快切 · 追着喂钙片\n口播：当妈的都懂，钙片难喂…\n\n[3-8s] 产品特写\n口播：诺特兰德钙铁锌直饮包，开袋即饮",
+                  platform: "抖音",
                   review_status: "approved",
                   submitted_at: now,
                   reviewed_at: now,
                   compliance_score: 92,
                 },
-                xiaohongshu_copy: {
-                  text: "达人小红书笔记（一键跑通 Mock）",
-                  review_status: "approved",
-                  submitted_at: now,
-                  reviewed_at: now,
-                  compliance_score: 90,
-                },
+                xiaohongshu_copy: { text: "", review_status: "empty" },
                 video: {
                   text: "成片口播摘要（一键跑通 Mock）",
                   video_url: "https://mock-cdn.example.com/kol/video.mp4",
@@ -1348,19 +1343,14 @@ export const useWorkflowStore = create<WorkflowStore>()(
               brief_package_sent: true,
               kol_deliveries: {
                 shooting_script: {
-                  text: "达人二创拍摄脚本（一键跑通 Mock）",
+                  text: "【抖音 · 拍摄脚本】\n\n[0-3s] 快切 · 追着喂钙片\n口播：当妈的都懂，钙片难喂…\n\n[3-8s] 产品特写\n口播：诺特兰德钙铁锌直饮包，开袋即饮",
+                  platform: "抖音",
                   review_status: "approved",
                   submitted_at: now,
                   reviewed_at: now,
                   compliance_score: 92,
                 },
-                xiaohongshu_copy: {
-                  text: "达人小红书笔记（一键跑通 Mock）",
-                  review_status: "approved",
-                  submitted_at: now,
-                  reviewed_at: now,
-                  compliance_score: 90,
-                },
+                xiaohongshu_copy: { text: "", review_status: "empty" },
                 video: {
                   text: "成片口播摘要（一键跑通 Mock）",
                   video_url: "https://mock-cdn.example.com/kol/video.mp4",

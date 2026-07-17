@@ -24,7 +24,6 @@ import {
   resolveBriefLegalNotice,
 } from "@/lib/darren/brief-edit";
 import { refreshCreatorBriefInCtx } from "@/lib/darren/utils";
-import { EditableField } from "@/components/workbench/nutrition/editable-field";
 import type { DarrenDraftState, RecommendedInfluencer } from "@/lib/types/darren";
 import type { WorkflowContext } from "@/lib/types";
 
@@ -423,14 +422,28 @@ function KolPoolCard({
   );
 }
 
+type BriefSectionId = "insight" | "hooks" | "claims" | "forbidden";
+
 function BriefBlock({
   title,
   tone,
   children,
+  panelReadOnly = false,
+  isEditing = false,
+  canStartEdit = false,
+  onEdit,
+  onSave,
+  onCancel,
 }: {
   title: string;
   tone: "slate" | "brand" | "emerald" | "red";
   children: ReactNode;
+  panelReadOnly?: boolean;
+  isEditing?: boolean;
+  canStartEdit?: boolean;
+  onEdit?: () => void;
+  onSave?: () => void;
+  onCancel?: () => void;
 }) {
   const toneClass = {
     slate: "border-slate-200 bg-slate-50/80",
@@ -447,10 +460,47 @@ function BriefBlock({
 
   return (
     <div
-      className={`flex min-h-0 flex-col overflow-hidden rounded-lg border p-2.5 ${toneClass}`}
+      className={`relative flex min-h-0 flex-col overflow-hidden rounded-lg border p-2.5 ${
+        isEditing ? "pb-9 ring-1 ring-brand-200" : "pb-7"
+      } ${toneClass}`}
     >
       <p className={`shrink-0 text-[10px] font-semibold ${titleClass}`}>{title}</p>
-      <div className="mt-1.5 min-h-0 flex-1 text-[11px] leading-snug text-slate-700">{children}</div>
+      <div className="mt-1.5 min-h-0 flex-1 overflow-y-auto text-[11px] leading-snug text-slate-700">
+        {children}
+      </div>
+      {!panelReadOnly && (
+        <div className="absolute bottom-1.5 right-2 z-10 flex items-center gap-1">
+          {isEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rounded border border-slate-200 bg-white/90 px-1.5 py-0.5 text-[10px] text-slate-500 shadow-sm hover:text-slate-700"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={onSave}
+                className="rounded border border-brand-600 bg-brand-600 px-1.5 py-0.5 text-[10px] font-medium text-white shadow-sm hover:bg-brand-700"
+              >
+                保存
+              </button>
+            </>
+          ) : (
+            canStartEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label={`编辑${title}`}
+                className="rounded border border-slate-200 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-slate-600 shadow-sm hover:border-brand-300 hover:text-brand-700"
+              >
+                Edit
+              </button>
+            )
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -484,35 +534,88 @@ function CreatorBriefPanel({
   const forbidden = ctx.forbidden_claims ?? [];
   const legalNotice = resolveBriefLegalNotice(ctx);
 
+  const [editingSection, setEditingSection] = useState<BriefSectionId | null>(null);
+  const [insightDraft, setInsightDraft] = useState({
+    segment: "",
+    identity: "",
+    age_range: "",
+    painsText: "",
+  });
+  const [hooksDraft, setHooksDraft] = useState("");
+  const [claimsDraft, setClaimsDraft] = useState({ claimsText: "", scenariosText: "" });
+  const [forbiddenDraft, setForbiddenDraft] = useState({
+    forbiddenText: "",
+    legalNotice: DEFAULT_BRIEF_LEGAL_NOTICE,
+  });
+
   const patchAndRefresh = (patch: Partial<WorkflowContext>) => {
     onUpdateContext(patch);
   };
 
-  const updateAudience = (field: "segment" | "identity" | "age_range", value: string) => {
-    patchAndRefresh({
-      target_audience: {
+  const startEdit = (section: BriefSectionId) => {
+    if (readOnly || editingSection) return;
+    if (section === "insight") {
+      setInsightDraft({
         segment: audience?.segment ?? "",
         identity: audience?.identity ?? "",
         age_range: audience?.age_range ?? "",
-        traits: audience?.traits ?? [],
-        core_needs: audience?.core_needs ?? [],
-        [field]: value,
-      },
-    });
+        painsText: briefItemsToLines(pains),
+      });
+    } else if (section === "hooks") {
+      setHooksDraft(briefItemsToLines(hooks));
+    } else if (section === "claims") {
+      setClaimsDraft({
+        claimsText: briefItemsToLines(claims),
+        scenariosText: briefItemsToLines(scenarios),
+      });
+    } else {
+      setForbiddenDraft({
+        forbiddenText: briefItemsToLines(forbidden),
+        legalNotice,
+      });
+    }
+    setEditingSection(section);
   };
 
-  const listFieldClass =
-    "!border-transparent !bg-transparent !shadow-none px-0 py-0 text-[11px] leading-snug focus:!border-brand-300 focus:!bg-white/80 focus:!ring-brand-100";
+  const cancelEdit = () => setEditingSection(null);
 
-  const emeraldFieldClass =
-    "!border-transparent !bg-transparent !shadow-none px-0 py-0 text-[11px] leading-snug focus:!border-emerald-300 focus:!bg-white/80 focus:!ring-emerald-100";
+  const saveSection = (section: BriefSectionId) => {
+    if (section === "insight") {
+      patchAndRefresh({
+        target_audience: {
+          segment: insightDraft.segment.trim() || audience?.segment || "",
+          identity: insightDraft.identity.trim() || audience?.identity || "",
+          age_range: insightDraft.age_range.trim() || audience?.age_range || "",
+          traits: audience?.traits ?? [],
+          core_needs: audience?.core_needs ?? [],
+        },
+        pain_points: linesToBriefItems(insightDraft.painsText),
+      });
+    } else if (section === "hooks") {
+      patchAndRefresh({ content_opportunities: linesToBriefItems(hooksDraft) });
+    } else if (section === "claims") {
+      patchAndRefresh({
+        compliant_claims: linesToBriefItems(claimsDraft.claimsText),
+        scenario_copy: linesToBriefItems(claimsDraft.scenariosText),
+      });
+    } else {
+      patchAndRefresh({
+        forbidden_claims: linesToBriefItems(forbiddenDraft.forbiddenText),
+        brief_legal_notice: forbiddenDraft.legalNotice.trim() || DEFAULT_BRIEF_LEGAL_NOTICE,
+      });
+    }
+    setEditingSection(null);
+  };
 
-  const redFieldClass =
-    "!border-transparent !bg-transparent !shadow-none px-0 py-0 text-[11px] leading-snug focus:!border-red-300 focus:!bg-white/80 focus:!ring-red-100";
+  const editFieldClass =
+    "w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] leading-snug text-slate-800 shadow-sm focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-200";
+  const inlineFieldClass = `${editFieldClass} min-w-0 flex-1 px-1 py-0.5`;
 
   const audienceLine = audience
     ? `${audience.segment} · ${audience.identity}（${audience.age_range}）`
     : "";
+
+  const canStartEdit = !readOnly && editingSection === null;
 
   return (
     <div className="overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50/40 to-white">
@@ -535,9 +638,6 @@ function CreatorBriefPanel({
                   {briefId}
                 </span>
               )}
-              {!readOnly && (
-                <span className="ml-2 text-[10px] text-brand-600">· 可编辑</span>
-              )}
             </p>
           </div>
           <button
@@ -551,8 +651,58 @@ function CreatorBriefPanel({
         </div>
       </div>
       <div className="grid min-h-[11rem] grid-cols-2 grid-rows-2 gap-2 p-3 sm:min-h-[12rem]">
-        <BriefBlock title="用户洞察" tone="slate">
-          {readOnly ? (
+        <BriefBlock
+          title="用户洞察"
+          tone="slate"
+          panelReadOnly={readOnly}
+          isEditing={editingSection === "insight"}
+          canStartEdit={canStartEdit}
+          onEdit={() => startEdit("insight")}
+          onSave={() => saveSection("insight")}
+          onCancel={cancelEdit}
+        >
+          {editingSection === "insight" ? (
+            <>
+              <div className="mb-1.5 flex flex-wrap items-center gap-0.5 font-medium">
+                <input
+                  value={insightDraft.segment}
+                  onChange={(e) =>
+                    setInsightDraft((d) => ({ ...d, segment: e.target.value }))
+                  }
+                  placeholder="人群标签"
+                  className={inlineFieldClass}
+                />
+                <span className="text-slate-400">·</span>
+                <input
+                  value={insightDraft.identity}
+                  onChange={(e) =>
+                    setInsightDraft((d) => ({ ...d, identity: e.target.value }))
+                  }
+                  placeholder="身份"
+                  className={inlineFieldClass}
+                />
+                <span className="text-slate-400">（</span>
+                <input
+                  value={insightDraft.age_range}
+                  onChange={(e) =>
+                    setInsightDraft((d) => ({ ...d, age_range: e.target.value }))
+                  }
+                  placeholder="年龄段"
+                  className={inlineFieldClass}
+                />
+                <span className="text-slate-400">）</span>
+              </div>
+              <textarea
+                value={insightDraft.painsText}
+                onChange={(e) =>
+                  setInsightDraft((d) => ({ ...d, painsText: e.target.value }))
+                }
+                rows={4}
+                placeholder="每行一条痛点"
+                className={`${editFieldClass} resize-none`}
+              />
+            </>
+          ) : (
             <>
               {audienceLine && <p className="mb-1 font-medium">{audienceLine}</p>}
               {pains.length > 0 ? (
@@ -565,70 +715,72 @@ function CreatorBriefPanel({
                 <p className="text-slate-400">—</p>
               )}
             </>
-          ) : (
-            <>
-              <div className="mb-1.5 flex flex-wrap items-center gap-0.5 font-medium">
-                <EditableField
-                  value={audience?.segment ?? ""}
-                  onSave={(v) => updateAudience("segment", v)}
-                  inline
-                  placeholder="人群标签"
-                />
-                <span className="text-slate-400">·</span>
-                <EditableField
-                  value={audience?.identity ?? ""}
-                  onSave={(v) => updateAudience("identity", v)}
-                  inline
-                  placeholder="身份"
-                />
-                <span className="text-slate-400">（</span>
-                <EditableField
-                  value={audience?.age_range ?? ""}
-                  onSave={(v) => updateAudience("age_range", v)}
-                  inline
-                  placeholder="年龄段"
-                />
-                <span className="text-slate-400">）</span>
-              </div>
-              <EditableField
-                value={briefItemsToLines(pains)}
-                onSave={(text) => patchAndRefresh({ pain_points: linesToBriefItems(text) })}
-                multiline
-                rows={4}
-                placeholder="每行一条痛点"
-                className={listFieldClass}
-              />
-            </>
           )}
         </BriefBlock>
 
-        <BriefBlock title="内容钩子" tone="brand">
-          {readOnly ? (
-            hooks.length > 0 ? (
-              <ul className="space-y-0.5">
-                {hooks.map((h) => (
-                  <li key={h}>· {h}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-slate-400">—</p>
-            )
-          ) : (
-            <EditableField
-              value={briefItemsToLines(hooks)}
-              onSave={(text) =>
-                patchAndRefresh({ content_opportunities: linesToBriefItems(text) })
-              }
-              multiline
+        <BriefBlock
+          title="内容钩子"
+          tone="brand"
+          panelReadOnly={readOnly}
+          isEditing={editingSection === "hooks"}
+          canStartEdit={canStartEdit}
+          onEdit={() => startEdit("hooks")}
+          onSave={() => saveSection("hooks")}
+          onCancel={cancelEdit}
+        >
+          {editingSection === "hooks" ? (
+            <textarea
+              value={hooksDraft}
+              onChange={(e) => setHooksDraft(e.target.value)}
               rows={5}
               placeholder="每行一条内容钩子"
-              className={listFieldClass}
+              className={`${editFieldClass} resize-none`}
             />
+          ) : hooks.length > 0 ? (
+            <ul className="space-y-0.5">
+              {hooks.map((h) => (
+                <li key={h}>· {h}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-slate-400">—</p>
           )}
         </BriefBlock>
 
-        <BriefBlock title="可表述 · 场景话术" tone="emerald">
-          {readOnly ? (
+        <BriefBlock
+          title="可表述 · 场景话术"
+          tone="emerald"
+          panelReadOnly={readOnly}
+          isEditing={editingSection === "claims"}
+          canStartEdit={canStartEdit}
+          onEdit={() => startEdit("claims")}
+          onSave={() => saveSection("claims")}
+          onCancel={cancelEdit}
+        >
+          {editingSection === "claims" ? (
+            <>
+              <textarea
+                value={claimsDraft.claimsText}
+                onChange={(e) =>
+                  setClaimsDraft((d) => ({ ...d, claimsText: e.target.value }))
+                }
+                rows={3}
+                placeholder="每行一条可表述（✓）"
+                className={`${editFieldClass} resize-none`}
+              />
+              <div className="mt-1.5 border-t border-emerald-100/80 pt-1.5">
+                <textarea
+                  value={claimsDraft.scenariosText}
+                  onChange={(e) =>
+                    setClaimsDraft((d) => ({ ...d, scenariosText: e.target.value }))
+                  }
+                  rows={3}
+                  placeholder="每行一条场景话术（·）"
+                  className={`${editFieldClass} resize-none`}
+                />
+              </div>
+            </>
+          ) : (
             <>
               {claims.length > 0 ? (
                 <ul className="space-y-0.5">
@@ -647,34 +799,47 @@ function CreatorBriefPanel({
                 </ul>
               )}
             </>
-          ) : (
-            <>
-              <EditableField
-                value={briefItemsToLines(claims)}
-                onSave={(text) =>
-                  patchAndRefresh({ compliant_claims: linesToBriefItems(text) })
-                }
-                multiline
-                rows={3}
-                placeholder="每行一条可表述（✓）"
-                className={emeraldFieldClass}
-              />
-              <div className="mt-1.5 border-t border-emerald-100/80 pt-1.5">
-                <EditableField
-                  value={briefItemsToLines(scenarios)}
-                  onSave={(text) => patchAndRefresh({ scenario_copy: linesToBriefItems(text) })}
-                  multiline
-                  rows={3}
-                  placeholder="每行一条场景话术（·）"
-                  className={emeraldFieldClass}
-                />
-              </div>
-            </>
           )}
         </BriefBlock>
 
-        <BriefBlock title="严禁涉及" tone="red">
-          {readOnly ? (
+        <BriefBlock
+          title="严禁涉及"
+          tone="red"
+          panelReadOnly={readOnly}
+          isEditing={editingSection === "forbidden"}
+          canStartEdit={canStartEdit}
+          onEdit={() => startEdit("forbidden")}
+          onSave={() => saveSection("forbidden")}
+          onCancel={cancelEdit}
+        >
+          {editingSection === "forbidden" ? (
+            <>
+              <textarea
+                value={forbiddenDraft.forbiddenText}
+                onChange={(e) =>
+                  setForbiddenDraft((d) => ({ ...d, forbiddenText: e.target.value }))
+                }
+                rows={3}
+                placeholder="每行一条严禁表述"
+                className={`${editFieldClass} resize-none`}
+              />
+              <div className="mt-1.5 flex items-start gap-1 border-t border-red-100/80 pt-1.5">
+                <span className="shrink-0 text-red-400">!</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] text-red-700/80">必须标注</p>
+                  <textarea
+                    value={forbiddenDraft.legalNotice}
+                    onChange={(e) =>
+                      setForbiddenDraft((d) => ({ ...d, legalNotice: e.target.value }))
+                    }
+                    rows={2}
+                    placeholder={DEFAULT_BRIEF_LEGAL_NOTICE}
+                    className={`${editFieldClass} resize-none`}
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
             <>
               {forbidden.length > 0 ? (
                 <ul className="space-y-0.5">
@@ -689,37 +854,6 @@ function CreatorBriefPanel({
                 <p className="text-slate-400">—</p>
               )}
               <p className="mt-1.5 text-[10px] text-red-700/90">必须标注：{legalNotice}</p>
-            </>
-          ) : (
-            <>
-              <EditableField
-                value={briefItemsToLines(forbidden)}
-                onSave={(text) =>
-                  patchAndRefresh({ forbidden_claims: linesToBriefItems(text) })
-                }
-                multiline
-                rows={3}
-                placeholder="每行一条严禁表述"
-                className={redFieldClass}
-              />
-              <div className="mt-1.5 flex items-start gap-1 border-t border-red-100/80 pt-1.5">
-                <span className="shrink-0 text-red-400">!</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] text-red-700/80">必须标注</p>
-                  <EditableField
-                    value={legalNotice}
-                    onSave={(text) =>
-                      patchAndRefresh({
-                        brief_legal_notice: text || DEFAULT_BRIEF_LEGAL_NOTICE,
-                      })
-                    }
-                    multiline
-                    rows={2}
-                    placeholder={DEFAULT_BRIEF_LEGAL_NOTICE}
-                    className={redFieldClass}
-                  />
-                </div>
-              </div>
             </>
           )}
         </BriefBlock>

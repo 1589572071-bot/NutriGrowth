@@ -99,7 +99,8 @@ export function Header() {
   const isHome = pathname === "/";
   const isWorkflow = pathname.startsWith("/workflow");
   const isCreator = pathname.startsWith("/creator");
-  const isFullWidthShell = isWorkflow || isCreator;
+  const isAnalytics = pathname.startsWith("/analytics");
+  const isFullWidthShell = isWorkflow || isCreator || isAnalytics;
   const pageTitle = PAGE_TITLES[pathname];
 
   if (isFullWidthShell) {
@@ -127,7 +128,8 @@ export function Header() {
               </p>
             </div>
           )}
-          {!isInternalWorkflow && <div className="min-w-0 flex-1" />}
+          {isAnalytics && <div className="min-w-0 flex-1" />}
+          {!isInternalWorkflow && !isAnalytics && <div className="min-w-0 flex-1" />}
           <NavLinks className="shrink-0 pr-6" />
         </div>
       </header>
@@ -137,8 +139,8 @@ export function Header() {
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-        <BrandBlock showBack={!isHome} pageTitle={pageTitle} />
-        <NavLinks />
+        <BrandBlock showBack={!isHome} pageTitle={isHome ? undefined : pageTitle} />
+        {!isHome && <NavLinks />}
       </div>
     </header>
   );

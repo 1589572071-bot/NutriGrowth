@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mirrorDeliveryReview, stableBriefId } from "@/lib/collaboration/brief-bridge";
+import { resolveScriptDeliverySlot } from "@/lib/darren/delivery-script";
 import { getAgentService } from "@/lib/services";
 import {
   allDeliveriesApproved,
@@ -18,7 +19,7 @@ import type { WorkflowContext } from "@/lib/types";
 type OpsReviewTab = "script" | "video";
 
 const OPS_TABS: Array<{ id: OpsReviewTab; label: string; kinds: KolDeliveryKind[] }> = [
-  { id: "script", label: "剧本审核", kinds: ["shooting_script", "xiaohongshu_copy"] },
+  { id: "script", label: "剧本审核", kinds: ["shooting_script"] },
   { id: "video", label: "成片审核", kinds: ["video"] },
 ];
 
@@ -39,36 +40,16 @@ function tabReviewStatus(
   deliveries: KolDeliveries
 ): KolDeliverySlot["review_status"] {
   if (tab === "script") {
-    const script = deliveries.shooting_script;
-    const xhs = deliveries.xiaohongshu_copy;
-    if (script.review_status === "rejected" || xhs.review_status === "rejected") return "rejected";
-    if (script.review_status === "approved" && (!xhs.text.trim() || xhs.review_status === "approved")) {
-      return "approved";
-    }
-    if (
-      script.review_status === "submitted" ||
-      (xhs.text.trim() && xhs.review_status === "submitted")
-    ) {
-      return "submitted";
-    }
-    return script.review_status;
+    return resolveScriptDeliverySlot(deliveries).review_status;
   }
   return deliveries.video.review_status;
 }
 
 function canApproveTab(tab: OpsReviewTab, deliveries: KolDeliveries): boolean {
   if (tab === "script") {
-    const script = deliveries.shooting_script;
-    const xhs = deliveries.xiaohongshu_copy;
+    const script = resolveScriptDeliverySlot(deliveries);
     if (script.review_status !== "submitted") return false;
-    if (xhs.text.trim() && xhs.review_status !== "submitted") return false;
     if (script.blocked_flag || (script.compliance_score !== undefined && script.compliance_score < 60)) {
-      return false;
-    }
-    if (
-      xhs.text.trim() &&
-      (xhs.blocked_flag || (xhs.compliance_score !== undefined && xhs.compliance_score < 60))
-    ) {
       return false;
     }
     return true;
@@ -100,6 +81,12 @@ export function KolDeliveryZone({
   const [auditingKinds, setAuditingKinds] = useState<Set<KolDeliveryKind>>(new Set());
   const auditedKeysRef = useRef<Set<string>>(new Set());
 
+  const fallbackPlatform = ctx.darren_data?.tags_summary.platform ?? "抖音";
+  const scriptDisplay = useMemo(
+    () => resolveScriptDeliverySlot(deliveries, fallbackPlatform),
+    [deliveries, fallbackPlatform]
+  );
+
   const allApproved = allDeliveriesApproved(deliveries);
 
   const emitDeliveries = useCallback(
@@ -113,7 +100,8 @@ export function KolDeliveryZone({
 
   const runComplianceForKind = useCallback(
     async (kind: KolDeliveryKind, current: KolDeliveries) => {
-      const slot = current[kind];
+      const slot =
+        kind === "shooting_script" ? resolveScriptDeliverySlot(current, fallbackPlatform) : current[kind];
       if (!slotHasContent(kind, slot) || slot.review_status !== "submitted") return current;
       if (slot.compliance_score !== undefined) return current;
 
@@ -148,12 +136,12 @@ export function KolDeliveryZone({
         });
       }
     },
-    [ctx, emitDeliveries]
+    [ctx, emitDeliveries, fallbackPlatform]
   );
 
   useEffect(() => {
     let cancelled = false;
-    const kinds: KolDeliveryKind[] = ["shooting_script", "xiaohongshu_copy", "video"];
+    const kinds: KolDeliveryKind[] = ["shooting_script", "video"];
     (async () => {
       let current = deliveries;
       for (const kind of kinds) {
@@ -188,16 +176,10 @@ export function KolDeliveryZone({
   const handleOpsApprove = () => {
     const now = new Date().toISOString();
     if (activeTab === "script") {
-      let next = patchDeliverySlot(deliveries, "shooting_script", {
+      const next = patchDeliverySlot(deliveries, "shooting_script", {
         review_status: "approved",
         reviewed_at: now,
       });
-      if (deliveries.xiaohongshu_copy.text.trim()) {
-        next = patchDeliverySlot(next, "xiaohongshu_copy", {
-          review_status: "approved",
-          reviewed_at: now,
-        });
-      }
       emitDeliveries(next, allDeliveriesApproved(next));
       if (tabReviewStatus("video", next) === "submitted") setActiveTab("video");
       return;
@@ -213,16 +195,10 @@ export function KolDeliveryZone({
   const handleOpsReject = () => {
     const now = new Date().toISOString();
     if (activeTab === "script") {
-      let next = patchDeliverySlot(deliveries, "shooting_script", {
+      const next = patchDeliverySlot(deliveries, "shooting_script", {
         review_status: "rejected",
         reviewed_at: now,
       });
-      if (deliveries.xiaohongshu_copy.text.trim()) {
-        next = patchDeliverySlot(next, "xiaohongshu_copy", {
-          review_status: "rejected",
-          reviewed_at: now,
-        });
-      }
       emitDeliveries(next, false);
       return;
     }
@@ -234,11 +210,8 @@ export function KolDeliveryZone({
     emitDeliveries(next, false);
   };
 
-  const scriptSlot = deliveries.shooting_script;
-  const xhsSlot = deliveries.xiaohongshu_copy;
   const videoSlot = deliveries.video;
-  const scriptAuditing =
-    auditingKinds.has("shooting_script") || auditingKinds.has("xiaohongshu_copy");
+  const scriptAuditing = auditingKinds.has("shooting_script");
   const videoAuditing = auditingKinds.has("video");
 
   const renderCompliance = (slot: KolDeliverySlot, auditing: boolean, label: string) => {
@@ -268,8 +241,7 @@ export function KolDeliveryZone({
 
   const hasContent =
     activeTab === "script"
-      ? slotHasContent("shooting_script", scriptSlot) ||
-        slotHasContent("xiaohongshu_copy", xhsSlot)
+      ? slotHasContent("shooting_script", scriptDisplay)
       : slotHasContent("video", videoSlot);
 
   return (
@@ -314,30 +286,23 @@ export function KolDeliveryZone({
           </p>
         ) : activeTab === "script" ? (
           <>
-            {slotHasContent("shooting_script", scriptSlot) && (
-              <div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[10px] font-medium text-slate-700">拍摄脚本</p>
-                <pre className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50/80 p-2 text-[11px] leading-relaxed text-slate-800">
-                  {scriptSlot.text}
-                </pre>
-                {scriptSlot.submitted_at && (
-                  <p className="mt-1 text-[9px] text-slate-400">
-                    回传时间 {new Date(scriptSlot.submitted_at).toLocaleString("zh-CN")}
-                  </p>
-                )}
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[9px] font-medium text-brand-800 ring-1 ring-brand-200">
+                  {scriptDisplay.platformLabel}
+                </span>
               </div>
-            )}
-            {slotHasContent("xiaohongshu_copy", xhsSlot) && (
-              <div>
-                <p className="text-[10px] font-medium text-slate-700">小红书文案</p>
-                <pre className="mt-1 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50/80 p-2 text-[11px] leading-relaxed text-slate-800">
-                  {xhsSlot.text}
-                </pre>
-              </div>
-            )}
-            {renderCompliance(scriptSlot, scriptAuditing, "拍摄脚本")}
-            {xhsSlot.text.trim() &&
-              renderCompliance(xhsSlot, scriptAuditing, "小红书文案")}
+              <pre className="mt-1 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50/80 p-2 text-[11px] leading-relaxed text-slate-800">
+                {scriptDisplay.text}
+              </pre>
+              {scriptDisplay.submitted_at && (
+                <p className="mt-1 text-[9px] text-slate-400">
+                  回传时间 {new Date(scriptDisplay.submitted_at).toLocaleString("zh-CN")}
+                </p>
+              )}
+            </div>
+            {renderCompliance(scriptDisplay, scriptAuditing, `${scriptDisplay.platformLabel}剧本`)}
           </>
         ) : (
           <>

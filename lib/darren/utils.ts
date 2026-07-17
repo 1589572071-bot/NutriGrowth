@@ -178,10 +178,8 @@ export function normalizeDarrenDraft(
 
 export function allDeliveriesApproved(deliveries: KolDeliveries): boolean {
   const scriptOk = deliveries.shooting_script.review_status === "approved";
-  const xhsText = deliveries.xiaohongshu_copy.text.trim();
-  const xhsOk = !xhsText || deliveries.xiaohongshu_copy.review_status === "approved";
   const videoOk = deliveries.video.review_status === "approved";
-  return scriptOk && xhsOk && videoOk;
+  return scriptOk && videoOk;
 }
 
 export function deliveryStatusLabel(status: KolDeliverySlot["review_status"]): string {

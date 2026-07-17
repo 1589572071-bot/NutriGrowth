@@ -1,4 +1,5 @@
 import { getPrimaryKol } from "@/lib/darren/utils";
+import { resolveScriptDeliverySlot } from "@/lib/darren/delivery-script";
 import { buildDefaultVideoBriefing } from "@/lib/collaboration/video-briefing";
 import type {
   BriefInboxItem,
@@ -353,10 +354,7 @@ export function getEffectiveCreatorDeliveries(
 export function isScriptApprovedByOps(briefId: string, productId?: string | null): boolean {
   const d = getEffectiveCreatorDeliveries(briefId, productId);
   if (!d) return false;
-  const scriptOk = d.shooting_script.review_status === "approved";
-  const xhsText = d.xiaohongshu_copy.text.trim();
-  const xhsOk = !xhsText || d.xiaohongshu_copy.review_status === "approved";
-  return scriptOk && xhsOk;
+  return d.shooting_script.review_status === "approved";
 }
 
 export function isVideoApprovedByOps(briefId: string, productId?: string | null): boolean {
@@ -378,14 +376,11 @@ export function getScriptReviewStatus(
   productId?: string | null
 ): "empty" | "submitted" | "approved" | "rejected" {
   const d = getEffectiveCreatorDeliveries(briefId, productId);
-  if (!d?.shooting_script.text.trim()) return "empty";
-  const script = d.shooting_script.review_status;
-  const xhs = d.xiaohongshu_copy;
-  if (script === "rejected" || xhs.review_status === "rejected") return "rejected";
-  if (script === "approved" && (!xhs.text.trim() || xhs.review_status === "approved")) {
-    return "approved";
-  }
-  if (script === "submitted" || xhs.review_status === "submitted") return "submitted";
+  const script = resolveScriptDeliverySlot(d ?? DEFAULT_KOL_DELIVERIES);
+  if (!script.text.trim()) return "empty";
+  if (script.review_status === "rejected") return "rejected";
+  if (script.review_status === "approved") return "approved";
+  if (script.review_status === "submitted") return "submitted";
   return "empty";
 }
 

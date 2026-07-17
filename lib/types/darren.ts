@@ -105,6 +105,8 @@ export type KolDeliveryKind = "shooting_script" | "xiaohongshu_copy" | "video";
 export interface KolDeliverySlot {
   text: string;
   video_url?: string;
+  /** 剧本所属平台（抖音 / 小红书 / 直播） */
+  platform?: string;
   review_status: KolDeliveryReviewStatus;
   compliance_score?: number;
   blocked_flag?: boolean;

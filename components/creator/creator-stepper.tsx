@@ -33,11 +33,14 @@ export function CreatorStepper({
     return analyticsReady;
   };
 
-  const locked = (id: CreatorPhase) => {
-    if (id === "video") return !scriptApprovedByOps;
-    if (id === "analytics") return !analyticsUnlocked;
+  const unlocked = (id: CreatorPhase) => {
+    if (id === "create") return true;
+    if (id === "video") return scriptApprovedByOps;
+    if (id === "analytics") return analyticsUnlocked;
     return false;
   };
+
+  const locked = (id: CreatorPhase) => !unlocked(id);
 
   const isSidebar = variant === "sidebar";
 
@@ -47,19 +50,20 @@ export function CreatorStepper({
         const active = phase === step.id;
         const done = doneFor(step.id);
         const isLocked = locked(step.id);
+        const canNavigate = unlocked(step.id);
         const state = isLocked ? "locked" : done ? "done" : active ? "running" : "pending";
         return (
           <li key={step.id}>
             <button
               type="button"
-              disabled={isLocked}
+              disabled={!canNavigate}
               onClick={() => {
-                if (!isLocked) onPhaseChange(step.id);
+                if (canNavigate) onPhaseChange(step.id);
               }}
               className={`flex w-full items-center gap-2 rounded-md text-left transition ${
                 isSidebar ? "px-2 py-2" : "rounded-lg px-2 py-2"
-              } ${active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-slate-50"} ${
-                isLocked ? "cursor-not-allowed opacity-50" : ""
+              } ${active ? "bg-brand-50 ring-1 ring-brand-200" : canNavigate ? "hover:bg-slate-50" : ""} ${
+                !canNavigate ? "cursor-not-allowed opacity-50" : ""
               }`}
             >
               <span

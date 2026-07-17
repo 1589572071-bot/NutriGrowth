@@ -15,6 +15,9 @@ interface CreatorVideoPanelProps {
   previewSceneIndex: number;
   onVideoUrlChange: (v: string) => void;
   onPreviewSceneChange: (index: number) => void;
+  complianceScore?: number | null;
+  blocked?: boolean;
+  selfCheckRunning?: boolean;
 }
 
 function getDouyinVersion(
@@ -69,6 +72,9 @@ export function CreatorVideoPanel({
   previewSceneIndex,
   onVideoUrlChange,
   onPreviewSceneChange,
+  complianceScore = null,
+  blocked = false,
+  selfCheckRunning = false,
 }: CreatorVideoPanelProps) {
   const douyinContent = getDouyinVersion(contentData, draft);
   const scenes = douyinContent?.scenes.map(normalizeDouyinScene) ?? [];
@@ -126,6 +132,26 @@ export function CreatorVideoPanel({
             placeholder="视频链接"
             className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-[10px]"
           />
+          {(selfCheckRunning || complianceScore !== null) && (
+            <div
+              className={`rounded-md px-2.5 py-2 text-[10px] ${
+                selfCheckRunning
+                  ? "bg-slate-50 text-slate-600"
+                  : blocked || (complianceScore ?? 0) < 60
+                    ? "bg-red-50 text-red-800"
+                    : "bg-brand-50 text-brand-800"
+              }`}
+            >
+              {selfCheckRunning ? (
+                "Agent 合规检测中…"
+              ) : (
+                <>
+                  成片合规 · {complianceScore}/100
+                  {blocked || (complianceScore ?? 0) < 60 ? " · 🔴 需修改后提交" : " · 🟢 可提交"}
+                </>
+              )}
+            </div>
+          )}
         </div>
       </CollapsibleSection>
     </div>

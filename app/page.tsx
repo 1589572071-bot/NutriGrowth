@@ -1,25 +1,27 @@
 import Link from "next/link";
 import { LibraryPreview } from "@/components/home/library-preview";
+import { PATH_ENTRY_CHAINS } from "@/lib/demo/path-chain-copy";
 
 const paths = [
   {
     href: "/workflow/internal",
     title: "内部协同工作台",
+    chain: PATH_ENTRY_CHAINS.path1,
     color: "border-brand-200 bg-brand-50",
   },
   {
     href: "/creator",
     title: "达人创作台",
+    chain: PATH_ENTRY_CHAINS.path2,
     color: "border-violet-200 bg-violet-50",
   },
   {
     href: "/analytics",
-    title: "效果数据看盘",
+    title: "效果数据看板",
+    chain: PATH_ENTRY_CHAINS.path3,
     color: "border-slate-200 bg-slate-50",
   },
 ];
-
-const secondaryLinks = [{ href: "/library", label: "知识库" }];
 
 export default function HomePage() {
   return (
@@ -38,15 +40,8 @@ export default function HomePage() {
             className={`card border-2 transition hover:shadow-md ${p.color}`}
           >
             <h2 className="text-lg font-semibold text-slate-900">{p.title}</h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-600">{p.chain}</p>
             <span className="mt-4 inline-block text-sm font-medium text-brand-700">进入 →</span>
-          </Link>
-        ))}
-      </section>
-
-      <section className="flex flex-wrap justify-center gap-3 text-sm">
-        {secondaryLinks.map((l) => (
-          <Link key={l.href} href={l.href} className="text-slate-500 hover:text-brand-700">
-            {l.label} →
           </Link>
         ))}
       </section>

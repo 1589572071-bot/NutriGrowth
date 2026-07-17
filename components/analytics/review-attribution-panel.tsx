@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   CROSS_LINK_WRITEBACK_CARDS,
-  PATH_LABELS,
 } from "@/lib/demo/path-chain-copy";
 import type { ReviewOutput } from "@/lib/types";
 
@@ -21,23 +20,33 @@ const LINK_WRITEBACK: Record<string, string> = {
   nutrition: "营养卖点优先级",
 };
 
-export function ReviewAttributionPanel({ review }: { review: ReviewOutput }) {
+export function ReviewAttributionPanel({
+  review,
+  compact = false,
+}: {
+  review: ReviewOutput;
+  compact?: boolean;
+}) {
   const kol = review.kol_script_attribution;
   const audience = review.audience_reaction_attribution;
 
+  const sectionPad = compact ? "p-2" : "p-3";
+  const titleClass = compact ? "text-[10px] font-semibold" : "text-xs font-semibold";
+  const bodyClass = compact ? "text-[10px]" : "text-[11px]";
+
   return (
-    <div className="mt-4 space-y-4">
+    <div className={compact ? "space-y-2" : "space-y-3"}>
       {kol && (
-        <section className="rounded-lg border border-slate-200 p-3">
-          <h3 className="text-xs font-semibold text-slate-900">达人剧本归因</h3>
-          <p className="mt-1 text-[11px] text-brand-700">
+        <section className={`rounded-lg border border-slate-200 ${sectionPad}`}>
+          <h3 className={`${titleClass} text-slate-900`}>达人剧本归因</h3>
+          <p className={`mt-1 ${bodyClass} text-brand-700`}>
             Top · {kol.best_kol} · {kol.primary_driver}
           </p>
-          <div className="mt-3 space-y-2">
-            {kol.comparison.map((row) => (
+          <div className={`mt-2 ${compact ? "space-y-1.5" : "space-y-2"}`}>
+            {kol.comparison.slice(0, compact ? 2 : undefined).map((row) => (
               <div
                 key={row.kol_name}
-                className={`rounded-md border px-2.5 py-2 text-[11px] ${
+                className={`rounded-md border px-2 py-1.5 ${bodyClass} ${
                   row.rank === 1
                     ? "border-brand-200 bg-brand-50/50"
                     : "border-slate-100 bg-slate-50/30"
@@ -62,11 +71,11 @@ export function ReviewAttributionPanel({ review }: { review: ReviewOutput }) {
       )}
 
       {audience && (
-        <section className="rounded-lg border border-slate-200 p-3">
-          <h3 className="text-xs font-semibold text-slate-900">人群反应归因</h3>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
-            {audience.segments.map((seg) => (
-              <div key={seg.segment} className="rounded-md bg-slate-50 px-2.5 py-2 text-[11px]">
+        <section className={`rounded-lg border border-slate-200 ${sectionPad}`}>
+          <h3 className={`${titleClass} text-slate-900`}>人群反应归因</h3>
+          <div className={`mt-2 grid gap-2 ${compact ? "grid-cols-1" : "sm:grid-cols-3"}`}>
+            {audience.segments.slice(0, compact ? 2 : undefined).map((seg) => (
+              <div key={seg.segment} className={`rounded-md bg-slate-50 px-2 py-1.5 ${bodyClass}`}>
                 <p className="font-medium text-slate-900">{seg.segment}</p>
                 <p className="mt-1 text-slate-600">
                   完播 {seg.completion} · 转化 {seg.conversion}
@@ -80,41 +89,42 @@ export function ReviewAttributionPanel({ review }: { review: ReviewOutput }) {
       )}
 
       {review.cross_link_actions && review.cross_link_actions.length > 0 && (
-        <section className="rounded-lg border border-amber-100 bg-amber-50/40 p-3">
+        <section className={`rounded-lg border border-amber-100 bg-amber-50/40 ${sectionPad}`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="text-xs font-semibold text-amber-900">
-                Path 3 → Path 1 · 联动回写
-              </h3>
-              <p className="mt-1 max-w-xl text-[10px] leading-relaxed text-amber-800/90">
-                复盘 Agent 输出的 cross_link_actions 将在<strong>下一轮 Path 1</strong>
-                生效（Mock 演示闭环）：洞察步读取人群/钩子权重，达人初选步调整匹配规则，内容步（full
-                模式）遵循剧本模板偏好。
-              </p>
+              <h3 className={`${titleClass} text-amber-900`}>Path 3 → Path 1 · 联动回写</h3>
+              {!compact && (
+                <p className="mt-1 max-w-xl text-[10px] leading-relaxed text-amber-800/90">
+                  复盘 Agent 输出的 cross_link_actions 将在<strong>下一轮 Path 1</strong>
+                  生效（Mock 演示闭环）。
+                </p>
+              )}
             </div>
             <Link
               href="/workflow/internal"
-              className="shrink-0 rounded-md border border-amber-200 bg-white px-2.5 py-1 text-[10px] font-medium text-amber-900 hover:bg-amber-50"
+              className="shrink-0 rounded-md border border-amber-200 bg-white px-2 py-0.5 text-[9px] font-medium text-amber-900 hover:bg-amber-50"
             >
-              前往 {PATH_LABELS.path1} 开下一轮 →
+              前往 Path 1 →
             </Link>
           </div>
 
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
-            {CROSS_LINK_WRITEBACK_CARDS.map((card) => (
-              <div
-                key={card.target}
-                className="rounded-md border border-amber-100 bg-white/80 px-2.5 py-2"
-              >
-                <p className="text-[10px] font-semibold text-amber-900">{card.title}</p>
-                <p className="mt-0.5 text-[10px] text-slate-600">{card.desc}</p>
-              </div>
-            ))}
-          </div>
+          {!compact && (
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {CROSS_LINK_WRITEBACK_CARDS.map((card) => (
+                <div
+                  key={card.target}
+                  className="rounded-md border border-amber-100 bg-white/80 px-2.5 py-2"
+                >
+                  <p className="text-[10px] font-semibold text-amber-900">{card.title}</p>
+                  <p className="mt-0.5 text-[10px] text-slate-600">{card.desc}</p>
+                </div>
+              ))}
+            </div>
+          )}
 
-          <ul className="mt-3 space-y-1.5">
-            {review.cross_link_actions.slice(0, 8).map((item, i) => (
-              <li key={`${item.target}-${i}`} className="text-[11px] text-slate-700">
+          <ul className={`mt-2 ${compact ? "space-y-1" : "space-y-1.5"}`}>
+            {review.cross_link_actions.slice(0, compact ? 4 : 8).map((item, i) => (
+              <li key={`${item.target}-${i}`} className={`${bodyClass} text-slate-700`}>
                 <span className="mr-1.5 rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
                   {LINK_LABEL[item.target] ?? item.target}
                 </span>

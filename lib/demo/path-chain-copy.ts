@@ -12,6 +12,13 @@ export const PATH_LABELS = {
 export const PATH1_INTERNAL_STEPS =
   "选品 → 洞察 → 营养 → 达人初选 → 交付审核（Brief 同步 Path 2）";
 
+/** 首页三 Path 入口卡片 · 各 Path 链路 */
+export const PATH_ENTRY_CHAINS = {
+  path1: PATH1_INTERNAL_STEPS,
+  path2: "Brief 收件 → 创作剧本 → 成片对照 → 提交 Path 1 审核",
+  path3: "同 SKU 投放数据 → 复盘归因 → 建议回写 Path 1 下轮",
+} as const;
+
 /** 全链路六步（Path 3 步骤条） */
 export const FULL_LOOP_STEPS = [
   { id: 1, label: "Path 1 选品", short: "选品" },
