@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.strategy-templates",
+  "title": "DarrenStrategyTemplates",
+  "description": "Agent 3 Darren 语义层 Mock 模板 · product_id → 策略人设与 Brief 结构",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["strategy_applied", "strategy_personas", "brief_structured"],
+    "properties": {
+      "strategy_applied": { "type": "string" },
+      "strategy_personas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["kol_id", "kol_name", "reasoning_trace"],
+          "properties": {
+            "kol_id": { "type": "string" },
+            "kol_name": { "type": "string" },
+            "tier_label_hint": { "type": "string" },
+            "commercial_quote_hint": { "type": "string" },
+            "reasoning_trace": { "type": "string" }
+          }
+        }
+      },
+      "backup_persona_hints": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["kol_id", "kol_name", "reason"],
+          "properties": {
+            "kol_id": { "type": "string" },
+            "kol_name": { "type": "string" },
+            "reason": { "type": "string" }
+          }
+        }
+      },
+      "brief_structured": { "type": "object", "additionalProperties": true },
+      "tags_summary": { "type": "array", "items": { "type": "string" } }
+    }
+  }
+}

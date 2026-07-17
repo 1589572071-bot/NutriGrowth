@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  nutritionConfidenceDotClass,
+  nutritionConfidenceLabel,
+  nutritionConfidenceLevel,
+} from "@/lib/nutrition/utils";
 
 export function EditableField({
   value,
@@ -125,11 +130,18 @@ export function ClaimTextWithConfidence({
         ? "border-sky-200 bg-sky-50 text-sky-900"
         : "border-red-200 bg-red-50 text-red-900";
 
+  const confidenceLevel =
+    confidence !== undefined ? nutritionConfidenceLevel(confidence) : null;
+
   return (
     <div className={`flex items-center gap-2 rounded-md border px-2 py-1 ${toneClass}`}>
       <EditableField value={text} onSave={onSaveText} inline placeholder="编辑表述" chatRef={chatRef} />
-      {confidence !== undefined && (
-        <span className="shrink-0 text-[10px] opacity-70">置信 {confidence}%</span>
+      {confidenceLevel && (
+        <span
+          className={`inline-block h-2 w-2 shrink-0 rounded-full ${nutritionConfidenceDotClass(confidenceLevel)}`}
+          title={nutritionConfidenceLabel(confidenceLevel)}
+          aria-label={nutritionConfidenceLabel(confidenceLevel)}
+        />
       )}
     </div>
   );

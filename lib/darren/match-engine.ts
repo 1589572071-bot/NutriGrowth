@@ -360,7 +360,7 @@ export function runDarrenMatchEngine(input: MatchEngineInput): DarrenData {
 
   return {
     strategy_applied: "腰部深耕与成分党优先策略",
-    total_candidates_scanned: 1856,
+    total_candidates_scanned: external.candidates.length,
     filtered_candidates: filtered.length,
     recommended_influencers: recommended,
     backup_candidates: crossPlatform,

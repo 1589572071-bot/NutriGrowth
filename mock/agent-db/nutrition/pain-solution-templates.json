@@ -1,41 +1,83 @@
 {
-  "pain_01": {
-    "query_ingredients": ["柠檬酸钙", "钙"],
-    "targeted_scientific_evidence": {
-      "source_title": "柠檬酸钙果冻态剂型安全性临床观察",
-      "citation_id": "SPT-CLIN-2024-03",
-      "summary": "果冻态制剂流动性强，无片剂吞咽障碍，无粉剂吸入气管风险，儿童接受度提升 86%。"
+  "ntl-calcium-iron-zinc": {
+    "pain_01": {
+      "query_ingredients": ["柠檬酸钙", "钙"],
+      "targeted_scientific_evidence": {
+        "source_title": "柠檬酸钙果冻态剂型安全性临床观察",
+        "citation_id": "SPT-CLIN-2024-03",
+        "summary": "果冻态制剂流动性强，无片剂吞咽障碍，无粉剂吸入气管风险，儿童接受度提升 86%。"
+      },
+      "scientific_basis": "液态饮剂型 · 开袋即饮",
+      "translated_selling_point": "撕开即喝的果冻钙，宝宝自己抢着吸，不再追着喂",
+      "related_selling_point_id": "sp_01"
     },
-    "scientific_basis": "果冻态液态饮 · 无片剂吞咽障碍",
-    "translated_selling_point": "撕开即喝的果冻钙，宝宝自己抢着吸，不再追着喂",
-    "confidence_score": 0.96,
-    "confidence_label": "HIGH",
-    "related_selling_point_id": "sp_01"
+    "pain_02": {
+      "query_ingredients": ["液态钙", "钙"],
+      "targeted_scientific_evidence": {
+        "source_title": "SGS 液态制剂空气悬浮物检测报告",
+        "citation_id": "SGS-AIR-2024-022",
+        "summary": "直饮包制剂为 3D 凝胶水溶态，在自然环境无空气悬浮颗粒物，物理性杜绝呛杀风险。"
+      },
+      "scientific_basis": "直饮包 · SGS 安全检测",
+      "translated_selling_point": "告别粉末惊魂！撕开即喝，妈妈再也不用悬着心喂钙粉",
+      "related_selling_point_id": "sp_01"
+    },
+    "pain_03": {
+      "query_ingredients": ["钙", "铁", "锌"],
+      "targeted_scientific_evidence": {
+        "source_title": "钙铁锌微囊化配伍与竞争性吸收控制研究",
+        "citation_id": "PubMed-2024-9921",
+        "summary": "微囊化隔离释放技术降低钙铁锌同补时的拮抗效应，三种元素可按序吸收，避免白补。"
+      },
+      "scientific_basis": "钙铁锌复配 · 微囊缓释",
+      "translated_selling_point": "科学配比+微囊缓释，三种元素协同补充不打架",
+      "related_selling_point_id": "sp_03"
+    },
+    "pain_04": {
+      "query_ingredients": ["钙", "铁", "锌", "柠檬酸钙"],
+      "targeted_scientific_evidence": {
+        "source_title": "SGS 权威检测报告 · 防腐剂/人工色素未检出",
+        "citation_id": "SGS-PURE-2024-018",
+        "summary": "本品配方未检出防腐剂与人工色素，配料表精简，适合长期补充场景。"
+      },
+      "scientific_basis": "SGS 纯净配方 · 无防腐剂",
+      "translated_selling_point": "配料表干净到只剩核心营养，精致宝妈敢长期给娃喝",
+      "related_selling_point_id": "sp_02"
+    }
   },
-  "pain_02": {
-    "query_ingredients": ["液态钙", "钙"],
-    "targeted_scientific_evidence": {
-      "source_title": "SGS 液态制剂空气悬浮物检测报告",
-      "citation_id": "SGS-AIR-2024-022",
-      "summary": "直饮包制剂为 3D 凝胶水溶态，在自然环境无空气悬浮颗粒物，物理性杜绝呛杀风险。"
+  "oxy-energy-arginine": {
+    "pain_01": {
+      "query_ingredients": ["L-精氨酸"],
+      "targeted_scientific_evidence": {
+        "source_title": "L-arginine supplementation and exercise recovery: meta-analysis",
+        "citation_id": "PubMed-2023-8841",
+        "summary": "训练前后补充精氨酸可支持一氧化氮通路，有助于缩短主观恢复时间，改善连续训练日状态。"
+      },
+      "scientific_basis": "L-精氨酸 1000mg/粒 · 训练窗口期",
+      "translated_selling_point": "练完还在喘？训练前后各一粒，把恢复窗口补上，下次训练状态拉满",
+      "related_selling_point_id": "sp_01"
     },
-    "scientific_basis": "3D 凝胶水溶态 · 无粉剂悬浮呛杀",
-    "translated_selling_point": "告别粉末惊魂！撕开即喝，妈妈再也不用悬着心喂钙粉",
-    "confidence_score": 0.92,
-    "confidence_label": "HIGH",
-    "related_selling_point_id": "sp_01"
-  },
-  "pain_03": {
-    "query_ingredients": ["柠檬酸钙", "钙"],
-    "targeted_scientific_evidence": {
-      "source_title": "有机离子态钙吸收与肠胃耐受性研究",
-      "citation_id": "PubMed-2023-8812",
-      "summary": "柠檬酸钙无需胃酸参与即可吸收，配方温和，减少胀气与便秘不适。"
+    "pain_02": {
+      "query_ingredients": ["L-精氨酸", "维生素B6"],
+      "targeted_scientific_evidence": {
+        "source_title": "GB 24154 运动营养食品通则 · 合规标识要求",
+        "citation_id": "GB-24154-2015",
+        "summary": "运动营养食品须按标准标注产品类别与适用场景，禁止超出备案范围的疾病或功效宣称。"
+      },
+      "scientific_basis": "GB 24154 · 运动营养食品",
+      "translated_selling_point": "按运动营养标准合规标注，成分含量透明，选购不再靠猜",
+      "related_selling_point_id": "sp_03"
     },
-    "scientific_basis": "有机离子态钙 · 温和不刺激肠胃",
-    "translated_selling_point": "空腹也能喝，不胀气，补钙后便便也顺畅",
-    "confidence_score": 0.78,
-    "confidence_label": "MEDIUM",
-    "related_selling_point_id": "sp_02"
+    "pain_03": {
+      "query_ingredients": ["L-精氨酸"],
+      "targeted_scientific_evidence": {
+        "source_title": "运动营养胶囊粒径与送服体验用户调研",
+        "citation_id": "SPT-SURVEY-2024-07",
+        "summary": "小粒径胶囊配合训练前少量温水即可送服，减少训练前大量饮水带来的胃肠负担。"
+      },
+      "scientific_basis": "小粒胶囊 · 少水送服",
+      "translated_selling_point": "训练前不用大杯水硬灌，小粒胶囊两口温水搞定，进健身房前不胀肚",
+      "related_selling_point_id": "sp_01"
+    }
   }
 }

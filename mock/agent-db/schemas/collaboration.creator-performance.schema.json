@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/collaboration.creator-performance",
+  "title": "CreatorPerformanceSnapshot",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "properties": {
+      "views": { "type": "number" },
+      "likes": { "type": "number" },
+      "comments": { "type": "number" },
+      "shares": { "type": "number" },
+      "gmv": { "type": "string" },
+      "conversion_rate": { "type": "string" },
+      "roi": { "type": "string" }
+    },
+    "additionalProperties": true
+  }
+}

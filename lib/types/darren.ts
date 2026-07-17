@@ -96,6 +96,61 @@ export interface DarrenData {
   brief: string;
   brief_id: string;
   runtime_data_source: DarrenDataSource;
+  /** LLM 结构化 Brief（可选，brief 字符串由引擎/format 生成） */
+  brief_structured?: DarrenBriefStructured;
+  /** 规则引擎计分追溯（非 LLM） */
+  scoring_trace?: DarrenScoringTrace;
+}
+
+/** LLM 结构化 Brief 语义层 */
+export interface DarrenBriefStructured {
+  title: string;
+  core_selling_point: string;
+  content_directions: string[];
+  script_guidelines: {
+    hook_seconds: string;
+    scientific_explain: string;
+    compliance_redlines: string[];
+  };
+}
+
+/** LLM 输出的达人画像策略模板（非真实 KOL，计分为 0） */
+export interface DarrenPersonaTemplate {
+  kol_id: string;
+  kol_name: string;
+  tier_label_hint?: string;
+  commercial_quote_hint?: string;
+  reasoning_trace: string;
+}
+
+/** LLM / Mock 语义层 · match_scores 由引擎覆写 */
+export interface DarrenSemanticDraft {
+  strategy_applied?: string;
+  strategy_personas?: DarrenPersonaTemplate[];
+  backup_persona_hints?: Array<{ kol_id: string; kol_name: string; reason?: string }>;
+  brief_id?: string;
+  brief_structured?: DarrenBriefStructured;
+  tags_summary?: string[];
+  data_coverage_report_note?: string;
+  runtime_meta?: { baseline_version?: string; pool_size_processed?: number };
+}
+
+export interface DarrenMatchScoreTrace {
+  kol_id: string;
+  kol_name: string;
+  persona_fit: number;
+  content_fit: number;
+  roi_predict: number;
+  composite_score: number;
+  tier_label: KolTierLabel;
+  factors: string[];
+}
+
+export interface DarrenScoringTrace {
+  weights: { persona: number; content: number; roi: number };
+  candidates_scanned: number;
+  candidates_filtered: number;
+  match_scores: DarrenMatchScoreTrace[];
 }
 
 export type KolDeliveryReviewStatus = "empty" | "submitted" | "approved" | "rejected";

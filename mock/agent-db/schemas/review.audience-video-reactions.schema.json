@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/review.audience-video-reactions",
+  "title": "AudienceVideoReactionPack",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["product_id", "segments", "cross_segment_summary"],
+    "properties": {
+      "product_id": { "type": "string" },
+      "segments": { "type": "array" },
+      "cross_segment_summary": { "type": "array", "items": { "type": "string" } }
+    }
+  }
+}

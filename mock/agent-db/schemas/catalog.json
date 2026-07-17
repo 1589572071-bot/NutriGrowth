@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/catalog",
+  "title": "NutriGrowth Agent DB Catalog",
+  "version": "2026-07-17",
+  "description": "mock/agent-db 逻辑表索引 · 字段定义见同目录 *.schema.json · 总映射见 docs/DATA-SCHEMA.md",
+  "tables": [
+    {
+      "id": "library.products",
+      "mock_path": "library/products.json",
+      "schema_file": "library.products.schema.json",
+      "ts_type": "Product[]",
+      "ts_module": "lib/types/index.ts",
+      "reader": "getAgentDbProducts()",
+      "feishu_source": "产品主数据多维表格",
+      "primary_key": "product_id"
+    },
+    {
+      "id": "library.compliance_rules",
+      "mock_path": "library/compliance-rules.json",
+      "schema_file": "library.compliance-rules.schema.json",
+      "ts_type": "{ rules: ComplianceRule[] }",
+      "ts_module": "lib/types/library.ts",
+      "reader": "getAgentDbLibrary().complianceRules",
+      "feishu_source": "合规词库多维表格",
+      "primary_key": "rules[].id"
+    },
+    {
+      "id": "library.content_assets",
+      "mock_path": "library/content-assets.json",
+      "schema_file": "library.content-assets.schema.json",
+      "ts_type": "{ assets: ContentAsset[] }",
+      "ts_module": "lib/types/library.ts",
+      "reader": "getAgentDbLibrary().contentAssets",
+      "feishu_source": "内容资产库",
+      "primary_key": "assets[].id"
+    },
+    {
+      "id": "library.violation_cases",
+      "mock_path": "library/violation-cases.json",
+      "schema_file": "library.violation-cases.schema.json",
+      "ts_type": "{ cases: ViolationCase[] }",
+      "ts_module": "lib/types/library.ts",
+      "reader": "getAgentDbLibrary().violationCases",
+      "feishu_source": "违规案例库",
+      "primary_key": "cases[].id"
+    },
+    {
+      "id": "insight.seed",
+      "mock_path": "insight/{product_id}-v2.json",
+      "schema_file": "insight.seed.schema.json",
+      "ts_type": "InsightData",
+      "ts_module": "lib/types/insight.ts",
+      "reader": "getAgentDbInsight(productId)",
+      "feishu_source": "洞察种子 / RAG 检索结果（生产）",
+      "primary_key": "insight_id"
+    },
+    {
+      "id": "nutrition.seed",
+      "mock_path": "nutrition/{product_id}-v2.json",
+      "schema_file": "nutrition.seed.schema.json",
+      "ts_type": "NutritionData",
+      "ts_module": "lib/types/nutrition.ts",
+      "reader": "getAgentDbNutrition(productId)",
+      "feishu_source": "营养知识卡片 / 科研检索缓存",
+      "primary_key": "knowledge_id"
+    },
+    {
+      "id": "nutrition.pain_solution_templates",
+      "mock_path": "nutrition/pain-solution-templates.json",
+      "schema_file": "nutrition.pain-solution-templates.schema.json",
+      "ts_type": "PainSolutionTemplates",
+      "ts_module": "lib/types/agent-db.ts",
+      "reader": "pain-solution-engine import",
+      "feishu_source": "痛点→科学依据模板库",
+      "primary_key": "Record key (pain_id)"
+    },
+    {
+      "id": "content.seed",
+      "mock_path": "content/{product_id}-v2.json",
+      "schema_file": "content.seed.schema.json",
+      "ts_type": "ContentData",
+      "ts_module": "lib/types/content.ts",
+      "reader": "getAgentDbContent(productId)",
+      "feishu_source": "剧本模板库",
+      "primary_key": "content_id"
+    },
+    {
+      "id": "darren.spt_target_baseline",
+      "mock_path": "darren/target-baseline.json",
+      "schema_file": "darren.spt-target-baseline.schema.json",
+      "ts_type": "{ mock_spt_target_baseline: SptTargetBaseline }",
+      "ts_module": "lib/types/darren.ts",
+      "reader": "getAgentDbDarrenAssets().baseline",
+      "feishu_source": "品牌人群 Baseline",
+      "primary_key": "baseline_id"
+    },
+    {
+      "id": "darren.historical_pool",
+      "mock_path": "darren/historical-pool.json",
+      "schema_file": "darren.historical-pool.schema.json",
+      "ts_type": "{ mock_historical_pool: HistoricalPool }",
+      "ts_module": "lib/types/darren.ts",
+      "reader": "getAgentDbDarrenAssets().historical",
+      "feishu_source": "历史合作达人库",
+      "primary_key": "pool_id"
+    },
+    {
+      "id": "darren.brand_gate",
+      "mock_path": "darren/brand-gate.json",
+      "schema_file": "darren.brand-gate.schema.json",
+      "ts_type": "{ mock_spt_brand_gate: BrandGate }",
+      "ts_module": "lib/types/darren.ts",
+      "reader": "getAgentDbDarrenAssets().brandGate",
+      "feishu_source": "品牌风控偏好",
+      "primary_key": "gate_id"
+    },
+    {
+      "id": "darren.external_pool",
+      "mock_path": "darren/external-pool.json",
+      "schema_file": "darren.external-pool.schema.json",
+      "ts_type": "{ mock_external_pool: ExternalPool }",
+      "ts_module": "lib/types/darren.ts",
+      "reader": "getAgentDbDarrenAssets().external",
+      "feishu_source": "外部达人候选池 API",
+      "primary_key": "pool_id"
+    },
+    {
+      "id": "darren.kol_uid_registry",
+      "mock_path": "darren/kol-uid-registry.json",
+      "schema_file": "darren.kol-uid-registry.schema.json",
+      "ts_type": "KolUidRegistry",
+      "ts_module": "lib/types/agent-db.ts",
+      "reader": "getAgentDbDarrenAssets().kolUidRegistry",
+      "feishu_source": "达人媒介库 UID 映射",
+      "primary_key": "mappings[].mock_kol_id"
+    },
+    {
+      "id": "darren.roi_history_6m",
+      "mock_path": "darren/roi-history-6m.json",
+      "schema_file": "darren.roi-history-6m.schema.json",
+      "ts_type": "RoiHistory6m",
+      "ts_module": "lib/types/agent-db.ts",
+      "reader": "getAgentDbDarrenAssets().roiHistory",
+      "feishu_source": "达人投放历史（近 6 月）",
+      "primary_key": "records[].production_uid"
+    },
+    {
+      "id": "darren.strategy_templates",
+      "mock_path": "darren/strategy-templates.json",
+      "schema_file": "darren.strategy-templates.schema.json",
+      "ts_type": "Record<productId, DarrenStrategyTemplate>",
+      "ts_module": "lib/darren/semantic-draft.ts",
+      "reader": "semantic-draft import",
+      "feishu_source": "达人策略模板 / LLM 语义 Mock",
+      "primary_key": "product_id"
+    },
+    {
+      "id": "darren.audience_package_auth",
+      "mock_path": "darren/audience-package-auth.json",
+      "schema_file": "darren.audience-package-auth.schema.json",
+      "ts_type": "AudiencePackageAuth",
+      "ts_module": "lib/types/agent-db.ts",
+      "reader": "getAgentDbDarrenAssets().audienceAuth",
+      "feishu_source": "人群包授权",
+      "primary_key": "packages[].package_id"
+    },
+    {
+      "id": "review.kol_script_attribution",
+      "mock_path": "review/kol-script-attribution.json",
+      "schema_file": "review.kol-script-attribution.schema.json",
+      "ts_type": "Record<productId, KolScriptAttributionPack>",
+      "ts_module": "lib/agent-db/index.ts",
+      "reader": "getAgentDbKolScriptAttribution(productId)",
+      "feishu_source": "投放归因 · 达人剧本",
+      "primary_key": "product_id"
+    },
+    {
+      "id": "review.audience_video_reactions",
+      "mock_path": "review/audience-video-reactions.json",
+      "schema_file": "review.audience-video-reactions.schema.json",
+      "ts_type": "Record<productId, AudienceVideoReactionPack>",
+      "ts_module": "lib/agent-db/index.ts",
+      "reader": "getAgentDbAudienceVideoReactions(productId)",
+      "feishu_source": "投放归因 · 人群视频反应",
+      "primary_key": "product_id"
+    },
+    {
+      "id": "analytics.company_dashboard",
+      "mock_path": "analytics/company-dashboard.json",
+      "schema_file": "analytics.company-dashboard.schema.json",
+      "ts_type": "CompanyAnalyticsSnapshot",
+      "ts_module": "lib/types/analytics.ts",
+      "reader": "getAgentDbCompanyAnalytics()",
+      "feishu_source": "Q2 投放看板 / BI",
+      "primary_key": "period_label"
+    },
+    {
+      "id": "collaboration.creator_performance",
+      "mock_path": "collaboration/creator-performance.json",
+      "schema_file": "collaboration.creator-performance.schema.json",
+      "ts_type": "Record<briefId, CreatorPerformanceSnapshot>",
+      "ts_module": "lib/collaboration/creator-performance.ts",
+      "reader": "getAgentDbCreatorPerformance()",
+      "feishu_source": "达人单条投放表现",
+      "primary_key": "brief_id"
+    },
+    {
+      "id": "compliance.compliance_samples",
+      "mock_path": "compliance/compliance-samples.json",
+      "schema_file": "compliance.compliance-samples.schema.json",
+      "ts_type": "ComplianceSamplesPack",
+      "ts_module": "lib/types/agent-db.ts",
+      "reader": "getAgentDbComplianceSamples()",
+      "feishu_source": "合规审核样例（Mock）",
+      "primary_key": "pass_sample | violation_sample"
+    },
+    {
+      "id": "agent_outputs.by_sku",
+      "mock_path": "agent-outputs/{product_id}/*.json",
+      "schema_file": "agent-outputs.schema.json",
+      "ts_type": "InsightOutput | NutritionOutput | ContentOutput | ComplianceReport | DarrenMatchOutput",
+      "ts_module": "lib/types/index.ts",
+      "reader": "getAgentDbProductOutputs(productId)",
+      "feishu_source": "Agent 预置输出（Demo）",
+      "primary_key": "product_id + agent"
+    },
+    {
+      "id": "persistence.workflow",
+      "mock_path": "(browser localStorage)",
+      "schema_file": "persistence.workflow.schema.json",
+      "ts_type": "WorkflowStore snapshot",
+      "ts_module": "lib/store/workflow-store.ts",
+      "reader": "zustand persist nutrigrowth-workflow",
+      "feishu_source": "—",
+      "primary_key": "session_id / product_id"
+    },
+    {
+      "id": "persistence.library",
+      "mock_path": "(browser localStorage)",
+      "schema_file": "persistence.library.schema.json",
+      "ts_type": "LibraryData",
+      "ts_module": "lib/services/mock-library-service.ts",
+      "reader": "nutrigrowth-library",
+      "feishu_source": "知识库 CRUD 缓存",
+      "primary_key": "products[].product_id"
+    },
+    {
+      "id": "persistence.creator_bridge",
+      "mock_path": "(browser localStorage)",
+      "schema_file": "persistence.creator-bridge.schema.json",
+      "ts_type": "BriefInbox + CreatorWorkspace + Submissions",
+      "ts_module": "lib/collaboration/brief-bridge.ts",
+      "reader": "nutrigrowth-creator-* keys",
+      "feishu_source": "Path 1↔2 协同桥",
+      "primary_key": "brief_id"
+    }
+  ]
+}

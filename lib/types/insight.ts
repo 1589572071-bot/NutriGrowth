@@ -23,6 +23,10 @@ export interface AudienceTags {
   decision_role?: string;
   info_channel?: string[];
   emotion_type?: string;
+  /** Prompt V2 扩展：人口统计标签 */
+  demographics?: string[];
+  /** Prompt V2 扩展：生命周期阶段 */
+  lifecycle?: string;
 }
 
 export interface InsightAudience {
@@ -44,6 +48,8 @@ export interface PainPointTags {
   related_category?: string[];
   related_ingredient?: string[];
   related_audience?: string[];
+  /** Prompt V2 扩展：痛点分类简写 */
+  category?: string;
 }
 
 export interface InsightPainPoint {
@@ -60,6 +66,8 @@ export interface ContentHookTags {
   intensity: HookIntensity;
   related_pain_id: string[];
   related_selling_point?: string[];
+  /** Prompt V2 扩展：平台偏好描述 */
+  platform_preference?: string;
 }
 
 export interface InsightContentHook {
@@ -80,6 +88,64 @@ export interface InsightTagsSummary {
   hook_styles: string[];
 }
 
+/** LLM / Mock 种子语义层 · 不含由规则引擎计算的数值字段 */
+export interface InsightSemanticDraft {
+  insight_id?: string;
+  generated_at?: string;
+  generation_mode?: InsightGenerationMode;
+  audiences: Array<Omit<InsightAudience, "confidence">>;
+  pain_points: Array<Omit<InsightPainPoint, "weight">>;
+  content_hooks: Array<Omit<InsightContentHook, "confidence">>;
+  tags_summary: InsightTagsSummary;
+  warnings?: string[];
+}
+
+/** 规则引擎单条计分追溯（Demo 可展示） */
+export interface InsightScoreFactorTrace {
+  rule: string;
+  value: number;
+  note?: string;
+}
+
+export interface InsightAudienceScoreTrace {
+  audience_id: string;
+  confidence: number;
+  factors: InsightScoreFactorTrace[];
+}
+
+export interface InsightPainWeightTrace {
+  pain_id: string;
+  weight: number;
+  factors: InsightScoreFactorTrace[];
+}
+
+export interface InsightHookScoreTrace {
+  hook_id: string;
+  confidence: number;
+  factors: InsightScoreFactorTrace[];
+}
+
+export interface InsightScoringTrace {
+  marketing_goal: import("@/lib/types").MarketingGoal;
+  audience_scores: InsightAudienceScoreTrace[];
+  pain_weights: InsightPainWeightTrace[];
+  hook_scores: InsightHookScoreTrace[];
+  overall_factors: InsightScoreFactorTrace[];
+}
+
+export type InsightSeedRecord = InsightSemanticDraft & {
+  insight_id: string;
+  generated_at: string;
+};
+
+export interface InsightScoringInput {
+  draft: InsightSemanticDraft;
+  product_id: string;
+  product?: import("@/lib/types").Product | null;
+  marketing_goal?: import("@/lib/types").MarketingGoal;
+  violation_cases?: import("@/lib/types/library").ViolationCase[];
+}
+
 export interface InsightData {
   audiences: InsightAudience[];
   pain_points: InsightPainPoint[];
@@ -90,6 +156,8 @@ export interface InsightData {
   generation_mode?: InsightGenerationMode;
   tags_summary: InsightTagsSummary;
   warnings?: string[];
+  /** 规则引擎计分追溯（非 LLM 产出） */
+  scoring_trace?: InsightScoringTrace;
 }
 
 export interface InsightConfirmedPayload {

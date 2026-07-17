@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/library.violation-cases",
+  "title": "violation_cases",
+  "type": "object",
+  "required": ["cases"],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "product_id", "original_text", "risk_items", "compliant_version", "lesson"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "product_id": { "type": "string" },
+          "original_text": { "type": "string" },
+          "compliant_version": { "type": "string" },
+          "lesson": { "type": "string" },
+          "risk_items": { "type": "array" }
+        }
+      }
+    }
+  }
+}

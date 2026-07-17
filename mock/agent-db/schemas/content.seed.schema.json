@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/content.seed",
+  "title": "ContentData",
+  "description": "Agent 3 内容创意种子 · TS: lib/types/content.ts",
+  "type": "object",
+  "required": ["content_id", "platform"],
+  "properties": {
+    "content_id": { "type": "string" },
+    "platform": { "enum": ["xiaohongshu", "douyin", "live"] },
+    "darren_style": { "enum": ["professional", "seeding", "drama"] },
+    "upstream_tags": { "type": "array", "items": { "type": "string" } },
+    "legal_notice": { "type": "string" },
+    "versions": { "type": "array" }
+  },
+  "additionalProperties": true
+}

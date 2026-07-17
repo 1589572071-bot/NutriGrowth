@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/analytics.company-dashboard",
+  "title": "CompanyAnalyticsSnapshot",
+  "description": "Path 3 公司看板 · TS: lib/types/analytics.ts",
+  "type": "object",
+  "required": ["period_label", "totals", "products", "top_content"],
+  "properties": {
+    "period_label": { "type": "string" },
+    "totals": { "type": "array" },
+    "executive_insights": { "type": "array", "items": { "type": "string" } },
+    "products": { "type": "array" },
+    "top_content": { "type": "array" }
+  },
+  "additionalProperties": true
+}

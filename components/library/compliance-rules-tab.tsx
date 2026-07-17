@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActionButtons,
   FormField,
@@ -19,7 +19,11 @@ const emptyRule = (): ComplianceRule => ({
   suggestion: "",
 });
 
-export function ComplianceRulesTab() {
+export function ComplianceRulesTab({
+  onRegisterCreate,
+}: {
+  onRegisterCreate?: (fn: (() => void) | null) => void;
+}) {
   const {
     complianceRules,
     searchQuery,
@@ -38,11 +42,16 @@ export function ComplianceRulesTab() {
       r.suggestion.includes(searchQuery)
   );
 
-  const openCreate = () => {
+  const openCreate = useCallback(() => {
     setEditing(null);
     setForm(emptyRule());
     setModalOpen(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    onRegisterCreate?.(openCreate);
+    return () => onRegisterCreate?.(null);
+  }, [onRegisterCreate, openCreate]);
 
   const openEdit = (r: ComplianceRule) => {
     setEditing(r);
@@ -68,16 +77,6 @@ export function ComplianceRulesTab() {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
-        <button
-          type="button"
-          onClick={openCreate}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700"
-        >
-          + 新增规则
-        </button>
-      </div>
-
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

@@ -1,8 +1,9 @@
 "use client";
 
-export type CreatorPhase = "create" | "video" | "analytics";
+export type CreatorPhase = "select" | "create" | "video" | "analytics";
 
 const STEPS: { id: CreatorPhase; label: string }[] = [
+  { id: "select", label: "选择合作 Brief" },
   { id: "create", label: "Brief · 创作剧本" },
   { id: "video", label: "成片对照" },
   { id: "analytics", label: "数据看板" },
@@ -11,6 +12,7 @@ const STEPS: { id: CreatorPhase; label: string }[] = [
 export function CreatorStepper({
   phase,
   onPhaseChange,
+  briefSelected,
   scriptReady,
   videoReady,
   scriptApprovedByOps,
@@ -20,6 +22,7 @@ export function CreatorStepper({
 }: {
   phase: CreatorPhase;
   onPhaseChange: (p: CreatorPhase) => void;
+  briefSelected: boolean;
   scriptReady: boolean;
   videoReady: boolean;
   scriptApprovedByOps: boolean;
@@ -28,19 +31,20 @@ export function CreatorStepper({
   variant?: "sidebar" | "card";
 }) {
   const doneFor = (id: CreatorPhase) => {
+    if (id === "select") return briefSelected;
     if (id === "create") return scriptReady;
     if (id === "video") return videoReady;
     return analyticsReady;
   };
 
   const unlocked = (id: CreatorPhase) => {
+    if (id === "select") return true;
+    if (!briefSelected) return false;
     if (id === "create") return true;
     if (id === "video") return scriptApprovedByOps;
     if (id === "analytics") return analyticsUnlocked;
     return false;
   };
-
-  const locked = (id: CreatorPhase) => !unlocked(id);
 
   const isSidebar = variant === "sidebar";
 
@@ -49,9 +53,8 @@ export function CreatorStepper({
       {STEPS.map((step, i) => {
         const active = phase === step.id;
         const done = doneFor(step.id);
-        const isLocked = locked(step.id);
         const canNavigate = unlocked(step.id);
-        const state = isLocked ? "locked" : done ? "done" : active ? "running" : "pending";
+        const state = !canNavigate ? "locked" : done ? "done" : active ? "running" : "pending";
         return (
           <li key={step.id}>
             <button

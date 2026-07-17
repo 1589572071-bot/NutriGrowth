@@ -3,17 +3,18 @@
     {
       "id": "aud_01",
       "name": "精致中产宝妈",
-      "desc": "30-38岁，一线城市，极度关注配方纯净度与吸收率",
+      "desc": "30-38岁，一线城市，极度关注配方纯净度与吸收率，属于科学成分党",
       "is_core": true,
-      "confidence": 92,
       "tags": {
-        "identity": ["精致中产宝妈"],
+        "identity": ["精致中产宝妈", "科学成分党妈妈"],
         "age_range": "30-38",
         "city_tier": ["一线城市", "新一线"],
         "consumer_trait": ["成分党", "高净值", "KOL依赖"],
         "decision_role": "决策购买者",
         "info_channel": ["小红书", "亲友推荐"],
-        "emotion_type": "焦虑型"
+        "emotion_type": "焦虑型",
+        "demographics": ["30-38岁一线宝妈", "高知育儿家庭"],
+        "lifecycle": "0-6岁育儿期"
       }
     },
     {
@@ -21,7 +22,6 @@
       "name": "职场打拼高知妈妈",
       "desc": "28-35岁，二线城市，时间碎片化，追求高效便捷的喂养方案",
       "is_core": false,
-      "confidence": 78,
       "tags": {
         "identity": ["职场高知妈妈"],
         "age_range": "28-35",
@@ -29,7 +29,9 @@
         "consumer_trait": ["效率优先", "信息检索能力强"],
         "decision_role": "决策购买者",
         "info_channel": ["抖音", "小红书"],
-        "emotion_type": "向往型"
+        "emotion_type": "向往型",
+        "demographics": ["28-35岁职场妈妈"],
+        "lifecycle": "0-6岁育儿期"
       }
     },
     {
@@ -37,7 +39,6 @@
       "name": "隔代精细化育儿长辈",
       "desc": "55-65岁，由爷爷奶奶带娃，抗拒复杂操作，倾向传统信任背书",
       "is_core": false,
-      "confidence": 65,
       "tags": {
         "identity": ["隔代育儿长辈"],
         "age_range": "55-65",
@@ -45,18 +46,19 @@
         "consumer_trait": ["传统渠道", "口碑导向"],
         "decision_role": "影响者",
         "info_channel": ["亲友推荐", "线下门店"],
-        "emotion_type": "理性型"
+        "emotion_type": "理性型",
+        "demographics": ["55-65岁祖辈"],
+        "lifecycle": "隔代育儿期"
       }
     }
   ],
   "pain_points": [
     {
       "id": "pain_01",
-      "weight": 1,
       "text": "孩子抗拒传统钙片，吞咽困难，每次喂补剂像打仗",
-      "emotion": "痛点：育儿焦虑",
+      "emotion": "焦虑 / 精疲力竭",
       "tags": {
-        "pain_type": ["使用痛点"],
+        "pain_type": ["剂型痛点"],
         "emotion": "痛点",
         "scenario": ["早餐场景", "睡前场景"],
         "source_type": ["达人评论", "用户调研"],
@@ -64,41 +66,59 @@
         "source_detail": "23条达人评论区反馈 + 2份用户调研报告",
         "related_category": ["儿童营养"],
         "related_ingredient": ["钙", "柠檬酸钙"],
-        "related_audience": ["精致中产宝妈", "职场高知妈妈"]
+        "related_audience": ["精致中产宝妈", "职场高知妈妈"],
+        "category": "剂型痛点"
       }
     },
     {
       "id": "pain_02",
-      "weight": 2,
       "text": "担心粉剂钙吸入气管，存在吸入性安全隐患",
-      "emotion": "痒点：追求更安全的喂养方式",
+      "emotion": "焦虑 / 无助",
       "tags": {
         "pain_type": ["安全痛点"],
-        "emotion": "痒点",
+        "emotion": "痛点",
         "scenario": ["喂养场景"],
         "source_type": ["客服工单"],
         "frequency": "中频",
         "source_detail": "客服工单高频问题 TOP5",
         "related_category": ["儿童营养"],
         "related_ingredient": ["粉剂钙"],
-        "related_audience": ["精致中产宝妈", "隔代育儿长辈"]
+        "related_audience": ["精致中产宝妈", "隔代育儿长辈"],
+        "category": "安全痛点"
       }
     },
     {
       "id": "pain_03",
-      "weight": 3,
-      "text": "补钙后频繁便秘或胀气，孩子不适",
-      "emotion": "爽点：配方干净，排便顺畅",
+      "text": "担心钙铁锌同补相互拮抗，吸收打折扣",
+      "emotion": "焦虑 / 自责",
       "tags": {
-        "pain_type": ["效果痛点"],
-        "emotion": "爽点",
-        "scenario": ["饭后场景"],
-        "source_type": ["达人评论", "小红书"],
+        "pain_type": ["配方顾虑"],
+        "emotion": "痛点",
+        "scenario": ["选购对比场景"],
+        "source_type": ["小红书", "社群讨论"],
         "frequency": "高频",
-        "source_detail": "小红书评论区高频词",
+        "source_detail": "成分党社群 TOP 讨论话题",
         "related_category": ["儿童营养"],
-        "related_ingredient": ["钙", "乳钙"],
-        "related_audience": ["精致中产宝妈", "职场高知妈妈"]
+        "related_ingredient": ["钙", "铁", "锌"],
+        "related_audience": ["精致中产宝妈", "科学成分党妈妈"],
+        "category": "配方顾虑"
+      }
+    },
+    {
+      "id": "pain_04",
+      "text": "担心配方含防腐剂或添加剂，不敢长期给孩子吃",
+      "emotion": "焦虑 / 愤怒",
+      "tags": {
+        "pain_type": ["配方顾虑"],
+        "emotion": "痛点",
+        "scenario": ["选购对比场景"],
+        "source_type": ["达人评论", "小红书"],
+        "frequency": "中频",
+        "source_detail": "小红书「配料表」相关笔记高频词",
+        "related_category": ["儿童营养"],
+        "related_ingredient": ["防腐剂", "添加剂"],
+        "related_audience": ["精致中产宝妈"],
+        "category": "配方顾虑"
       }
     }
   ],
@@ -106,59 +126,128 @@
     {
       "id": "hook_01",
       "related_pain_id": "pain_01",
-      "text": "「你家孩子吃钙片也在'上刑'吗？」",
-      "style": "直击痛点型",
-      "confidence": 88,
+      "text": "「你家孩子吃钙片也在'上刑'吗？撕开这袋果冻态试试！」",
+      "style": "场景吐槽",
       "version_label": "A版",
       "tags": {
-        "hook_style": "直击痛点型",
+        "hook_style": "场景吐槽",
         "platform": ["抖音", "小红书"],
         "intensity": "强",
         "related_pain_id": ["pain_01"],
-        "related_selling_point": ["开袋即饮"]
+        "related_selling_point": ["开袋即饮"],
+        "platform_preference": "抖音3秒黄金开头"
       }
     },
     {
       "id": "hook_02",
       "related_pain_id": "pain_01",
-      "text": "「从追着喂到抢着喝，只差这一袋」",
+      "text": "「从追着喂到抢着喝，只差这一袋直饮包」",
       "style": "情感共鸣型",
-      "confidence": 82,
       "version_label": "B版",
       "tags": {
         "hook_style": "情感共鸣型",
         "platform": ["抖音", "直播"],
         "intensity": "中",
         "related_pain_id": ["pain_01"],
-        "related_selling_point": ["开袋即饮", "孩子主动喝"]
+        "related_selling_point": ["开袋即饮", "孩子主动喝"],
+        "platform_preference": "小红书爆款首图"
       }
     },
     {
       "id": "hook_03",
+      "related_pain_id": "pain_02",
+      "text": "「粉剂钙怕呛？直饮包一撕一吸，告别吸入风险」",
+      "style": "科学辟谣",
+      "version_label": "A版",
+      "tags": {
+        "hook_style": "科学辟谣",
+        "platform": ["小红书"],
+        "intensity": "中",
+        "related_pain_id": ["pain_02"],
+        "platform_preference": "小红书科普笔记"
+      }
+    },
+    {
+      "id": "hook_04",
+      "related_pain_id": "pain_02",
+      "text": "「喂钙不再屏住呼吸，Liquid 形态妈妈更安心」",
+      "style": "痛点反问",
+      "version_label": "B版",
+      "tags": {
+        "hook_style": "痛点反问",
+        "platform": ["抖音"],
+        "intensity": "中",
+        "related_pain_id": ["pain_02"],
+        "platform_preference": "抖音口播前3秒"
+      }
+    },
+    {
+      "id": "hook_05",
       "related_pain_id": "pain_03",
-      "text": "「喝钙不胀气，妈妈终于不用半夜拍背了」",
+      "text": "「钙铁锌同补会打架？科学配比才是不白补的关键」",
+      "style": "科学辟谣",
+      "version_label": "A版",
+      "tags": {
+        "hook_style": "科学辟谣",
+        "platform": ["小红书", "抖音"],
+        "intensity": "强",
+        "related_pain_id": ["pain_03"],
+        "related_selling_point": ["有机离子态小分子"],
+        "platform_preference": "成分党科普长图"
+      }
+    },
+    {
+      "id": "hook_06",
+      "related_pain_id": "pain_03",
+      "text": "「别让孩子白补了！拮抗没搞懂，三补等于零？」",
+      "style": "痛点反问",
+      "version_label": "B版",
+      "tags": {
+        "hook_style": "痛点反问",
+        "platform": ["抖音"],
+        "intensity": "强",
+        "related_pain_id": ["pain_03"],
+        "platform_preference": "抖音3秒黄金开头"
+      }
+    },
+    {
+      "id": "hook_07",
+      "related_pain_id": "pain_04",
+      "text": "「配料表干净到只剩 8 个字，宝妈终于敢长期给娃喝」",
       "style": "功效陈述型",
-      "confidence": 76,
-      "version_label": "C版",
+      "version_label": "A版",
       "tags": {
         "hook_style": "功效陈述型",
         "platform": ["小红书"],
         "intensity": "中",
-        "related_pain_id": ["pain_03"],
-        "related_selling_point": ["有机离子态小分子"]
+        "related_pain_id": ["pain_04"],
+        "platform_preference": "小红书成分党笔记"
+      }
+    },
+    {
+      "id": "hook_08",
+      "related_pain_id": "pain_04",
+      "text": "「无防腐剂、无人工色素，这才是精致宝妈的底线」",
+      "style": "场景吐槽",
+      "version_label": "B版",
+      "tags": {
+        "hook_style": "场景吐槽",
+        "platform": ["小红书", "抖音"],
+        "intensity": "中",
+        "related_pain_id": ["pain_04"],
+        "platform_preference": "小红书爆款首图"
       }
     }
   ],
-  "confidence_overall": 84,
-  "insight_id": "ins_ntl_20260716",
-  "generated_at": "2026-07-16T14:30:00Z",
+  "insight_id": "insight-ntl-calcium-iron-zinc-v2-seed",
+  "generated_at": "2026-07-17T06:00:00.000Z",
   "generation_mode": "ai",
   "tags_summary": {
-    "category": ["儿童营养"],
-    "core_audience": ["精致中产宝妈"],
-    "top_pain_type": ["使用痛点"],
-    "top_scenario": ["早餐场景"],
-    "hook_styles": ["直击痛点型", "情感共鸣型", "功效陈述型"]
+    "category": ["儿童营养", "儿童精准营养"],
+    "core_audience": ["精致中产宝妈", "科学成分党妈妈"],
+    "top_pain_type": ["剂型痛点", "配方顾虑"],
+    "top_scenario": ["早餐场景", "选购对比场景"],
+    "hook_styles": ["场景吐槽", "科学辟谣", "痛点反问", "情感共鸣型"]
   },
   "warnings": []
 }

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.audience-package-auth",
+  "title": "AudiencePackageAuth",
+  "type": "object",
+  "required": ["mock_audience_package_auth"],
+  "properties": {
+    "mock_audience_package_auth": {
+      "type": "object",
+      "required": ["auth_id", "product_line", "packages"],
+      "properties": {
+        "auth_id": { "type": "string" },
+        "product_line": { "type": "string" },
+        "source": { "type": "string" },
+        "data_ready": { "type": "boolean" },
+        "packages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["package_id", "package_name", "authorized"],
+            "properties": {
+              "package_id": { "type": "string" },
+              "package_name": { "type": "string" },
+              "authorized": { "type": "boolean" },
+              "expiry_date": { "type": "string" },
+              "audience_size": { "type": "number" },
+              "overlap_with_baseline": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

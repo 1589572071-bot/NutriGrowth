@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/library.products",
+  "title": "products",
+  "description": "产品主数据表 · TS: Product · mock/agent-db/library/products.json · 选品 / Agent Prompt 统一数据源",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "product_id",
+      "sku_code",
+      "product_name",
+      "brand",
+      "category",
+      "product_type",
+      "status",
+      "agent_pipeline_ready",
+      "ingredients",
+      "allowed_claims",
+      "forbidden_claims",
+      "mandatory_labels",
+      "target_audience_tags",
+      "scenes",
+      "description"
+    ],
+    "properties": {
+      "product_id": { "type": "string", "description": "SKU 主键，如 ntl-calcium-iron-zinc" },
+      "sku_code": { "type": "string", "description": "业务 SKU 编码，如 NTL-CIZ-001" },
+      "product_name": { "type": "string" },
+      "brand": { "type": "string" },
+      "category": { "type": "string" },
+      "product_type": { "type": "string", "description": "保健食品 | 运动营养食品 | 普通食品" },
+      "status": { "type": "string", "enum": ["active", "draft", "archived"] },
+      "agent_pipeline_ready": {
+        "type": "boolean",
+        "description": "是否已配置 insight/nutrition/content Agent 种子，可跑通 Demo"
+      },
+      "list_price": { "type": "string" },
+      "updated_at": { "type": "string", "format": "date-time" },
+      "ingredients": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name", "amount"],
+          "properties": {
+            "name": { "type": "string" },
+            "amount": { "type": "string" }
+          }
+        }
+      },
+      "allowed_claims": { "type": "array", "items": { "type": "string" } },
+      "forbidden_claims": { "type": "array", "items": { "type": "string" } },
+      "mandatory_labels": { "type": "array", "items": { "type": "string" } },
+      "target_audience_tags": { "type": "array", "items": { "type": "string" } },
+      "scenes": { "type": "array", "items": { "type": "string" } },
+      "description": { "type": "string" }
+    },
+    "additionalProperties": false
+  }
+}

@@ -1,185 +1,364 @@
+import { formatFeishuRagForPrompt } from "@/lib/feishu/rag-for-agent";
+import { formatUserResearchForPrompt } from "@/lib/feishu/user-research-for-agent";
+import {
+  formatContentAssetsScriptPreview,
+  formatContentSeedShotTemplate,
+} from "@/lib/content/format-script";
+import type { ContentData } from "@/lib/types/content";
+import type { ContentAsset } from "@/lib/types/library";
 import { sliceAgentDbForPrompt } from "@/lib/agent-db";
+import { NutritionComplianceInputError } from "@/lib/nutrition/compliance-input";
+import { NutritionAgentInputError } from "@/lib/nutrition/pain-solution-engine";
+import {
+  buildContentAssemblyInput,
+  ContentAgentInputError,
+  type ContentAssemblyInput,
+} from "@/lib/content/upstream-for-content";
+import { DarrenAgentInputError, type DarrenAssemblyInput } from "@/lib/darren/upstream-for-darren";
+import {
+  extractCopilotRequest,
+  type UpstreamFromAgent1,
+} from "@/lib/nutrition/upstream-from-agent1";
+import { AGENT_PROMPT_TEMPLATES } from "@/prompts/agents";
+import { fillPromptTemplate, jsonBlock } from "@/lib/prompts/template-vars";
 import type { PromptContextInput, AssembledPrompt, AgentPromptKind } from "@/lib/prompts/types";
 
 function formatJsonBlock(label: string, data: unknown): string {
   return `### ${label}\n\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``;
 }
 
-const SYSTEM_ROLE: Record<AgentPromptKind, string> = {
-  insight:
-    "你是 NutriGrowth 用户洞察 Agent。基于产品库与品类/成分/人群 Mock 检索结果，输出结构化洞察，供营养 Agent 与内容 Agent 消费。",
-  nutrition:
-    "你是 NutriGrowth 营养知识 Agent（研发与合规审查）。**以 Agent 1 确认的用户痛点为检索原点**，执行成分+痛点双靶向科研检索，输出 pain_solution_mapping 与合规表述。",
-  nutrition_compliance:
-    "你是 NutriGrowth 营养宣称合规审核 Agent。对照备案规则、红线禁区与产品禁用词，审核已选卖点与白名单表述，输出 C_score 与修改建议。",
-  content:
-    "你是 NutriGrowth 内容创意 Agent。综合上游洞察、营养约束与达人风格，生成多平台剧本。",
-  darren:
-    "你是 NutriGrowth 达人匹配 Agent。基于历史 ROI、外部达人池与品牌门禁，输出初选推荐与匹配理由。",
-  review:
-    "你是 NutriGrowth 效果复盘 Agent。执行归因分析：对比达人剧本差异、人群视频反应差异，并输出可回写洞察/达人/剧本模块的联动建议。",
-  compliance:
-    "你是 NutriGrowth 合规审核 Agent。对照规则库与违规案例，输出风险项与修改建议。",
-};
+function template(agent: AgentPromptKind) {
+  return AGENT_PROMPT_TEMPLATES[agent];
+}
 
 export function assembleInsightPrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("insight");
   const db = sliceAgentDbForPrompt("insight", input.product_id);
-  const user = [
-    "## 任务",
-    "1. 从 product / insight_seed 提取品类、成分、人群标签",
-    "2. 生成 pain_points、content_hooks、audiences（含置信度）",
-    "3. 标注数据来源字段",
-    "",
-    formatJsonBlock("product", db.product),
-    formatJsonBlock("insight_seed", db.insight_seed),
-    formatJsonBlock("violation_context", db.library_violations),
-    input.upstream_summary ? formatJsonBlock("session", input.upstream_summary) : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const sessionId = String(
+    input.session_id ?? input.upstream_summary?.session_id ?? ""
+  );
+  const marketingGoal = String(
+    input.marketing_goal ?? input.upstream_summary?.marketing_goal ?? "conversion"
+  );
+
+  const variables: Record<string, string> = {
+    product: jsonBlock(db.product),
+    insight_seed: jsonBlock(db.insight_seed),
+    violation_context: jsonBlock(db.library_violations ?? []),
+    session_id: sessionId,
+    product_id: input.product_id,
+    marketing_goal: marketingGoal,
+  };
+
+  const feishuRag = formatFeishuRagForPrompt(input.product_id, "insight");
+  const userResearch = formatUserResearchForPrompt(input.product_id);
+
+  const user =
+    t.assembly === "variable"
+      ? fillPromptTemplate(t.userTasks, variables)
+      : [
+          t.userTasks,
+          "",
+          formatJsonBlock("product", db.product),
+          formatJsonBlock("insight_seed", db.insight_seed),
+          formatJsonBlock("violation_context", db.library_violations),
+          input.upstream_summary ? formatJsonBlock("session", input.upstream_summary) : "",
+          userResearch,
+          feishuRag,
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
   return {
-    agent: "insight",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.insight,
+    system: t.system,
     user,
-    db_slices: ["library/products", "insight/*-v2", "library/violation-cases"],
+    db_slices: [...t.dbSlices],
   };
 }
 
 export function assembleNutritionPrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("nutrition");
   const db = sliceAgentDbForPrompt("nutrition", input.product_id);
-  const user = [
-    "## 任务",
-    "1. **强制**读取 upstream 中 Agent 1 确认的 confirmed_pain_points（至少 1 条）",
-    "2. 对每条痛点执行靶向科研检索：Query = ingredient_name + pain_text",
-    "3. 输出 pain_solution_mapping（痛点 → 靶向科学依据 → 转化话术）",
-    "4. 结合 product 备案生成 compliant_claims、redlines、selling_points",
-    "",
-    "若 confirmed_pain_points 为空，接口应返回 4006，不得盲搜泛化功效。",
-    "",
-    formatJsonBlock("product", db.product),
-    formatJsonBlock("nutrition_seed", db.nutrition_seed),
-    formatJsonBlock("compliance_rules_sample", db.compliance_rules),
-    input.upstream_summary?.copilot_action
-      ? formatJsonBlock("copilot_request", {
-          action: input.upstream_summary.copilot_action,
-          focused_pain_id: input.upstream_summary.focused_pain_id,
-          instruction: input.upstream_summary.instruction,
-        })
-      : "",
-    input.upstream_summary ? formatJsonBlock("upstream_from_agent1", input.upstream_summary) : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const upstream = (input.upstream_from_agent1 ??
+    input.upstream_summary) as UpstreamFromAgent1 | undefined;
+
+  if (!upstream?.confirmed_pain_points?.length) {
+    throw new NutritionAgentInputError();
+  }
+
+  const copilot =
+    input.copilot_request ?? extractCopilotRequest(input.upstream_summary) ?? {};
+
+  const variables: Record<string, string> = {
+    product: jsonBlock(db.product),
+    nutrition_seed: jsonBlock(db.nutrition_seed),
+    compliance_rules_sample: jsonBlock(db.compliance_rules ?? []),
+    upstream_from_agent1: jsonBlock(upstream),
+    copilot_request: jsonBlock(copilot),
+    product_id: input.product_id,
+  };
+
+  const feishuRag = formatFeishuRagForPrompt(input.product_id, "nutrition");
+
+  const user =
+    t.assembly === "variable"
+      ? fillPromptTemplate(t.userTasks, variables)
+      : [
+          t.userTasks,
+          "",
+          formatJsonBlock("product", db.product),
+          formatJsonBlock("nutrition_seed", db.nutrition_seed),
+          formatJsonBlock("compliance_rules_sample", db.compliance_rules),
+          formatJsonBlock("upstream_from_agent1", upstream),
+          formatJsonBlock("copilot_request", copilot),
+          feishuRag,
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
   return {
-    agent: "nutrition",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.nutrition,
+    system: t.system,
     user,
-    db_slices: ["library/products", "nutrition/*-v2", "library/compliance-rules"],
+    db_slices: [...t.dbSlices],
   };
 }
 
 export function assembleNutritionCompliancePrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("nutrition_compliance");
   const db = sliceAgentDbForPrompt("nutrition", input.product_id);
-  const selected = (input.upstream_summary?.selected_selling_points as unknown[]) ?? [];
-  const user = [
-    "## 任务",
-    "1. 扫描已选卖点的 headline / desc / scientific_basis",
-    "2. 对照 compliance_rules、redline_claims、product.forbidden_claims",
-    "3. 输出 C_score（0-100）、blocked 标志与逐条 risk_items",
-    "",
-    formatJsonBlock("product", db.product),
-    formatJsonBlock("compliance_rules_sample", db.compliance_rules),
-    formatJsonBlock("redline_claims", input.upstream_summary?.redline_claims),
-    formatJsonBlock("selected_selling_points", selected),
-    formatJsonBlock("compliant_claims", input.upstream_summary?.compliant_claims),
-  ].join("\n\n");
+
+  const payload =
+    input.compliance_check ??
+    (input.upstream_summary
+      ? {
+          product: db.product,
+          compliance_rules_sample: db.compliance_rules ?? [],
+          selected_selling_points: input.upstream_summary.selected_selling_points,
+          compliant_claims: input.upstream_summary.compliant_claims,
+          redline_claims: input.upstream_summary.redline_claims,
+        }
+      : null);
+
+  if (
+    !payload?.selected_selling_points ||
+    !Array.isArray(payload.selected_selling_points) ||
+    payload.selected_selling_points.length === 0
+  ) {
+    throw new NutritionComplianceInputError();
+  }
+
+  const variables: Record<string, string> = {
+    product: jsonBlock(payload.product ?? db.product),
+    compliance_rules_sample: jsonBlock(
+      payload.compliance_rules_sample ?? db.compliance_rules ?? []
+    ),
+    selected_selling_points: jsonBlock(payload.selected_selling_points),
+    compliant_claims: jsonBlock(payload.compliant_claims ?? []),
+    redline_claims: jsonBlock(payload.redline_claims ?? []),
+    product_id: input.product_id,
+  };
+
+  const user =
+    t.assembly === "variable"
+      ? fillPromptTemplate(t.userTasks, variables)
+      : [
+          t.userTasks,
+          "",
+          formatJsonBlock("product", payload.product ?? db.product),
+          formatJsonBlock(
+            "compliance_rules_sample",
+            payload.compliance_rules_sample ?? db.compliance_rules
+          ),
+          formatJsonBlock("selected_selling_points", payload.selected_selling_points),
+          formatJsonBlock("compliant_claims", payload.compliant_claims),
+          formatJsonBlock("redline_claims", payload.redline_claims),
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
   return {
-    agent: "nutrition_compliance",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.nutrition_compliance,
+    system: t.system,
     user,
-    db_slices: ["library/products", "library/compliance-rules", "nutrition/*-v2"],
+    db_slices: [...t.dbSlices],
   };
 }
 
 export function assembleContentPrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("content");
   const db = sliceAgentDbForPrompt("content", input.product_id);
-  const user = [
-    "## 任务",
-    "1. 读取 upstream_summary（洞察确认 + 营养卖点 + 主推达人）",
-    "2. 参考 content_seed 与 content_assets 生成 xiaohongshu / douyin / live 剧本",
-    "3. 若 upstream 含复盘 content_generation_bias，优先遵循",
-    "",
-    formatJsonBlock("content_seed", db.content_seed),
-    formatJsonBlock("content_assets", db.content_assets),
-    input.upstream_summary ? formatJsonBlock("upstream", input.upstream_summary) : "",
-    `platform: ${input.platform ?? "all"}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const fallbackUpstream = input.upstream_summary ?? {};
+
+  const payload: ContentAssemblyInput =
+    input.content_assembly ??
+    ({
+      product: db.product!,
+      platform:
+        input.platform === "douyin" ||
+        input.platform === "xiaohongshu" ||
+        input.platform === "live"
+          ? input.platform
+          : (db.content_seed as { platform?: ContentAssemblyInput["platform"] }).platform ?? "douyin",
+      darren_style:
+        (fallbackUpstream.darren_style as ContentAssemblyInput["darren_style"]) ?? "seeding",
+      content_seed: db.content_seed,
+      content_assets: (db.content_assets as unknown[]) ?? [],
+      upstream: {
+        product_id: input.product_id,
+        platform:
+          input.platform === "douyin" ||
+          input.platform === "xiaohongshu" ||
+          input.platform === "live"
+            ? input.platform
+            : "douyin",
+        darren_style:
+          (fallbackUpstream.darren_style as ContentAssemblyInput["darren_style"]) ?? "seeding",
+        upstream_tags: (fallbackUpstream.upstream_tags as string[]) ?? [],
+        confirmed_pain_points: [],
+        content_hooks: [],
+        content_opportunities: (fallbackUpstream.content_opportunities as string[]) ?? [],
+        pain_solution_mapping:
+          (fallbackUpstream.pain_solution_mapping as ContentAssemblyInput["upstream"]["pain_solution_mapping"]) ??
+          [],
+        compliant_claims: [],
+        forbidden_claims: [],
+        optimization_feedback: fallbackUpstream.optimization_feedback,
+      },
+    } as ContentAssemblyInput);
+
+  if (!payload.upstream.upstream_tags?.length) {
+    throw new ContentAgentInputError("缺少 upstream 上下文，请先完成洞察、营养与达人步");
+  }
+
+  const assetsList = (payload.content_assets ?? db.content_assets ?? []) as ContentAsset[];
+  const seedData = (payload.content_seed ?? db.content_seed) as ContentData;
+  const contentSeedShotTemplate = formatContentSeedShotTemplate(seedData, payload.platform);
+  const contentAssetsPreview = formatContentAssetsScriptPreview(assetsList, {
+    platform: payload.platform,
+    limit: 3,
+  });
+
+  const variables: Record<string, string> = {
+    platform: payload.platform,
+    darren_style: payload.darren_style,
+    content_seed: jsonBlock(seedData),
+    content_seed_shot_template: contentSeedShotTemplate,
+    content_assets: jsonBlock(assetsList),
+    content_assets_script_preview: contentAssetsPreview,
+    upstream: jsonBlock(payload.upstream),
+    upstream_tags: jsonBlock(payload.upstream.upstream_tags),
+    product_id: input.product_id,
+  };
+
+  const feishuRag = formatFeishuRagForPrompt(input.product_id, "content");
+
+  const user =
+    t.assembly === "variable"
+      ? fillPromptTemplate(t.userTasks, variables)
+      : [
+          t.userTasks,
+          "",
+          `### content_seed_shot_template\n\`\`\`markdown\n${contentSeedShotTemplate}\n\`\`\``,
+          formatJsonBlock("content_seed", seedData),
+          `### content_assets_script_preview\n\`\`\`markdown\n${contentAssetsPreview}\n\`\`\``,
+          formatJsonBlock("content_assets", assetsList),
+          formatJsonBlock("upstream", payload.upstream),
+          `platform: ${payload.platform}`,
+          `darren_style: ${payload.darren_style}`,
+          feishuRag,
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
   return {
-    agent: "content",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.content,
+    system: t.system,
     user,
-    db_slices: ["content/*-v2", "library/content-assets", "workflow upstream"],
+    db_slices: [...t.dbSlices],
   };
 }
 
+export { buildContentAssemblyInput, ContentAgentInputError };
+
 export function assembleDarrenPrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("darren");
   const db = sliceAgentDbForPrompt("darren", input.product_id);
   const darren = db.darren!;
-  const user = [
-    "## 任务",
-    "1. 三维矩阵匹配：人群 fit × 内容 fit × ROI",
-    "2. 读取 historical-pool / external-pool / brand-gate / roi-history",
-    "3. 若 upstream 含 darren_selection_hints（来自复盘），提升对应特征达人权重",
-    "",
-    formatJsonBlock("product", db.product),
-    formatJsonBlock("target_baseline", darren.baseline),
-    formatJsonBlock("roi_history_sample", db.roi_history),
-    formatJsonBlock("external_pool_meta", {
-      pool_size: (darren.external as { influencers?: unknown[] }).influencers?.length,
-    }),
-    input.upstream_summary ? formatJsonBlock("upstream", input.upstream_summary) : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+
+  const fallbackUpstream = input.upstream_summary ?? {};
+  const payload: DarrenAssemblyInput =
+    input.darren_assembly ??
+    ({
+      product: db.product,
+      target_baseline: darren.baseline,
+      roi_history_sample: db.roi_history ?? [],
+      external_pool_meta: {
+        pool_size: (darren.external as { candidates?: unknown[] }).candidates?.length ?? 0,
+        platform: (darren.external as { platform?: string }).platform,
+      },
+      upstream: {
+        content_tags: (fallbackUpstream.content_tags as string[]) ?? [],
+        compliant_claims: [],
+        forbidden_claims: [],
+        pain_points: [],
+        content_opportunities: [],
+        platform: String(fallbackUpstream.platform ?? "all"),
+        darren_selection_hints: fallbackUpstream.darren_selection_hints as string[] | undefined,
+        optimization_feedback: fallbackUpstream.optimization_feedback,
+      },
+    } as DarrenAssemblyInput);
+
+  if (!payload.upstream.content_tags.length && !input.darren_assembly) {
+    throw new DarrenAgentInputError("缺少 upstream 上下文，请先完成洞察与营养步");
+  }
+
+  const poolSize = payload.external_pool_meta.pool_size;
+
+  const variables: Record<string, string> = {
+    product: jsonBlock(payload.product ?? db.product),
+    target_baseline: jsonBlock(payload.target_baseline ?? darren.baseline),
+    roi_history_sample: jsonBlock(payload.roi_history_sample ?? db.roi_history ?? []),
+    external_pool_meta: jsonBlock(payload.external_pool_meta),
+    upstream: jsonBlock(payload.upstream),
+    pool_size: String(poolSize),
+    product_id: input.product_id,
+  };
+
+  const user =
+    t.assembly === "variable"
+      ? fillPromptTemplate(t.userTasks, variables)
+      : [
+          t.userTasks,
+          "",
+          formatJsonBlock("product", payload.product ?? db.product),
+          formatJsonBlock("target_baseline", payload.target_baseline ?? darren.baseline),
+          formatJsonBlock("roi_history_sample", payload.roi_history_sample ?? db.roi_history),
+          formatJsonBlock("external_pool_meta", payload.external_pool_meta),
+          formatJsonBlock("upstream", payload.upstream),
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
   return {
-    agent: "darren",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.darren,
+    system: t.system,
     user,
-    db_slices: ["darren/*", "review attribution hints"],
+    db_slices: [...t.dbSlices],
   };
 }
 
 export function assembleReviewPrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("review");
   const db = sliceAgentDbForPrompt("review", input.product_id);
   const user = [
-    "## 任务 · 归因复盘（三大重点）",
-    "",
-    "### 1. 达人剧本归因",
-    "- 对比 kol_script_attribution 中每位达人的 script_profile（hook / 叙事逻辑 / 切镜节奏 / 场景占比）",
-    "- 解释 rank=1 达人为何最好，其他达人与最佳的 gap",
-    "- 输出 darren_selection_hints → 回写达人匹配权重",
-    "- 输出 content_generation_bias → 回写剧本生成模板",
-    "",
-    "### 2. 人群视频反应归因",
-    "- 读取 audience_reactions 各 segment 的完播/互动/转化与 drop_off_segment",
-    "- 输出 insight_iteration_hints → 回写用户洞察（人群/痛点/钩子）",
-    "",
-    "### 3. 联动与沉淀",
-    "- 输出 cross_link_actions（target: insight|darren|content|nutrition）",
-    "- 沉淀 asset_tags 供素材库检索",
-    "- 识别 problem_diagnosis（低效内容 / 合规问题）",
+    t.userTasks,
     "",
     formatJsonBlock("campaign_data", input.campaign_data),
     formatJsonBlock("company_analytics_totals", (db.company_analytics as { totals?: unknown }).totals),
@@ -189,35 +368,30 @@ export function assembleReviewPrompt(input: PromptContextInput): AssembledPrompt
   ].join("\n\n");
 
   return {
-    agent: "review",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.review,
+    system: t.system,
     user,
-    db_slices: [
-      "review/kol-script-attribution",
-      "review/audience-video-reactions",
-      "analytics/company-dashboard",
-      "collaboration/creator-performance",
-    ],
+    db_slices: [...t.dbSlices],
   };
 }
 
 export function assembleCompliancePrompt(input: PromptContextInput): AssembledPrompt {
+  const t = template("compliance");
   const db = sliceAgentDbForPrompt("compliance", input.product_id);
   const user = [
-    "## 任务",
-    "对照 compliance_rules 与 violation_cases 审核剧本文本，输出 risk_items 与 modification_suggestions",
+    t.userTasks,
     "",
     formatJsonBlock("rules_sample", (db.rules as { rules?: unknown[] }).rules?.slice(0, 8)),
     formatJsonBlock("violation_cases_sample", db.violation_cases),
   ].join("\n\n");
 
   return {
-    agent: "compliance",
+    agent: t.agent,
     product_id: input.product_id,
-    system: SYSTEM_ROLE.compliance,
+    system: t.system,
     user,
-    db_slices: ["library/compliance-rules", "library/violation-cases"],
+    db_slices: [...t.dbSlices],
   };
 }
 
@@ -261,3 +435,6 @@ export function getLastPrompt(agent: AgentPromptKind): AssembledPrompt | undefin
 export function getAllPromptTraces(): AssembledPrompt[] {
   return Array.from(promptTrace.values());
 }
+
+/** 读取当前生效的 Prompt 模板（调优入口） */
+export { AGENT_PROMPT_TEMPLATES } from "@/prompts/agents";

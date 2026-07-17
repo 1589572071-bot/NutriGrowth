@@ -21,6 +21,12 @@ export function confidenceColor(level: "high" | "medium" | "low"): string {
   return "bg-red-100 text-red-800";
 }
 
+export function confidenceDotClass(level: "high" | "medium" | "low"): string {
+  if (level === "high") return "bg-emerald-500";
+  if (level === "medium") return "bg-amber-500";
+  return "bg-red-500";
+}
+
 export function productToTags(product: Product): ProductTags {
   return {
     category: [product.category],
@@ -37,8 +43,11 @@ export function initInsightDraft(data: InsightData): InsightDraftState {
   const coreIds = data.audiences.filter((a) => a.is_core).map((a) => a.id);
   const selected =
     coreIds.length > 0 ? coreIds : data.audiences[0] ? [data.audiences[0].id] : [];
+  const usePercentWeight = data.pain_points.some((p) => p.weight > 10);
   const pain_order = [...data.pain_points]
-    .sort((a, b) => a.weight - b.weight)
+    .sort((a, b) =>
+      usePercentWeight ? b.weight - a.weight : a.weight - b.weight
+    )
     .map((p) => p.id);
   const hook_selection_by_pain: Record<string, string> = {};
   for (const pain of data.pain_points) {

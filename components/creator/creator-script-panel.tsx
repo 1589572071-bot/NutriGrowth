@@ -100,6 +100,7 @@ interface CreatorScriptPanelProps {
   activeStyle: ContentStyleKey;
   whitelistTerms: string[];
   isRunning: boolean;
+  agentRunBlocked?: boolean;
   agentScore?: number;
   riskItems?: RiskItem[];
   onGenerate: () => void;
@@ -120,6 +121,7 @@ export function CreatorScriptPanel({
   activeStyle,
   whitelistTerms,
   isRunning,
+  agentRunBlocked = false,
   agentScore,
   riskItems = [],
   onGenerate,
@@ -304,7 +306,8 @@ export function CreatorScriptPanel({
       >
         <button
           type="button"
-          disabled={isRunning}
+          disabled={isRunning || agentRunBlocked}
+          title={agentRunBlocked ? "请配置 OPENAI_API_KEY；Mock 体验请先在 Path 1 使用「一键跑通 Demo」" : undefined}
           onClick={onGenerate}
           className="rounded-md bg-brand-600 px-4 py-2 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
         >
@@ -319,7 +322,8 @@ export function CreatorScriptPanel({
   const platformStyleBadge = (
     <button
       type="button"
-      disabled={isRunning}
+      disabled={isRunning || agentRunBlocked}
+      title={agentRunBlocked ? "请配置 OPENAI_API_KEY" : undefined}
       onClick={onGenerate}
       className="shrink-0 rounded bg-brand-600 px-2 py-0.5 text-[9px] text-white hover:bg-brand-700 disabled:opacity-50"
     >
@@ -519,7 +523,8 @@ export function CreatorScriptPanel({
             <p className="text-[10px] font-semibold text-slate-700">⚖️ 合规审核</p>
             <button
               type="button"
-              disabled={isRunning}
+              disabled={isRunning || agentRunBlocked}
+              title={agentRunBlocked ? "请配置 OPENAI_API_KEY" : undefined}
               onClick={onRunSelfCheck}
               className="mt-3 w-full rounded-md border border-slate-300 py-1.5 text-[10px] hover:bg-white disabled:opacity-40"
             >

@@ -1,4 +1,4 @@
-import type { AgentService } from "@/lib/services/agent-service";
+import type { AgentService, NutritionComplianceAgentOutput } from "@/lib/services/agent-service";
 import type {
   CampaignData,
   ComplianceReport,
@@ -10,11 +10,6 @@ import type {
   WorkflowContext,
 } from "@/lib/types";
 
-/**
- * 后端 API 接入空壳。
- * 后续实现时填充各 route，UI 无需改动。
- * 期望类型见 lib/types/index.ts
- */
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(path, {
     method: "POST",
@@ -22,20 +17,33 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
 
+  const payload = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+
   if (!res.ok) {
-    throw new Error(`API ${path} failed: ${res.status}`);
+    const detail = payload.error ?? `HTTP ${res.status}`;
+    const err = new Error(detail);
+    (err as Error & { status?: number; code?: string }).status = res.status;
+    (err as Error & { status?: number; code?: string }).code = payload.code;
+    throw err;
   }
 
-  return res.json() as Promise<T>;
+  return payload as T;
 }
 
+/** 生产链路：Prompt 组装 → API Route → LLM + 规则引擎 */
 export class ApiAgentService implements AgentService {
+  readonly mode = "production" as const;
+
   runInsight(ctx: WorkflowContext) {
     return post<InsightOutput>("/api/agents/insight", ctx);
   }
 
   runNutrition(ctx: WorkflowContext) {
     return post<NutritionOutput>("/api/agents/nutrition", ctx);
+  }
+
+  runNutritionComplianceCheck(ctx: WorkflowContext) {
+    return post<NutritionComplianceAgentOutput>("/api/agents/nutrition-compliance", ctx);
   }
 
   runCompliance(text: string, ctx: WorkflowContext) {

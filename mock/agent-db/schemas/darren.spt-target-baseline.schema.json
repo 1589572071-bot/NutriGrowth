@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.spt-target-baseline",
+  "title": "SptTargetBaseline",
+  "type": "object",
+  "required": ["mock_spt_target_baseline"],
+  "properties": {
+    "mock_spt_target_baseline": {
+      "type": "object",
+      "required": ["baseline_id", "product_line", "product_tags", "core_demographics", "behavioral_tags", "negative_tags", "source", "data_ready"],
+      "properties": {
+        "baseline_id": { "type": "string" },
+        "product_line": { "type": "string" },
+        "product_tags": { "type": "object" },
+        "core_demographics": { "type": "object" },
+        "behavioral_tags": { "type": "array", "items": { "type": "string" } },
+        "negative_tags": { "type": "array", "items": { "type": "string" } },
+        "source": { "type": "string" },
+        "data_ready": { "type": "boolean" }
+      }
+    }
+  }
+}

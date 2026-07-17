@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActionButtons,
   FormField,
@@ -21,7 +21,11 @@ const emptyCase = (): ViolationCase => ({
   lesson: "",
 });
 
-export function ViolationCasesTab() {
+export function ViolationCasesTab({
+  onRegisterCreate,
+}: {
+  onRegisterCreate?: (fn: (() => void) | null) => void;
+}) {
   const {
     violationCases,
     products,
@@ -41,11 +45,16 @@ export function ViolationCasesTab() {
       c.lesson.includes(searchQuery)
   );
 
-  const openCreate = () => {
+  const openCreate = useCallback(() => {
     setEditing(null);
     setForm(emptyCase());
     setModalOpen(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    onRegisterCreate?.(openCreate);
+    return () => onRegisterCreate?.(null);
+  }, [onRegisterCreate, openCreate]);
 
   const openEdit = (c: ViolationCase) => {
     setEditing(c);
@@ -73,16 +82,6 @@ export function ViolationCasesTab() {
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
-        <button
-          type="button"
-          onClick={openCreate}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700"
-        >
-          + 新增违规案例
-        </button>
-      </div>
-
       <div className="space-y-3">
         {filtered.map((c) => (
           <div key={c.id} className="card">

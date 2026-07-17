@@ -1,7 +1,7 @@
 # NutriGrowth AI · 项目说明
 
 > 斯伯特集团 · 飞书比赛项目  
-> 版本：Demo v0.2 · 2026-07  
+> 版本：Demo v0.3 · 2026-07  
 > 技术栈：Next.js 14 + TypeScript + Tailwind + Zustand  
 > 本文档重点：**Path A 新品内容生产（5 步主 Demo）** 的完整规格。Path B/C 待后续章节跟进。
 
@@ -22,7 +22,7 @@
 | `/workflow/internal` | 内部协同（Path 1 · 5 步） | **本文 §3 完整规格** |
 | `/creator` | 达人创作台（Path 2） | §3 协同桥 |
 | `/analytics` | 效果数据复盘（Path 3） | §7 摘要 |
-| `/library` | 知识库中枢 | §5 摘要 |
+| `/library` | 知识库（全屏 Tab 工作台） | §5 · [FEISHU-INTEGRATION.md](./FEISHU-INTEGRATION.md) |
 
 ---
 
@@ -614,10 +614,13 @@ Status:   501 占位
 | `POST /api/agents/content` | 内容 | `forbidden_claims`, `scenario_copy`, `platform` | `ContentOutput` |
 | `POST /api/agents/compliance` | 合规 | `text`（拼接剧本）, `ctx` | `ComplianceReport` |
 | `POST /api/agents/darren-match` | 达人 | `generated_scripts`, 合规 confirmed | `DarrenMatchOutput` |
-| `GET/POST /api/library/[type]` | 知识库 | 产品/词库/资产/案例 | 501 |
+| `GET/POST /api/library/[type]` | 知识库 | 产品/词库/资产/案例 | **501 占位** · 前端 `LibraryService` 固定 Mock |
+| `GET /api/catalog/products` | 选品 | 产品主数据 | ✅ 飞书同步优先 |
+| `POST /api/feishu/sync` | 飞书 | 拉取 Bitable | ✅ |
+| `POST /api/feishu/user-research` | 用户调研 | Tier A 录入 | ✅ |
 | `POST /api/workflow/run` | 编排 | 全流程触发 | 501 |
 
-**服务切换**：`NEXT_PUBLIC_USE_MOCK=true`（默认）→ `MockAgentService`；`false` → `ApiAgentService`（待实现）
+**服务切换**：`NEXT_PUBLIC_USE_MOCK=true`（默认）→ 单步 Agent 可走 DeepSeek；一键 Demo 仍 Mock。**知识库**在 `LIBRARY_API_READY=false` 时始终 `MockLibraryService`，与上项无关。
 
 **类型单一事实来源**：`lib/types/index.ts` + `lib/types/{insight,nutrition,content,darren}.ts`
 
@@ -698,18 +701,21 @@ interface FeishuService {
 
 ---
 
-## 5. 知识库中枢（Path A 依赖摘要）
+## 5. 知识库（Path A 依赖摘要）
 
-Path A 运行时依赖四库（详见 [ARCHITECTURE.md](./ARCHITECTURE.md) §5）：
+Path A 运行时依赖五库 Tab（全屏 UI：Tab 顶栏 + 搜索/新增同一行）：
 
 | Tab | Path A 使用点 |
 |-----|--------------|
 | 产品库 | 选品列表；营养备案；洞察 `product_tags` |
-| 合规词库 | `keyword-matcher` 全量审核；分镜预检部分词 |
-| 内容资产库 | 内容步「参考模板」下拉；达人步「保存至资产库」 |
-| 违规案例库 | Path B 为主；工作流合规可参考 |
+| 用户调研 | Agent 1 一手原话（飞书表 + 知识库录入） |
+| 合规词库 | `keyword-matcher` 全量审核；分镜预检 |
+| 内容创意库 | Agent 4 爆款分镜 `scenes[]` 参考 |
+| 违规案例库 | 交付审核合规参考 |
 
-持久化：`localStorage` 键 `nutrigrowth-library` · CRUD 即时影响 Agent 行为
+持久化：`localStorage` 键 `nutrigrowth-library` · CRUD 即时影响 Agent 行为。
+
+飞书：顶栏「从飞书拉取」同步产品/合规/RAG/调研；详见 [FEISHU-INTEGRATION.md](./FEISHU-INTEGRATION.md)。
 
 ---
 
@@ -796,8 +802,8 @@ NEXT_PUBLIC_USE_MOCK=false   # 接入后端后
 |------|------|------|
 | v0.1 | 三 Path 骨架、四库 CRUD | 已完成 |
 | v0.2 | 5 步 Workbench、达人 V2、合规嵌入、PROJECT 规格文档 | **当前** |
-| v0.3 | Path B/C 文档与 UI 对齐、飞书 Mock 卡片 | 规划中 |
-| v0.4 | 后端 API + 飞书 Open API | 赛后 |
+| v0.3 | 飞书 Bitable 读同步、用户调研录入、知识库全屏 UI、LLM 单步 Agent、Insight/Nutrition 工作台优化 | **当前** |
+| v0.4 | 洞察/营养写回飞书、Library REST API、审批 Webhook | 规划中 |
 
 ---
 

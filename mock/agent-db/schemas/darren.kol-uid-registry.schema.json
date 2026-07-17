@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.kol-uid-registry",
+  "title": "KolUidRegistry",
+  "type": "object",
+  "required": ["mock_kol_uid_registry"],
+  "properties": {
+    "mock_kol_uid_registry": {
+      "type": "object",
+      "required": ["registry_id", "last_synced", "mappings"],
+      "properties": {
+        "registry_id": { "type": "string" },
+        "last_synced": { "type": "string" },
+        "description": { "type": "string" },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["mock_kol_id", "mock_uid", "production_uid", "platform", "kol_name"],
+            "properties": {
+              "mock_kol_id": { "type": "string" },
+              "mock_uid": { "type": "string" },
+              "production_uid": { "type": "string" },
+              "platform": { "type": "string" },
+              "kol_name": { "type": "string" },
+              "profile_url": { "type": "string" },
+              "media_contact": { "type": "string" },
+              "verified": { "type": "boolean" },
+              "source": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

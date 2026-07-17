@@ -18,7 +18,7 @@ import {
 } from "@/lib/nutrition/chat-refs";
 import type { NutritionCopilotActionId } from "@/lib/nutrition/copilot-actions";
 import {
-  nutritionConfidenceColor,
+  nutritionConfidenceDotClass,
   nutritionConfidenceLabel,
   nutritionConfidenceLevel,
   parseRedlineText,
@@ -35,6 +35,7 @@ import type { WorkflowContext } from "@/lib/types";
 interface NutritionWorkbenchProps {
   ctx: WorkflowContext;
   isRunning: boolean;
+  agentRunBlocked?: boolean;
   nutritionConfirmed?: boolean;
   complianceReport?: NutritionComplianceReport;
   complianceStatus?: NutritionComplianceStatus;
@@ -52,6 +53,7 @@ interface NutritionWorkbenchProps {
 export function NutritionWorkbench({
   ctx,
   isRunning,
+  agentRunBlocked = false,
   nutritionConfirmed = false,
   complianceReport,
   complianceStatus,
@@ -217,13 +219,23 @@ export function NutritionWorkbench({
             <span className="text-xs text-slate-500">{ctx.product_name}</span>
             {data && (
               <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${nutritionConfidenceColor(overallLevel)}`}
-              >
-                {data.confidence_overall}% · {nutritionConfidenceLabel(overallLevel)}
+                className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${nutritionConfidenceDotClass(overallLevel)}`}
+                title={nutritionConfidenceLabel(overallLevel)}
+                aria-label={nutritionConfidenceLabel(overallLevel)}
+              />
+            )}
+            {data?.retrieval_mode && (
+              <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] text-violet-700">
+                {data.retrieval_mode}
               </span>
             )}
           </div>
         </div>
+        {data?.warnings && data.warnings.length > 0 && (
+          <div className="mt-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-900">
+            {data.warnings.join(" · ")}
+          </div>
+        )}
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -237,7 +249,8 @@ export function NutritionWorkbench({
               </p>
               <button
                 type="button"
-                disabled={isRunning || !insightReady}
+                disabled={isRunning || !insightReady || agentRunBlocked}
+                title={agentRunBlocked ? "请配置 OPENAI_API_KEY，或使用顶栏「一键跑通 Demo」" : undefined}
                 onClick={onRunNutrition}
                 className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
               >
@@ -326,7 +339,8 @@ export function NutritionWorkbench({
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
-                disabled={isRunning}
+                disabled={isRunning || agentRunBlocked}
+                title={agentRunBlocked ? "请配置 OPENAI_API_KEY，或使用顶栏「一键跑通 Demo」" : undefined}
                 onClick={onRunNutrition}
                 className="rounded-md border border-slate-300 px-2.5 py-1 text-[10px] hover:bg-slate-50 disabled:opacity-50"
               >
@@ -341,12 +355,14 @@ export function NutritionWorkbench({
               </button>
               <button
                 type="button"
-                disabled={isRunning || selectedCount === 0}
+                disabled={isRunning || selectedCount === 0 || agentRunBlocked}
                 onClick={handleComplianceCheck}
                 title={
-                  selectedCount === 0
-                    ? "暂无已选卖点"
-                    : "对接严禁话术词库，扫描已选卖点与白名单表述"
+                  agentRunBlocked
+                    ? "请配置 OPENAI_API_KEY，或使用顶栏「一键跑通 Demo」"
+                    : selectedCount === 0
+                      ? "暂无已选卖点"
+                      : "对接严禁话术词库，扫描已选卖点与白名单表述"
                 }
                 className={`rounded-md px-3 py-1.5 text-xs disabled:opacity-50 ${
                   complianceStatus === "passed"

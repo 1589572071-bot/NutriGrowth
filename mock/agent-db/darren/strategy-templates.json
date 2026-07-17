@@ -1,0 +1,75 @@
+{
+  "ntl-calcium-iron-zinc": {
+    "strategy_applied": "精致宝妈成分党 × 场景化育儿痛点收割",
+    "strategy_personas": [
+      {
+        "kol_id": "tpl_kol_01",
+        "kol_name": "母婴测评类 / 成分党宝妈",
+        "tier_label_hint": "Tier2_Mid",
+        "commercial_quote_hint": "15s 口播 2.8-3.5 万",
+        "reasoning_trace": "上游 content_tags 含「撕开即喝」「防拮抗」，该画像达人擅长场景化吐槽+成分拆解，能承接吞咽痛点与钙铁锌同补心智，历史 ROI 样本显示 GPM 转化稳定。"
+      },
+      {
+        "kol_id": "tpl_kol_02",
+        "kol_name": "科学育儿博士 / 专业背书型",
+        "tier_label_hint": "Tier1_Head",
+        "commercial_quote_hint": "30s 深度测评 5-8 万",
+        "reasoning_trace": "配合 upstream 合规声称「补充钙铁锌」，专业人设可将微囊缓释技术翻译为家长可感知的安全感，适合拉高 A 层转化。"
+      }
+    ],
+    "backup_persona_hints": [
+      {
+        "kol_id": "tpl_backup_01",
+        "kol_name": "泛生活育儿 Vlog",
+        "reason": "日常喂养场景渗透，适合种草但需严控功效表述"
+      }
+    ],
+    "brief_structured": {
+      "title": "诺特兰德钙铁锌直饮包 · 达人投放 Brief",
+      "core_selling_point": "补充钙、铁、锌；开袋即饮液态钙，科学配比降低同补拮抗（严禁疾病治疗表述）",
+      "content_directions": [
+        "场景化切入：宝宝吃钙片像上刑 → 撕开即喝果冻钙",
+        "成分党切入：钙铁锌同补不打架 → 微囊缓释技术人话翻译"
+      ],
+      "script_guidelines": {
+        "hook_seconds": "前 3 秒：追着喂钙片的崩溃瞬间 OR 成分表对比悬念",
+        "scientific_explain": "用「三种营养分开住、按顺序释放」类比微囊化，避免堆砌化学术语",
+        "compliance_redlines": ["治疗", "长高", "增强免疫力", "100%吸收", "最好"]
+      }
+    },
+    "tags_summary": ["科学育儿", "成分党", "精致宝妈", "强转化"]
+  },
+  "oxy-energy-arginine": {
+    "strategy_applied": "健身硬核派 × 训练窗口期补给",
+    "strategy_personas": [
+      {
+        "kol_id": "tpl_kol_01",
+        "kol_name": "健身训练干货 / 补剂科普型",
+        "tier_label_hint": "Tier2_Mid",
+        "commercial_quote_hint": "训练前后口播 1.5-2.5 万",
+        "reasoning_trace": "upstream 含训练恢复痛点，达人可在 gym 场景展示训练前后各一粒，承接 1000mg 精氨酸含量透明心智。"
+      }
+    ],
+    "backup_persona_hints": [
+      {
+        "kol_id": "tpl_backup_01",
+        "kol_name": "运动营养进阶 KOC",
+        "reason": "粉丝决策链路短，适合测试 CPA"
+      }
+    ],
+    "brief_structured": {
+      "title": "氧气能量精氨酸胶囊 · 达人投放 Brief",
+      "core_selling_point": "补充运动所需营养；训练前后精准补充 L-精氨酸（运动营养食品，非保健食品）",
+      "content_directions": [
+        "训练后恢复场景：练完还在喘 → 窗口期补给",
+        "成分透明场景：一粒含量标清楚 → GB 24154 合规标注"
+      ],
+      "script_guidelines": {
+        "hook_seconds": "前 3 秒：训练后状态对比 OR 胶囊粒径少水送服",
+        "scientific_explain": "用「训练窗口期」替代功效承诺，强调含量与时机",
+        "compliance_redlines": ["增强性功能", "治疗", "预防疾病", "增强免疫力"]
+      }
+    },
+    "tags_summary": ["健身硬核派", "运动营养", "训练补给"]
+  }
+}

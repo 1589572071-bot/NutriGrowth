@@ -20,6 +20,12 @@ export function nutritionConfidenceColor(level: "high" | "medium" | "low"): stri
   return "bg-orange-100 text-orange-800";
 }
 
+export function nutritionConfidenceDotClass(level: "high" | "medium" | "low"): string {
+  if (level === "high") return "bg-emerald-500";
+  if (level === "medium") return "bg-amber-500";
+  return "bg-orange-500";
+}
+
 export function initNutritionDraft(data: NutritionData): NutritionDraftState {
   const p0Ids = data.selling_points.filter((sp) => sp.level === "P0").map((sp) => sp.id);
   const selected =

@@ -4,7 +4,6 @@
       "id": "cc_01",
       "type": "registered",
       "text": "补充钙、铁、锌",
-      "confidence": 95,
       "tags": {
         "claim_type": "registered",
         "related_ingredient": ["钙", "铁", "锌"],
@@ -15,7 +14,6 @@
       "id": "cc_02",
       "type": "registered",
       "text": "有助于骨骼健康",
-      "confidence": 95,
       "tags": {
         "claim_type": "registered",
         "related_ingredient": ["钙"],
@@ -26,7 +24,6 @@
       "id": "cc_03",
       "type": "scientific",
       "text": "有机离子态小分子钙，吸收率优于传统碳酸钙",
-      "confidence": 85,
       "tags": {
         "claim_type": "scientific",
         "source": "PubMed 研究",
@@ -85,10 +82,10 @@
       "id": "sp_03",
       "level": "P1",
       "headline": "黄金三角配方，钙铁锌同补",
-      "desc": "一袋补齐三种微量元素，省去多瓶补剂的麻烦。",
-      "scientific_basis": "钙铁锌复配 · 备案配方",
+      "desc": "一袋补齐三种微量元素，科学配比降低拮抗，省去多瓶补剂的麻烦。",
+      "scientific_basis": "钙铁锌复配 · 微囊缓释",
       "tags": {
-        "related_ingredient": ["钙", "铁", "锌"],
+        "related_pain_id": ["pain_03"],
         "audience_fit": ["职场高知妈妈"],
         "platform": ["小红书"]
       }
@@ -130,8 +127,7 @@
     }
   ],
   "ocr_ingredients": ["钙", "铁", "锌", "柠檬酸钙", "有机离子态"],
-  "confidence_overall": 88,
-  "knowledge_id": "know_ntl_20260716",
+  "knowledge_id": "nutrition-ntl-calcium-iron-zinc-v2-seed",
   "generated_at": "2026-07-16T14:35:00Z",
   "tags_summary": {
     "ingredients": ["钙", "铁", "锌", "柠檬酸钙"],

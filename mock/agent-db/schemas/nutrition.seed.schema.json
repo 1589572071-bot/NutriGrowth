@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/nutrition.seed",
+  "title": "NutritionSeedRecord",
+  "description": "Agent 2 营养语义种子 · 不含 confidence/confidence_overall · 计分见 lib/nutrition/scoring-engine.ts",
+  "type": "object",
+  "required": [
+    "knowledge_id",
+    "generated_at",
+    "compliant_claims",
+    "redline_claims",
+    "selling_points",
+    "ocr_ingredients",
+    "tags_summary"
+  ],
+  "properties": {
+    "knowledge_id": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "compliant_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "enum": ["registered", "scientific"] },
+          "text": { "type": "string" },
+          "tags": { "type": "object", "additionalProperties": true }
+        },
+        "not": { "required": ["confidence"] }
+      }
+    },
+    "redline_claims": { "type": "array" },
+    "selling_points": { "type": "array" },
+    "scientific_backup": { "type": "array" },
+    "ocr_ingredients": { "type": "array", "items": { "type": "string" } },
+    "pain_solution_mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pain_id", "pain_text", "query_ingredients", "targeted_scientific_evidence", "translated_selling_point"],
+        "not": { "required": ["confidence_score", "confidence_label"] }
+      }
+    },
+    "retrieval_mode": { "enum": ["TARGETED_BY_PAIN", "BLIND"] },
+    "tags_summary": { "type": "object" },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "not": { "required": ["confidence_overall"] },
+  "additionalProperties": true
+}

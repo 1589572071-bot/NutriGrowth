@@ -4,7 +4,6 @@
       "id": "cc_01",
       "type": "registered",
       "text": "补充运动所需营养",
-      "confidence": 92,
       "tags": {
         "claim_type": "registered",
         "related_ingredient": ["L-精氨酸"],
@@ -15,7 +14,6 @@
       "id": "cc_02",
       "type": "scientific",
       "text": "精氨酸是条件必需氨基酸，运动人群需求增加",
-      "confidence": 82,
       "tags": {
         "claim_type": "scientific",
         "source": "运动营养学",
@@ -51,6 +49,7 @@
       "desc": "运动营养食品定位，训练窗口期快速补给。",
       "scientific_basis": "L-精氨酸 1000mg/粒 · GB 24154",
       "tags": {
+        "related_pain_id": ["pain_01", "pain_03"],
         "related_ingredient": ["L-精氨酸"],
         "audience_fit": ["健身人群", "运动爱好者"],
         "platform": ["抖音", "小红书"]
@@ -73,7 +72,9 @@
       "level": "P2",
       "headline": "运动营养食品，合规透明",
       "desc": "非保健食品，按运动营养标准合规标注。",
+      "scientific_basis": "GB 24154 · 运动营养食品",
       "tags": {
+        "related_pain_id": ["pain_02"],
         "audience_fit": ["成分党"],
         "platform": ["小红书"]
       }
@@ -92,8 +93,7 @@
     }
   ],
   "ocr_ingredients": ["L-精氨酸", "维生素B6", "运动营养"],
-  "confidence_overall": 84,
-  "knowledge_id": "know_oxy_20260716",
+  "knowledge_id": "nutrition-oxy-energy-arginine-v2-seed",
   "generated_at": "2026-07-16T14:35:00Z",
   "tags_summary": {
     "ingredients": ["L-精氨酸", "维生素B6"],

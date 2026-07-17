@@ -8,9 +8,19 @@ export const PATH_LABELS = {
   path3: "Path 3 · 效果复盘",
 } as const;
 
+/** 首页四宫格 · 知识库入口标签 */
+export const LIBRARY_LABEL = "基建 · 知识库";
+
+/** 首页 Hero 副标题 */
+export const HOME_HERO_SUBTITLE =
+  "三 Path 闭环 Demo · 内部协同 → 达人创作 → 效果复盘 → 回写下轮";
+
 /** Path 1 顶栏：本 Path 内步骤 */
 export const PATH1_INTERNAL_STEPS =
   "选品 → 洞察 → 营养 → 达人初选 → 交付审核（Brief 同步 Path 2）";
+
+/** 首页四宫格 · 知识库入口链路 */
+export const LIBRARY_ENTRY_CHAIN = "产品合规词库 · 宣称边界 · 素材归档维护";
 
 /** 首页三 Path 入口卡片 · 各 Path 链路 */
 export const PATH_ENTRY_CHAINS = {

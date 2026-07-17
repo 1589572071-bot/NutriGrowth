@@ -1,7 +1,8 @@
-import { getAgentDbLibrary } from "@/lib/agent-db";
+import { getAgentDbLibrary, getAgentDbProduct } from "@/lib/agent-db";
 import type { NutritionChatRefTarget } from "@/lib/nutrition/chat-refs";
 import { stripStandardDisclaimers } from "@/lib/compliance/keyword-matcher";
 import { buildMappingForPain, getConfirmedPainPoints } from "@/lib/nutrition/pain-solution-engine";
+import { scorePainSolutionMapping } from "@/lib/nutrition/scoring-engine";
 import type { WorkflowContext } from "@/lib/types";
 import type { ComplianceRule } from "@/lib/types/library";
 import type { NutritionData, PainSolutionMapping } from "@/lib/types/nutrition";
@@ -155,14 +156,19 @@ export function executeNutritionCopilotAction(
       if (primaryRef?.field.startsWith("evidence") && painId) {
         const pain = findPainById(ctx, painId);
         if (!pain) throw new Error("无法在 Agent 1 确认痛点中找到该行");
-        const fresh = buildMappingForPain(pain);
+        const fresh = buildMappingForPain(pain, ctx.product_id);
         if (!fresh) throw new Error("该痛点暂无预置靶向模板");
+        const scored = scorePainSolutionMapping(
+          fresh,
+          pain,
+          getAgentDbProduct(ctx.product_id) ?? null
+        ).mapping;
         const next = applyMappingPatch(data, painId, {
-          query_ingredients: fresh.query_ingredients,
-          targeted_scientific_evidence: fresh.targeted_scientific_evidence,
-          translated_selling_point: fresh.translated_selling_point,
-          confidence_score: fresh.confidence_score,
-          confidence_label: fresh.confidence_label,
+          query_ingredients: scored.query_ingredients,
+          targeted_scientific_evidence: scored.targeted_scientific_evidence,
+          translated_selling_point: scored.translated_selling_point,
+          confidence_score: scored.confidence_score,
+          confidence_label: scored.confidence_label,
         });
         return {
           message: `已重新检索 ${primaryRef.label}：${fresh.targeted_scientific_evidence.source_title}`,
@@ -171,14 +177,19 @@ export function executeNutritionCopilotAction(
       }
       const pain = findPainById(ctx, painId!);
       if (!pain) throw new Error("无法在 Agent 1 确认痛点中找到该行");
-      const fresh = buildMappingForPain(pain);
+      const fresh = buildMappingForPain(pain, ctx.product_id);
       if (!fresh) throw new Error("该痛点暂无预置靶向模板");
+      const scored = scorePainSolutionMapping(
+        fresh,
+        pain,
+        getAgentDbProduct(ctx.product_id) ?? null
+      ).mapping;
       const next = applyMappingPatch(data, painId!, {
-        query_ingredients: fresh.query_ingredients,
-        targeted_scientific_evidence: fresh.targeted_scientific_evidence,
-        translated_selling_point: fresh.translated_selling_point,
-        confidence_score: fresh.confidence_score,
-        confidence_label: fresh.confidence_label,
+        query_ingredients: scored.query_ingredients,
+        targeted_scientific_evidence: scored.targeted_scientific_evidence,
+        translated_selling_point: scored.translated_selling_point,
+        confidence_score: scored.confidence_score,
+        confidence_label: scored.confidence_label,
       });
       return {
         message: `已重新检索依据：${fresh.targeted_scientific_evidence.source_title}`,

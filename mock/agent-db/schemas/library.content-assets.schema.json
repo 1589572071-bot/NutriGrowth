@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/library.content-assets",
+  "title": "content_assets",
+  "type": "object",
+  "required": ["assets"],
+  "properties": {
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "platform", "tags", "script_summary", "product_id", "created_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "platform": { "enum": ["xiaohongshu", "douyin", "live"] },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "script_summary": { "type": "string" },
+          "scenes": { "type": "array" },
+          "duration_seconds": { "type": "number" },
+          "hook_style": { "type": "string" },
+          "darren_style": { "type": "string" },
+          "conversion_rate": { "type": "number" },
+          "source_brief_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

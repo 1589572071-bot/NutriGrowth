@@ -1,10 +1,15 @@
 [
   {
     "product_id": "ntl-calcium-iron-zinc",
+    "sku_code": "NTL-CIZ-001",
     "product_name": "诺特兰德钙铁锌直饮包",
     "brand": "诺特兰德",
     "category": "儿童营养",
     "product_type": "保健食品",
+    "status": "active",
+    "agent_pipeline_ready": true,
+    "list_price": "89.00",
+    "updated_at": "2026-07-01T00:00:00.000Z",
     "ingredients": [
       { "name": "钙", "amount": "300mg" },
       { "name": "铁", "amount": "1.2mg" },
@@ -30,10 +35,15 @@
   },
   {
     "product_id": "oxy-energy-arginine",
+    "sku_code": "OXY-ARG-001",
     "product_name": "氧气能量精氨酸胶囊",
     "brand": "氧气能量",
     "category": "运动营养",
     "product_type": "运动营养食品",
+    "status": "active",
+    "agent_pipeline_ready": true,
+    "list_price": "128.00",
+    "updated_at": "2026-07-01T00:00:00.000Z",
     "ingredients": [
       { "name": "L-精氨酸", "amount": "1000mg" },
       { "name": "维生素B6", "amount": "1.4mg" }
@@ -57,10 +67,15 @@
   },
   {
     "product_id": "ntl-probiotic-powder",
+    "sku_code": "NTL-PRO-001",
     "product_name": "诺特兰德儿童益生菌粉",
     "brand": "诺特兰德",
     "category": "儿童营养",
     "product_type": "保健食品",
+    "status": "active",
+    "agent_pipeline_ready": false,
+    "list_price": "79.00",
+    "updated_at": "2026-06-15T00:00:00.000Z",
     "ingredients": [
       { "name": "益生菌", "amount": "100亿CFU" }
     ],
@@ -73,10 +88,15 @@
   },
   {
     "product_id": "ntl-vitamin-gummies",
+    "sku_code": "NTL-VDG-001",
     "product_name": "诺特兰德维生素软糖",
     "brand": "诺特兰德",
     "category": "儿童营养",
     "product_type": "保健食品",
+    "status": "active",
+    "agent_pipeline_ready": false,
+    "list_price": "69.00",
+    "updated_at": "2026-06-15T00:00:00.000Z",
     "ingredients": [
       { "name": "维生素C", "amount": "60mg" },
       { "name": "维生素D", "amount": "400IU" }
@@ -90,10 +110,15 @@
   },
   {
     "product_id": "oxy-whey-protein",
+    "sku_code": "OXY-WHEY-001",
     "product_name": "氧气能量乳清蛋白粉",
     "brand": "氧气能量",
     "category": "运动营养",
     "product_type": "运动营养食品",
+    "status": "active",
+    "agent_pipeline_ready": false,
+    "list_price": "298.00",
+    "updated_at": "2026-06-15T00:00:00.000Z",
     "ingredients": [
       { "name": "乳清蛋白", "amount": "24g/份" }
     ],
@@ -106,10 +131,15 @@
   },
   {
     "product_id": "spt-fish-oil",
+    "sku_code": "SPT-FO-001",
     "product_name": "斯伯特深海鱼油软胶囊",
     "brand": "斯伯特",
     "category": "成人营养",
     "product_type": "保健食品",
+    "status": "active",
+    "agent_pipeline_ready": false,
+    "list_price": "168.00",
+    "updated_at": "2026-06-15T00:00:00.000Z",
     "ingredients": [
       { "name": "EPA", "amount": "180mg" },
       { "name": "DHA", "amount": "120mg" }
@@ -123,10 +153,15 @@
   },
   {
     "product_id": "spt-collagen-peptide",
+    "sku_code": "SPT-COL-001",
     "product_name": "斯伯特胶原蛋白肽饮",
     "brand": "斯伯特",
     "category": "成人营养",
     "product_type": "普通食品",
+    "status": "draft",
+    "agent_pipeline_ready": false,
+    "list_price": "199.00",
+    "updated_at": "2026-06-01T00:00:00.000Z",
     "ingredients": [
       { "name": "胶原蛋白肽", "amount": "5000mg" }
     ],

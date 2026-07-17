@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.external-pool",
+  "title": "ExternalPool",
+  "type": "object",
+  "required": ["mock_external_pool"],
+  "properties": {
+    "mock_external_pool": {
+      "type": "object",
+      "required": ["pool_id", "influencers"],
+      "properties": {
+        "pool_id": { "type": "string" },
+        "influencers": { "type": "array" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

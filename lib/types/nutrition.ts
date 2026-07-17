@@ -82,6 +82,53 @@ export interface PainSolutionMapping {
   related_selling_point_id?: string;
 }
 
+/** LLM / Mock 模板语义层 · 映射条目不含计分 */
+export type PainSolutionMappingSemantic = Omit<
+  PainSolutionMapping,
+  "confidence_score" | "confidence_label"
+>;
+
+/** LLM / Mock 种子语义层 · 数值由 scoring-engine 计算 */
+export interface NutritionSemanticDraft {
+  knowledge_id?: string;
+  generated_at?: string;
+  compliant_claims: Array<Omit<CompliantClaim, "confidence">>;
+  redline_claims: RedlineClaim[];
+  selling_points: SellingPoint[];
+  scientific_backup: ScientificReference[];
+  ocr_ingredients: string[];
+  tags_summary: NutritionTagsSummary;
+  warnings?: string[];
+  pain_solution_mapping?: PainSolutionMappingSemantic[];
+  retrieval_mode?: NutritionRetrievalMode;
+}
+
+export type NutritionSeedRecord = NutritionSemanticDraft & {
+  knowledge_id: string;
+  generated_at: string;
+};
+
+export interface NutritionScoreFactorTrace {
+  rule: string;
+  value: number;
+  note?: string;
+}
+
+export interface NutritionMappingScoreTrace {
+  pain_id: string;
+  confidence_score: number;
+  confidence_label: PainSolutionConfidenceLabel;
+  factors: NutritionScoreFactorTrace[];
+}
+
+export interface NutritionScoringTrace {
+  pain_count_processed: number;
+  mapping_coverage_rate: number;
+  confidence_overall: number;
+  mapping_scores: NutritionMappingScoreTrace[];
+  overall_factors: NutritionScoreFactorTrace[];
+}
+
 export interface NutritionData {
   compliant_claims: CompliantClaim[];
   redline_claims: RedlineClaim[];
@@ -98,6 +145,8 @@ export interface NutritionData {
   retrieval_mode?: NutritionRetrievalMode;
   pain_count_processed?: number;
   mapping_coverage_rate?: number;
+  /** 规则引擎计分追溯 */
+  scoring_trace?: NutritionScoringTrace;
 }
 
 export interface NutritionDraftState {
@@ -113,9 +162,39 @@ export interface NutritionComplianceHit {
   source_id: string;
   source_label: string;
   keyword: string;
+  /** high≈P0 刚性红线 · medium≈P1 平台敏感 · low 提示级 */
   level: "high" | "medium" | "low";
   category: string;
   suggestion: string;
+}
+
+/** LLM 语义层命中项（id 可选，计分引擎补全） */
+export type NutritionComplianceHitSemantic = Omit<NutritionComplianceHit, "id"> & {
+  id?: string;
+};
+
+/** LLM / Mock 语义层 · score/blocked 为占位，由 compliance-scoring-engine 覆写 */
+export interface NutritionComplianceSemanticDraft {
+  score?: number;
+  blocked?: boolean;
+  hits: NutritionComplianceHitSemantic[];
+  checked_at?: string;
+}
+
+export interface NutritionComplianceScoreFactorTrace {
+  rule: string;
+  value: number;
+  note?: string;
+}
+
+export interface NutritionComplianceScoringTrace {
+  score: number;
+  blocked: boolean;
+  high_count: number;
+  medium_count: number;
+  low_count: number;
+  pass_threshold: number;
+  factors: NutritionComplianceScoreFactorTrace[];
 }
 
 export interface NutritionComplianceReport {
@@ -123,6 +202,8 @@ export interface NutritionComplianceReport {
   blocked: boolean;
   hits: NutritionComplianceHit[];
   checked_at: string;
+  /** 规则引擎计分追溯（非 LLM） */
+  scoring_trace?: NutritionComplianceScoringTrace;
 }
 
 export const DEFAULT_NUTRITION_DRAFT: NutritionDraftState = {

@@ -30,6 +30,7 @@ import type { WorkflowContext } from "@/lib/types";
 interface DarrenWorkbenchProps {
   ctx: WorkflowContext;
   isRunning: boolean;
+  agentRunBlocked?: boolean;
   mode?: "select" | "dispatch";
   darrenConfirmed?: boolean;
   onRunDarren: () => void;
@@ -992,6 +993,7 @@ function Panel({
 export function DarrenWorkbench({
   ctx,
   isRunning,
+  agentRunBlocked = false,
   mode = "dispatch",
   darrenConfirmed = false,
   onRunDarren,
@@ -999,6 +1001,9 @@ export function DarrenWorkbench({
   onUpdateContext,
   onConfirm,
 }: DarrenWorkbenchProps) {
+  const runBlockedTitle = agentRunBlocked
+    ? "请配置 OPENAI_API_KEY，或使用顶栏「一键跑通 Demo」"
+    : undefined;
   const isSelect = mode === "select";
   const isDispatch = mode === "dispatch";
   const data = ctx.darren_data;
@@ -1174,7 +1179,8 @@ export function DarrenWorkbench({
           {data && isSelect && (
             <button
               type="button"
-              disabled={isRunning}
+              disabled={isRunning || agentRunBlocked}
+              title={runBlockedTitle}
               onClick={onRunDarren}
               className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
@@ -1184,7 +1190,8 @@ export function DarrenWorkbench({
           {isDispatch && !ctx.darren_brief && (
             <button
               type="button"
-              disabled={isRunning}
+              disabled={isRunning || agentRunBlocked}
+              title={runBlockedTitle}
               onClick={onRunDarren}
               className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
@@ -1202,7 +1209,8 @@ export function DarrenWorkbench({
             ) : (
               <button
                 type="button"
-                disabled={isRunning}
+                disabled={isRunning || agentRunBlocked}
+                title={runBlockedTitle}
                 onClick={onRunDarren}
                 className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
               >

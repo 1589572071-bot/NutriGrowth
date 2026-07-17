@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LIBRARY_ENTRY_CHAIN, PATH_ENTRY_CHAINS } from "@/lib/demo/path-chain-copy";
 
 const PAGE_TITLES: Record<string, string> = {
   "/workflow/internal": "内部协同工作台",
@@ -39,20 +40,23 @@ function BackArrowIcon() {
 
 function NavLinks({ className = "" }: { className?: string }) {
   const pathname = usePathname();
-  const isCreator = pathname.startsWith("/creator");
-  const links = NAV_LINKS.filter((link) => {
-    if (isCreator && link.href === "/workflow/internal") return false;
-    return true;
-  });
+
+  const isActive = (href: string) => {
+    if (href === "/workflow/internal") return pathname.startsWith("/workflow");
+    if (href === "/analytics") {
+      return pathname.startsWith("/analytics") || pathname.startsWith("/demo/closed-loop");
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <nav className={`flex shrink-0 items-center gap-4 text-sm ${className}`}>
-      {links.map((link) => (
+      {NAV_LINKS.map((link) => (
         <Link
           key={link.href}
           href={link.href}
           className={`whitespace-nowrap hover:text-brand-700 ${
-            pathname === link.href ? "font-medium text-brand-700" : "text-slate-600"
+            isActive(link.href) ? "font-medium text-brand-700" : "text-slate-600"
           }`}
         >
           {link.label}
@@ -100,7 +104,8 @@ export function Header() {
   const isWorkflow = pathname.startsWith("/workflow");
   const isCreator = pathname.startsWith("/creator");
   const isAnalytics = pathname.startsWith("/analytics");
-  const isFullWidthShell = isWorkflow || isCreator || isAnalytics;
+  const isLibrary = pathname.startsWith("/library");
+  const isFullWidthShell = isWorkflow || isCreator || isAnalytics || isLibrary;
   const pageTitle = PAGE_TITLES[pathname];
 
   if (isFullWidthShell) {
@@ -128,8 +133,35 @@ export function Header() {
               </p>
             </div>
           )}
+          {isCreator && (
+            <div className="min-w-0 flex-1 border-l border-slate-100 pl-4 pr-2">
+              <p className="text-[10px] leading-relaxed text-slate-600">
+                <span className="font-medium text-slate-700">链路</span>：{PATH_ENTRY_CHAINS.path2}
+              </p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                <span className="font-medium text-slate-600">衔接</span>：Path 1 确认初选后 Brief
+                同步至本页 ·{" "}
+                <Link href="/workflow/internal" className="font-medium text-brand-700 hover:underline">
+                  返回内部协同 →
+                </Link>
+              </p>
+            </div>
+          )}
           {isAnalytics && <div className="min-w-0 flex-1" />}
-          {!isInternalWorkflow && !isAnalytics && <div className="min-w-0 flex-1" />}
+          {isLibrary && (
+            <div className="min-w-0 flex-1 border-l border-slate-100 pl-4 pr-2">
+              <p className="text-[10px] leading-relaxed text-slate-600">
+                <span className="font-medium text-slate-700">维护</span>：{LIBRARY_ENTRY_CHAIN}
+              </p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                <span className="font-medium text-slate-600">同步</span>：飞书多维表格拉取 · Agent
+                Prompt RAG 注入 · Path 1 选品主数据
+              </p>
+            </div>
+          )}
+          {!isInternalWorkflow && !isCreator && !isAnalytics && !isLibrary && (
+            <div className="min-w-0 flex-1" />
+          )}
           <NavLinks className="shrink-0 pr-6" />
         </div>
       </header>

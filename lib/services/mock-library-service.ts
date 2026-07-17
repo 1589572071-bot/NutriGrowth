@@ -64,7 +64,13 @@ export class MockLibraryService implements LibraryService {
   async createProduct(data: Product) {
     await delay();
     const d = loadData();
-    const product = { ...data, product_id: data.product_id || generateId("prod") };
+    const product: Product = {
+      ...data,
+      product_id: data.product_id || generateId("prod"),
+      sku_code: data.sku_code || `SKU-${Date.now().toString(36).slice(-6).toUpperCase()}`,
+      status: data.status ?? "draft",
+      agent_pipeline_ready: data.agent_pipeline_ready ?? false,
+    };
     d.products.push(product);
     saveData(d);
     return product;

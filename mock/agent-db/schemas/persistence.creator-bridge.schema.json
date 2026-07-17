@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/persistence.creator-bridge",
+  "title": "CreatorBridgePersistence",
+  "description": "localStorage: nutrigrowth-creator-submissions, nutrigrowth-creator-workspaces, nutrigrowth-brief-inbox 等",
+  "type": "object",
+  "properties": {
+    "brief_inbox": { "type": "array" },
+    "workspaces": { "type": "object" },
+    "submissions": { "type": "object" },
+    "review_mirror": { "type": "object" },
+    "creator_performance": { "type": "object" }
+  }
+}

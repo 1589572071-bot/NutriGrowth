@@ -1,0 +1,54 @@
+[
+  {
+    "research_id": "ur_ntl_001",
+    "product_id": "ntl-calcium-iron-zinc",
+    "research_date": "2026-06-12",
+    "city": "上海",
+    "channel": "线下宝妈见面会",
+    "audience_desc": "3-6岁孩子家长，一线新一线，成分党",
+    "verbatim_quote": "孩子看见钙片就跑，每次喂都像打仗，粉剂还担心呛到。",
+    "pain_summary": "吞咽抗拒 + 喂补剂情绪对抗",
+    "scenario": "睡前补剂、早餐后备一支",
+    "submitted_by": "内容运营·张敏",
+    "status": "incorporated"
+  },
+  {
+    "research_id": "ur_ntl_002",
+    "product_id": "ntl-calcium-iron-zinc",
+    "research_date": "2026-06-20",
+    "city": "杭州",
+    "channel": "经销商门店走访",
+    "audience_desc": "二胎家庭，关注钙铁锌同补是否拮抗",
+    "verbatim_quote": "店员说可以一起补，但我查资料说会竞争吸收，不敢乱买。",
+    "pain_summary": "同补拮抗顾虑，需要科学解释",
+    "scenario": "首次选购对比、成分党决策",
+    "submitted_by": "品牌增长·李航",
+    "status": "incorporated"
+  },
+  {
+    "research_id": "ur_ntl_003",
+    "product_id": "ntl-calcium-iron-zinc",
+    "research_date": "2026-07-02",
+    "city": "广州",
+    "channel": "用户深访（电话）",
+    "audience_desc": "精致中产宝妈，进口偏好",
+    "verbatim_quote": "开袋即饮可以接受，但希望配料表更短、不要香精。",
+    "pain_summary": "配方纯净度与便携性平衡",
+    "scenario": "出行携带、幼儿园午后",
+    "submitted_by": "用户研究·王悦",
+    "status": "pending"
+  },
+  {
+    "research_id": "ur_oxy_001",
+    "product_id": "oxy-energy-arginine",
+    "research_date": "2026-06-18",
+    "city": "北京",
+    "channel": "健身房用户访谈",
+    "audience_desc": "25-32岁男性，规律力量训练",
+    "verbatim_quote": "训练前到底吃不吃、吃多少粒，包装上写得不够清楚。",
+    "pain_summary": "训练窗口期用法不清晰",
+    "scenario": "训练前30分钟、练后恢复",
+    "submitted_by": "运动营养运营·陈凯",
+    "status": "incorporated"
+  }
+]

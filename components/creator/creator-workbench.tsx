@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreatorBriefGrid } from "@/components/creator/creator-brief-grid";
 import { CollapsibleSection } from "@/components/creator/collapsible-section";
@@ -41,7 +40,8 @@ import {
 } from "@/lib/content/utils";
 import { patchDeliverySlot } from "@/lib/darren/utils";
 import { buildCreatorDeliveryScript } from "@/lib/darren/delivery-script";
-import { getAgentService } from "@/lib/services";
+import { getAgentService, setClientLlmConfigured, assertManualAgentExecutionAllowed, ManualAgentRequiresLlmError } from "@/lib/services";
+import { useAgentRuntimeStatus } from "@/lib/hooks/use-agent-runtime-status";
 import { flattenScriptsForAudit } from "@/lib/utils";
 import type {
   BriefInboxItem,
@@ -78,12 +78,15 @@ function workspaceFromBrief(briefId: string): CreatorWorkspaceState {
 }
 
 export function CreatorWorkbench() {
+  const agentRuntime = useAgentRuntimeStatus();
+  const agentRunBlocked = !agentRuntime.llm_configured;
+  const [agentError, setAgentError] = useState<string | null>(null);
   const [inbox, setInbox] = useState<BriefInboxItem[]>([]);
   const [pickId, setPickId] = useState("");
   const [activeBriefId, setActiveBriefId] = useState<string | null>(null);
 
   const [brief, setBrief] = useState<BriefPackageSnapshot | null>(null);
-  const [phase, setPhase] = useState<CreatorPhase>("create");
+  const [phase, setPhase] = useState<CreatorPhase>("select");
   const [contentData, setContentData] = useState<ContentData | null>(null);
   const [draft, setDraft] = useState<ContentDraftState>(DEFAULT_CONTENT_DRAFT);
   const [activePlatform, setActivePlatform] = useState<ContentPlatformKey>("douyin");
@@ -117,6 +120,10 @@ export function CreatorWorkbench() {
   useEffect(() => {
     reloadInbox();
   }, [reloadInbox]);
+
+  useEffect(() => {
+    setClientLlmConfigured(agentRuntime.llm_configured);
+  }, [agentRuntime.llm_configured]);
 
   useEffect(() => {
     const syncFromBridge = () => {
@@ -235,18 +242,23 @@ export function CreatorWorkbench() {
       ...workspaceFromBrief(briefId),
       active_platform: defaultPlatform(snapshot),
     };
+    setPickId(briefId);
     setActiveBriefId(briefId);
     setBrief(snapshot);
     applyWorkspace(ws, snapshot);
   };
 
-  const exitToInbox = () => {
-    setActiveBriefId(null);
-    setBrief(null);
-    reloadInbox();
+  const handleEnterBrief = () => {
+    if (!pickId) return;
+    enterBrief(pickId);
   };
 
   const handlePhaseChange = (next: CreatorPhase) => {
+    if (next === "select") {
+      setPhase("select");
+      return;
+    }
+    if (!activeBriefId || !brief) return;
     if (next === "video" && !scriptApprovedByOps) return;
     if (next === "analytics" && !analyticsUnlocked) return;
     setPhase(next);
@@ -284,12 +296,12 @@ export function CreatorWorkbench() {
   }, [contentData, draft, syncScripts]);
 
   useEffect(() => {
-    if (!activeBriefId || skipSaveRef.current) return;
+    if (!activeBriefId || skipSaveRef.current || phase === "select") return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       const state: CreatorWorkspaceState = {
         brief_id: activeBriefId,
-        phase,
+        phase: normalizeCreatorPhase(phase),
         active_platform: activePlatform,
         active_style: activeStyle,
         draft,
@@ -323,6 +335,13 @@ export function CreatorWorkbench() {
 
   const handleGenerate = async () => {
     if (!runCtx) return;
+    try {
+      assertManualAgentExecutionAllowed();
+    } catch (e) {
+      setAgentError(e instanceof ManualAgentRequiresLlmError ? e.message : "需要配置 LLM API");
+      return;
+    }
+    setAgentError(null);
     setIsRunning(true);
     setComplianceScore(null);
     setBlocked(false);
@@ -348,6 +367,13 @@ export function CreatorWorkbench() {
 
   const handleSelfCheck = async () => {
     if (!runCtx) return;
+    try {
+      assertManualAgentExecutionAllowed();
+    } catch (e) {
+      setAgentError(e instanceof ManualAgentRequiresLlmError ? e.message : "需要配置 LLM API");
+      return;
+    }
+    setAgentError(null);
     const auditText =
       phase === "video"
         ? [videoUrl, flattenScriptsForAudit(scripts ?? undefined)].filter(Boolean).join("\n")
@@ -435,6 +461,22 @@ export function CreatorWorkbench() {
   };
 
   useEffect(() => {
+    if (activeBriefId) setPickId(activeBriefId);
+  }, [activeBriefId]);
+
+  useEffect(() => {
+    if (!activeBriefId && phase !== "select") {
+      setPhase("select");
+    }
+  }, [activeBriefId, phase]);
+
+  useEffect(() => {
+    if (phase !== "select" && activeBriefId && !brief) {
+      setPhase("select");
+    }
+  }, [phase, activeBriefId, brief]);
+
+  useEffect(() => {
     if (!activeBriefId || !brief) return;
     setPerformanceData(getCreatorPerformance(activeBriefId));
   }, [activeBriefId, brief, videoSubmitted, reviewTick]);
@@ -455,45 +497,21 @@ export function CreatorWorkbench() {
     complianceScore >= 60 &&
     (scriptReviewStatus === "empty" || scriptReviewStatus === "rejected");
 
-  if (!activeBriefId) {
-    return (
-      <div className="flex h-full w-full">
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-          {inbox.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white py-16 text-center">
-              <p className="text-lg font-semibold text-slate-900">暂无合作 Brief</p>
-              <Link
-                href="/workflow/internal"
-                className="mt-6 inline-block rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700"
-              >
-                前往内部协同 →
-              </Link>
-            </div>
-          ) : (
-            <CreatorBriefSelectPanel
-              briefs={inbox}
-              selectedId={pickId}
-              onSelect={setPickId}
-              onEnter={() => enterBrief(pickId)}
-            />
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  if (!brief) return null;
+  const isSelectPhase = phase === "select";
+  const briefSelected = !!activeBriefId && !!brief;
 
   return (
     <div className="flex h-full w-full">
       <aside className="flex h-full w-52 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
         <div className="shrink-0 border-b border-slate-100 px-3 py-2.5">
+          <p className="text-[10px] font-medium text-violet-700">Path 2 · 达人创作</p>
           <h1 className="text-sm font-bold text-slate-900">达人媒介工作台</h1>
         </div>
         <nav className="shrink-0 px-1.5 py-2">
           <CreatorStepper
             phase={phase}
             onPhaseChange={handlePhaseChange}
+            briefSelected={briefSelected}
             scriptReady={scriptReady}
             videoReady={videoReady}
             scriptApprovedByOps={scriptApprovedByOps}
@@ -501,204 +519,231 @@ export function CreatorWorkbench() {
             analyticsUnlocked={analyticsUnlocked}
           />
         </nav>
-        <div className="mt-auto shrink-0 border-t border-slate-100 p-2">
-          <button
-            type="button"
-            onClick={exitToInbox}
-            className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-left text-[10px] text-slate-700 hover:bg-slate-50"
-          >
-            ← 返回 Brief 列表
-          </button>
-          <p className="mt-2 truncate px-1 text-[10px] font-medium text-slate-800">
-            {brief.product_name}
-          </p>
-          <p className="truncate px-1 font-mono text-[9px] text-slate-400">{brief.brief_id}</p>
-        </div>
+        {brief && (
+          <div className="mt-auto shrink-0 border-t border-slate-100 p-2">
+            <p className="truncate px-1 text-[10px] font-medium text-slate-800">
+              {brief.product_name}
+            </p>
+            <p className="truncate px-1 font-mono text-[9px] text-slate-400">{brief.brief_id}</p>
+          </div>
+        )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="shrink-0 flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2 text-[10px] text-slate-600">
-          <span className="font-medium text-slate-900">{brief.product_name}</span>
-          <span className="text-slate-400">·</span>
-          <span>{brief.category}</span>
-          <span className="text-slate-400">·</span>
-          <span>
-            主推 <span className="font-medium">{brief.primary_kol_name ?? "—"}</span>
-          </span>
-          <span className="text-slate-400">·</span>
-          <span>{brief.platform}</span>
-          {brief.deadline && (
-            <>
-              <span className="text-slate-400">·</span>
-              <span className="text-amber-800">截止 {brief.deadline}</span>
-            </>
-          )}
-        </div>
-
-        <div className="flex min-h-0 flex-1 overflow-hidden px-2 py-2">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            {phase === "create" && (
+        {brief && !isSelectPhase && (
+          <div className="shrink-0 flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2 text-[10px] text-slate-600">
+            <span className="font-medium text-slate-900">{brief.product_name}</span>
+            <span className="text-slate-400">·</span>
+            <span>{brief.category}</span>
+            <span className="text-slate-400">·</span>
+            <span>
+              主推 <span className="font-medium">{brief.primary_kol_name ?? "—"}</span>
+            </span>
+            <span className="text-slate-400">·</span>
+            <span>{brief.platform}</span>
+            {brief.deadline && (
               <>
-                <div className="mx-2 mt-2 shrink-0">
-                  <CollapsibleSection
-                    title="合作 Brief"
-                    subtitle={
-                      briefOpen
-                        ? `${brief.primary_kol_name ?? "—"} · ${brief.platform}`
-                        : brief.product_name
-                    }
-                    open={briefOpen}
-                    onOpenChange={setBriefOpen}
-                  >
-                    <CreatorBriefGrid brief={brief} hideHeader />
-                  </CollapsibleSection>
-                </div>
-                {scriptReviewStatus === "submitted" && !scriptApprovedByOps && (
-                  <div className="mx-2 mt-2 shrink-0 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-                    待审核
-                  </div>
-                )}
-                {scriptReviewStatus === "rejected" && (
-                  <div className="mx-2 mt-2 shrink-0 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-800">
-                    已驳回
-                  </div>
-                )}
-                {scriptApprovedByOps && phase === "create" && (
-                  <div className="mx-2 mt-2 flex shrink-0 items-center justify-end gap-2 rounded-md border border-brand-200 bg-brand-50 px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => setPhase("video")}
-                      className="shrink-0 rounded bg-brand-600 px-2.5 py-1 text-[10px] text-white hover:bg-brand-700"
-                    >
-                      进入成片对照 →
-                    </button>
-                  </div>
-                )}
-                <div className="min-h-0 flex-1 overflow-hidden px-2 pb-2 pt-2">
-                  <CreatorScriptPanel
-                    embedded
-                    complianceExternal
-                    onComplianceBridge={setComplianceBridge}
-                    contentData={contentData}
-                    draft={draft}
-                    activePlatform={activePlatform}
-                    activeStyle={activeStyle}
-                    whitelistTerms={whitelistTerms}
-                    isRunning={isRunning}
-                    agentScore={complianceScore ?? undefined}
-                    riskItems={riskItems}
-                    onGenerate={handleGenerate}
-                    onPlatformChange={handlePlatformChange}
-                    onStyleChange={setActiveStyle}
-                    onDraftChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
-                    onDataChange={(updater) => {
-                      setContentData((prev) => (prev ? updater(prev) : prev));
-                    }}
-                    onRunSelfCheck={handleSelfCheck}
-                  />
-                </div>
+                <span className="text-slate-400">·</span>
+                <span className="text-amber-800">截止 {brief.deadline}</span>
               </>
             )}
-
-            {phase === "video" && (
-              <div className="h-full overflow-y-auto p-2">
-                <CreatorVideoPanel
-                  contentData={contentData}
-                  draft={draft}
-                  scripts={scripts}
-                  videoBriefing={brief.video_briefing}
-                  videoUrl={videoUrl}
-                  previewSceneIndex={previewSceneIndex}
-                  onVideoUrlChange={setVideoUrl}
-                  onPreviewSceneChange={setPreviewSceneIndex}
-                  complianceScore={complianceScore}
-                  blocked={blocked}
-                  selfCheckRunning={isRunning}
-                />
-              </div>
-            )}
-
-            {phase === "analytics" && (
-              <CreatorDataDashboard data={performanceData} videoUnlocked={analyticsUnlocked} />
-            )}
           </div>
+        )}
 
-          {showComplianceAside && (
-            <aside className="ml-2 flex w-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              {complianceBridge?.showDouyinCompliance ? (
-                <ComplianceEmbedPanel
-                  score={complianceBridge.score}
-                  hits={complianceBridge.hits}
-                  focusedSceneId={complianceBridge.focusedSceneId}
-                  onLocateScene={complianceBridge.locateScene}
-                  onFixAll={complianceBridge.fixAllBlocked}
-                  agentScore={complianceBridge.agentScore}
-                  riskItems={complianceBridge.riskItems}
-                  onRunAgentCheck={handleSelfCheck}
-                  agentCheckRunning={isRunning}
-                  agentCheckDisabled={!contentData}
-                />
-              ) : (
-                <div className="flex h-full min-h-0 flex-col overflow-hidden">
-                  <div className="shrink-0 border-b border-slate-100 bg-slate-50 px-3 py-2">
-                    <p className="text-xs font-semibold text-slate-800">⚖️ 合规审核</p>
-                  </div>
-                  <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-                    {complianceScore !== null && (
-                      <div className="rounded border border-slate-100 bg-slate-50/80 p-2">
-                        <p className="text-[10px] font-medium text-slate-700">合规状态总览</p>
-                        <p
-                          className={`mt-1 text-xs ${
-                            blocked || complianceScore < 60 ? "text-red-800" : "text-brand-800"
-                          }`}
-                        >
-                          Agent 评分 {complianceScore}/100
-                        </p>
+        {agentError && (
+          <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+            {agentError}
+          </div>
+        )}
+
+        {agentRunBlocked && brief && !isSelectPhase && (
+          <div className="shrink-0 border-b border-slate-100 bg-slate-50 px-4 py-1.5 text-[10px] text-slate-600">
+            单步 AI 生成需 API Key · Mock 完整流程请先在 Path 1 使用「一键跑通 Demo」
+          </div>
+        )}
+
+        <div
+          className={`flex min-h-0 min-w-0 flex-1 w-full ${
+            isSelectPhase ? "overflow-hidden px-2 py-2" : "overflow-hidden px-2 py-2"
+          }`}
+        >
+          {isSelectPhase ? (
+            <CreatorBriefSelectPanel
+              briefs={inbox}
+              selectedId={pickId}
+              onSelect={setPickId}
+              onEnter={handleEnterBrief}
+            />
+          ) : brief ? (
+            <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                {phase === "create" && (
+                  <>
+                    <div className="mx-2 mt-2 shrink-0">
+                      <CollapsibleSection
+                        title="合作 Brief"
+                        subtitle={
+                          briefOpen
+                            ? `${brief.primary_kol_name ?? "—"} · ${brief.platform}`
+                            : brief.product_name
+                        }
+                        open={briefOpen}
+                        onOpenChange={setBriefOpen}
+                      >
+                        <CreatorBriefGrid brief={brief} hideHeader />
+                      </CollapsibleSection>
+                    </div>
+                    {scriptReviewStatus === "submitted" && !scriptApprovedByOps && (
+                      <div className="mx-2 mt-2 shrink-0 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                        待审核
                       </div>
                     )}
-                  </div>
-                  <div className="shrink-0 border-t border-slate-100 p-2">
-                    <button
-                      type="button"
-                      disabled={isRunning || !contentData}
-                      onClick={handleSelfCheck}
-                      className="w-full rounded-md border border-brand-300 bg-brand-50 px-2 py-1.5 text-[10px] font-medium text-brand-800 hover:bg-brand-100 disabled:opacity-40"
-                    >
-                      {isRunning ? "检测中…" : "Agent 合规自检"}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </aside>
-          )}
+                    {scriptReviewStatus === "rejected" && (
+                      <div className="mx-2 mt-2 shrink-0 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-800">
+                        已驳回
+                      </div>
+                    )}
+                    {scriptApprovedByOps && phase === "create" && (
+                      <div className="mx-2 mt-2 flex shrink-0 items-center justify-end gap-2 rounded-md border border-brand-200 bg-brand-50 px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => setPhase("video")}
+                          className="shrink-0 rounded bg-brand-600 px-2.5 py-1 text-[10px] text-white hover:bg-brand-700"
+                        >
+                          进入成片对照 →
+                        </button>
+                      </div>
+                    )}
+                    <div className="min-h-0 flex-1 overflow-hidden px-2 pb-2 pt-2">
+                      <CreatorScriptPanel
+                        embedded
+                        complianceExternal
+                        onComplianceBridge={setComplianceBridge}
+                        contentData={contentData}
+                        draft={draft}
+                        activePlatform={activePlatform}
+                        activeStyle={activeStyle}
+                        whitelistTerms={whitelistTerms}
+                        isRunning={isRunning}
+                        agentRunBlocked={agentRunBlocked}
+                        agentScore={complianceScore ?? undefined}
+                        riskItems={riskItems}
+                        onGenerate={handleGenerate}
+                        onPlatformChange={handlePlatformChange}
+                        onStyleChange={setActiveStyle}
+                        onDraftChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+                        onDataChange={(updater) => {
+                          setContentData((prev) => (prev ? updater(prev) : prev));
+                        }}
+                        onRunSelfCheck={handleSelfCheck}
+                      />
+                    </div>
+                  </>
+                )}
 
-          {showPreview && (
-            <aside className="ml-2 flex w-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="shrink-0 border-b border-slate-100 px-3 py-2">
-                <p className="text-xs font-semibold text-slate-800">成片效果 · 对照剧本</p>
+                {phase === "video" && (
+                  <div className="h-full overflow-y-auto p-2">
+                    <CreatorVideoPanel
+                      contentData={contentData}
+                      draft={draft}
+                      scripts={scripts}
+                      videoBriefing={brief.video_briefing}
+                      videoUrl={videoUrl}
+                      previewSceneIndex={previewSceneIndex}
+                      onVideoUrlChange={setVideoUrl}
+                      onPreviewSceneChange={setPreviewSceneIndex}
+                      complianceScore={complianceScore}
+                      blocked={blocked}
+                      selfCheckRunning={isRunning}
+                    />
+                  </div>
+                )}
+
+                {phase === "analytics" && (
+                  <CreatorDataDashboard data={performanceData} videoUnlocked={analyticsUnlocked} />
+                )}
               </div>
-              <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-3">
-                <ContentPreviewPanel
-                  size="wide"
-                  platform={previewPlatform}
-                  scripts={scripts}
-                  productName={brief.product_name}
-                  kolName={brief.primary_kol_name}
-                  sceneIndex={previewSceneIndex}
-                  overrideCopy={phase === "video" ? previewSceneCopy : undefined}
-                />
-              </div>
-            </aside>
-          )}
+
+              {showComplianceAside && (
+                <aside className="ml-2 flex w-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  {complianceBridge?.showDouyinCompliance ? (
+                    <ComplianceEmbedPanel
+                      score={complianceBridge.score}
+                      hits={complianceBridge.hits}
+                      focusedSceneId={complianceBridge.focusedSceneId}
+                      onLocateScene={complianceBridge.locateScene}
+                      onFixAll={complianceBridge.fixAllBlocked}
+                      agentScore={complianceBridge.agentScore}
+                      riskItems={complianceBridge.riskItems}
+                      onRunAgentCheck={handleSelfCheck}
+                      agentCheckRunning={isRunning}
+                      agentCheckDisabled={!contentData}
+                    />
+                  ) : (
+                    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+                      <div className="shrink-0 border-b border-slate-100 bg-slate-50 px-3 py-2">
+                        <p className="text-xs font-semibold text-slate-800">⚖️ 合规审核</p>
+                      </div>
+                      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+                        {complianceScore !== null && (
+                          <div className="rounded border border-slate-100 bg-slate-50/80 p-2">
+                            <p className="text-[10px] font-medium text-slate-700">合规状态总览</p>
+                            <p
+                              className={`mt-1 text-xs ${
+                                blocked || complianceScore < 60 ? "text-red-800" : "text-brand-800"
+                              }`}
+                            >
+                              Agent 评分 {complianceScore}/100
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                      <div className="shrink-0 border-t border-slate-100 p-2">
+                        <button
+                          type="button"
+                          disabled={isRunning || !contentData}
+                          onClick={handleSelfCheck}
+                          className="w-full rounded-md border border-brand-300 bg-brand-50 px-2 py-1.5 text-[10px] font-medium text-brand-800 hover:bg-brand-100 disabled:opacity-40"
+                        >
+                          {isRunning ? "检测中…" : "Agent 合规自检"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </aside>
+              )}
+
+              {showPreview && (
+                <aside className="ml-2 flex w-[280px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="shrink-0 border-b border-slate-100 px-3 py-2">
+                    <p className="text-xs font-semibold text-slate-800">成片效果 · 对照剧本</p>
+                  </div>
+                  <div className="flex min-h-0 flex-1 items-start justify-center overflow-y-auto p-3">
+                    <ContentPreviewPanel
+                      size="wide"
+                      platform={previewPlatform}
+                      scripts={scripts}
+                      productName={brief.product_name}
+                      kolName={brief.primary_kol_name}
+                      sceneIndex={previewSceneIndex}
+                      overrideCopy={phase === "video" ? previewSceneCopy : undefined}
+                    />
+                  </div>
+                </aside>
+              )}
+            </div>
+          ) : null}
         </div>
 
+        {brief && !isSelectPhase && (
         <footer className="shrink-0 flex flex-wrap items-center gap-2 border-t border-slate-100 bg-white px-4 py-2">
           {phase === "create" && (
             <div className="ml-auto flex flex-wrap gap-2">
               {!contentData && (
                 <button
                   type="button"
-                  disabled={isRunning}
+                  disabled={isRunning || agentRunBlocked}
+                  title={agentRunBlocked ? "请配置 OPENAI_API_KEY" : undefined}
                   onClick={handleGenerate}
                   className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
                 >
@@ -763,6 +808,7 @@ export function CreatorWorkbench() {
             </div>
           )}
         </footer>
+        )}
       </div>
     </div>
   );

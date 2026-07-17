@@ -3,12 +3,21 @@ export type DarrenStyle = "professional" | "seeding" | "drama";
 export type RiskLevel = "high" | "medium" | "low";
 export type StepStatus = "pending" | "running" | "done" | "blocked" | "error";
 
+export type ProductStatus = "active" | "draft" | "archived";
+
+/** 产品主数据 · mock/agent-db/library/products.json */
 export interface Product {
   product_id: string;
+  sku_code: string;
   product_name: string;
   brand: string;
   category: string;
   product_type: string;
+  status: ProductStatus;
+  /** 是否已配置 insight / nutrition / content 等 Agent 种子 */
+  agent_pipeline_ready: boolean;
+  list_price?: string;
+  updated_at?: string;
   ingredients: Array<{ name: string; amount: string }>;
   allowed_claims: string[];
   forbidden_claims: string[];

@@ -1,14 +1,29 @@
 import painSolutionTemplates from "@/mock/agent-db/nutrition/pain-solution-templates.json";
+import { getAgentDbProduct } from "@/lib/agent-db";
 import { getOrderedPains } from "@/lib/insight/utils";
+import {
+  applyNutritionScoringMetrics,
+  scoreCompliantClaims,
+  scorePainSolutionMapping,
+} from "@/lib/nutrition/scoring-engine";
 import type { WorkflowContext } from "@/lib/types";
 import type { InsightPainPoint } from "@/lib/types/insight";
+import type { PainSolutionTemplateEntry } from "@/lib/types/agent-db";
 import type {
   NutritionData,
+  NutritionSeedRecord,
+  NutritionSemanticDraft,
   PainSolutionConfidenceLabel,
   PainSolutionMapping,
+  PainSolutionMappingSemantic,
 } from "@/lib/types/nutrition";
 
-type PainTemplate = (typeof painSolutionTemplates)[keyof typeof painSolutionTemplates];
+type PainTemplate = PainSolutionTemplateEntry;
+
+function getProductPainTemplates(productId: string): Record<string, PainTemplate> {
+  const all = painSolutionTemplates as Record<string, Record<string, PainTemplate>>;
+  return all[productId] ?? all["ntl-calcium-iron-zinc"] ?? {};
+}
 
 export class NutritionAgentInputError extends Error {
   readonly code = 4006;
@@ -39,8 +54,13 @@ export function assertNutritionInsightInput(ctx: WorkflowContext): InsightPainPo
   return pains;
 }
 
-export function buildMappingForPain(pain: InsightPainPoint): PainSolutionMapping | null {
-  const template = (painSolutionTemplates as Record<string, PainTemplate>)[pain.id];
+/** 语义层靶向映射（不含 confidence，计分见 scoring-engine） */
+export function buildMappingForPain(
+  pain: InsightPainPoint,
+  productId: string
+): PainSolutionMappingSemantic | null {
+  const templates = getProductPainTemplates(productId);
+  const template = templates[pain.id];
   if (!template) return null;
 
   const ingredients =
@@ -54,23 +74,42 @@ export function buildMappingForPain(pain: InsightPainPoint): PainSolutionMapping
     query_ingredients: ingredients,
     targeted_scientific_evidence: template.targeted_scientific_evidence,
     translated_selling_point: template.translated_selling_point,
-    confidence_score: template.confidence_score,
-    confidence_label: template.confidence_label as PainSolutionConfidenceLabel,
     related_selling_point_id: template.related_selling_point_id,
   };
 }
 
-/** 以 Agent 1 确认痛点为检索原点，生成 pain_solution_mapping 并回写关联卖点 */
+function nutritionBaseFromSeed(seed: NutritionSeedRecord): NutritionData {
+  return {
+    knowledge_id: seed.knowledge_id,
+    generated_at: seed.generated_at,
+    compliant_claims: seed.compliant_claims.map((c) => ({ ...c, confidence: 0 })),
+    redline_claims: seed.redline_claims,
+    selling_points: seed.selling_points,
+    scientific_backup: seed.scientific_backup,
+    ocr_ingredients: seed.ocr_ingredients,
+    tags_summary: seed.tags_summary,
+    warnings: seed.warnings,
+    confidence_overall: 0,
+  };
+}
+
+/** 以 Agent 1 确认痛点为检索原点 → 语义映射 → 规则引擎计分 */
 export function runPainSolutionTargetedRetrieval(
   ctx: WorkflowContext,
-  base: NutritionData
+  baseSeed: NutritionSeedRecord
 ): NutritionData {
+  const base = nutritionBaseFromSeed(baseSeed);
   const pains = assertNutritionInsightInput(ctx);
+  const product = getAgentDbProduct(ctx.product_id) ?? null;
   const mappings: PainSolutionMapping[] = [];
+  const traces = [];
 
   for (const pain of pains) {
-    const mapping = buildMappingForPain(pain);
-    if (mapping) mappings.push(mapping);
+    const semantic = buildMappingForPain(pain, ctx.product_id);
+    if (!semantic) continue;
+    const scored = scorePainSolutionMapping(semantic, pain, product);
+    mappings.push(scored.mapping);
+    traces.push(scored.trace);
   }
 
   const selling_points = base.selling_points.map((sp) => {
@@ -89,31 +128,55 @@ export function runPainSolutionTargetedRetrieval(
     };
   });
 
-  const coverage = pains.length > 0 ? mappings.length / pains.length : 0;
-  const avgConfidence =
-    mappings.length > 0
-      ? mappings.reduce((s, m) => s + m.confidence_score, 0) / mappings.length
-      : base.confidence_overall / 100;
-
-  return {
+  let data: NutritionData = {
     ...base,
     selling_points,
     pain_solution_mapping: mappings,
-    retrieval_mode: "TARGETED_BY_PAIN",
-    pain_count_processed: pains.length,
-    mapping_coverage_rate: Math.round(coverage * 100) / 100,
-    confidence_overall: Math.min(
-      99,
-      Math.round(base.confidence_overall * 0.4 + avgConfidence * 100 * 0.6)
-    ),
     warnings:
       mappings.length < pains.length
         ? [
             ...(base.warnings ?? []),
-            `部分痛点暂无预置靶向模板，覆盖率 ${Math.round(coverage * 100)}%`,
+            `部分痛点暂无预置靶向模板，覆盖率 ${Math.round((mappings.length / pains.length) * 100)}%`,
           ]
         : base.warnings,
   };
+
+  data = scoreCompliantClaims(data, product);
+  data = applyNutritionScoringMetrics(data, pains.length, traces, product);
+
+  return data;
+}
+
+/** 合并 LLM 语义草稿与 Mock 种子，再走靶向检索 + 计分 */
+export function finalizeNutritionFromSemantic(
+  ctx: WorkflowContext,
+  semantic: NutritionSemanticDraft,
+  baseSeed: NutritionSeedRecord
+): NutritionData {
+  const mergedSeed: NutritionSeedRecord = {
+    ...baseSeed,
+    knowledge_id: semantic.knowledge_id ?? baseSeed.knowledge_id,
+    generated_at: semantic.generated_at ?? baseSeed.generated_at,
+    compliant_claims: semantic.compliant_claims?.length
+      ? semantic.compliant_claims
+      : baseSeed.compliant_claims,
+    redline_claims: semantic.redline_claims?.length
+      ? semantic.redline_claims
+      : baseSeed.redline_claims,
+    selling_points: semantic.selling_points?.length
+      ? semantic.selling_points
+      : baseSeed.selling_points,
+    scientific_backup: semantic.scientific_backup?.length
+      ? semantic.scientific_backup
+      : baseSeed.scientific_backup,
+    ocr_ingredients: semantic.ocr_ingredients?.length
+      ? semantic.ocr_ingredients
+      : baseSeed.ocr_ingredients,
+    tags_summary: semantic.tags_summary ?? baseSeed.tags_summary,
+    warnings: semantic.warnings ?? baseSeed.warnings,
+  };
+
+  return runPainSolutionTargetedRetrieval(ctx, mergedSeed);
 }
 
 export function confidenceBadgeLabel(label: PainSolutionConfidenceLabel): string {

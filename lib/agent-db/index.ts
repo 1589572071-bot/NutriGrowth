@@ -29,10 +29,16 @@ import audienceVideoReactionsJson from "@/mock/agent-db/review/audience-video-re
 import seedProducts from "@/mock/agent-db/library/products.json";
 import seedRules from "@/mock/agent-db/library/compliance-rules.json";
 import seedAssets from "@/mock/agent-db/library/content-assets.json";
+import type { ContentAsset } from "@/lib/types/library";
+
+function getSeedContentAssets(): ContentAsset[] {
+  if (Array.isArray(seedAssets)) return seedAssets as ContentAsset[];
+  return (seedAssets as { assets?: ContentAsset[] }).assets ?? [];
+}
 import seedCases from "@/mock/agent-db/library/violation-cases.json";
 
-import type { InsightData } from "@/lib/types/insight";
-import type { NutritionData } from "@/lib/types/nutrition";
+import type { InsightData, InsightSeedRecord } from "@/lib/types/insight";
+import type { NutritionData, NutritionSeedRecord } from "@/lib/types/nutrition";
 import type { ContentData } from "@/lib/types/content";
 import type {
   ComplianceReport,
@@ -46,14 +52,14 @@ import type { CompanyAnalyticsSnapshot } from "@/lib/types/analytics";
 
 export type AgentDbProductId = "ntl-calcium-iron-zinc" | "oxy-energy-arginine";
 
-const INSIGHT_V2: Record<string, InsightData> = {
-  "ntl-calcium-iron-zinc": ntlInsightV2 as InsightData,
-  "oxy-energy-arginine": oxyInsightV2 as InsightData,
+const INSIGHT_V2: Record<string, InsightSeedRecord> = {
+  "ntl-calcium-iron-zinc": ntlInsightV2 as InsightSeedRecord,
+  "oxy-energy-arginine": oxyInsightV2 as InsightSeedRecord,
 };
 
-const NUTRITION_V2: Record<string, NutritionData> = {
-  "ntl-calcium-iron-zinc": ntlNutritionV2 as NutritionData,
-  "oxy-energy-arginine": oxyNutritionV2 as NutritionData,
+const NUTRITION_V2: Record<string, NutritionSeedRecord> = {
+  "ntl-calcium-iron-zinc": ntlNutritionV2 as NutritionSeedRecord,
+  "oxy-energy-arginine": oxyNutritionV2 as NutritionSeedRecord,
 };
 
 const CONTENT_V2: Record<string, ContentData> = {
@@ -88,15 +94,21 @@ export function getAgentDbProducts(): Product[] {
   return seedProducts as Product[];
 }
 
+/** 是否已配置完整 Agent 种子（与 products.json · agent_pipeline_ready 对齐） */
+export function isAgentPipelineReady(productId: string): boolean {
+  const product = getAgentDbProduct(productId);
+  return product?.agent_pipeline_ready === true;
+}
+
 export function getAgentDbProduct(productId: string): Product | undefined {
   return getAgentDbProducts().find((p) => p.product_id === productId);
 }
 
-export function getAgentDbInsight(productId: string): InsightData {
+export function getAgentDbInsight(productId: string): InsightSeedRecord {
   return INSIGHT_V2[productId] ?? INSIGHT_V2["ntl-calcium-iron-zinc"];
 }
 
-export function getAgentDbNutrition(productId: string): NutritionData {
+export function getAgentDbNutrition(productId: string): NutritionSeedRecord {
   return NUTRITION_V2[productId] ?? NUTRITION_V2["ntl-calcium-iron-zinc"];
 }
 
@@ -131,7 +143,7 @@ export function getAgentDbLibrary() {
   return {
     products: seedProducts as Product[],
     complianceRules: seedRules,
-    contentAssets: seedAssets,
+    contentAssets: getSeedContentAssets(),
     violationCases: seedCases,
   };
 }
@@ -203,6 +215,19 @@ export interface AudienceVideoReactionPack {
   cross_segment_summary: string[];
 }
 
+/** 从 Mock JSON 根数组或 { cases | rules } 包装中取出数组 */
+function unwrapMockArray<T>(
+  value: T[] | { cases?: T[]; rules?: T[] } | undefined,
+  nestedKey?: "cases" | "rules"
+): T[] {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  if (nestedKey && nestedKey in (value as object)) {
+    return (value as Record<string, T[]>)[nestedKey] ?? [];
+  }
+  return [];
+}
+
 /** Prompt 拼装用：按 Agent 切片返回相关 DB 字段 */
 export function sliceAgentDbForPrompt(
   agent: "insight" | "nutrition" | "content" | "darren" | "review" | "compliance",
@@ -214,19 +239,27 @@ export function sliceAgentDbForPrompt(
       return {
         product,
         insight_seed: getAgentDbInsight(productId),
-        library_violations: (seedCases as { cases?: unknown[] }).cases?.slice(0, 3),
+        library_violations: unwrapMockArray(
+          seedCases as { cases?: unknown[] },
+          "cases"
+        ).slice(0, 3),
       };
     case "nutrition":
       return {
         product,
         nutrition_seed: getAgentDbNutrition(productId),
-        compliance_rules: (seedRules as { rules?: unknown[] }).rules?.slice(0, 5),
+        compliance_rules: unwrapMockArray(
+          seedRules as { rules?: unknown[] },
+          "rules"
+        ).slice(0, 5),
       };
     case "content":
       return {
         product,
         content_seed: getAgentDbContent(productId),
-        content_assets: (seedAssets as { assets?: unknown[] }).assets?.slice(0, 3),
+        content_assets: getSeedContentAssets()
+          .filter((a) => !productId || a.product_id === productId)
+          .slice(0, 3),
       };
     case "darren":
       return {
@@ -247,7 +280,7 @@ export function sliceAgentDbForPrompt(
       return {
         product,
         rules: seedRules,
-        violation_cases: seedCases,
+        violation_cases: unwrapMockArray(seedCases as { cases?: unknown[] }, "cases"),
         samples: complianceSamples,
       };
   }

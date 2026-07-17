@@ -1,9 +1,15 @@
 import { getAgentDbLibrary, getAgentDbProduct } from "@/lib/agent-db";
 import { stripStandardDisclaimers } from "@/lib/compliance/keyword-matcher";
+import {
+  applyComplianceScoringMetrics,
+  nutritionComplianceStatusFromReport,
+} from "@/lib/nutrition/compliance-scoring-engine";
 import type { ComplianceRule } from "@/lib/types/library";
 import type {
   NutritionComplianceHit,
+  NutritionComplianceHitSemantic,
   NutritionComplianceReport,
+  NutritionComplianceSemanticDraft,
   NutritionComplianceStatus,
   NutritionData,
   NutritionDraftState,
@@ -19,13 +25,12 @@ function scanTextForRules(
   text: string,
   rules: ComplianceRule[],
   meta: Pick<NutritionComplianceHit, "source" | "source_id" | "source_label">
-): NutritionComplianceHit[] {
+): NutritionComplianceHitSemantic[] {
   const sanitized = stripStandardDisclaimers(text);
-  const hits: NutritionComplianceHit[] = [];
+  const hits: NutritionComplianceHitSemantic[] = [];
   for (const rule of rules) {
     if (sanitized.includes(rule.keyword)) {
       hits.push({
-        id: `${meta.source}-${meta.source_id}-${rule.id}`,
         ...meta,
         keyword: rule.keyword,
         level: ruleLevel(rule),
@@ -41,12 +46,11 @@ function scanRedlineOverlap(
   text: string,
   redlines: NutritionData["redline_claims"],
   meta: Pick<NutritionComplianceHit, "source" | "source_id" | "source_label">
-): NutritionComplianceHit[] {
-  const hits: NutritionComplianceHit[] = [];
+): NutritionComplianceHitSemantic[] {
+  const hits: NutritionComplianceHitSemantic[] = [];
   for (const rl of redlines) {
     if (text.includes(rl.text)) {
       hits.push({
-        id: `${meta.source}-${meta.source_id}-redline-${rl.id}`,
         ...meta,
         keyword: rl.text,
         level: rl.tags?.severity === "high" ? "high" : "medium",
@@ -58,15 +62,16 @@ function scanRedlineOverlap(
   return hits;
 }
 
-export function runNutritionClaimComplianceCheck(
+/** Mock/规则层语义扫描 · 产出 hits（不含 score/blocked 计算） */
+export function scanNutritionComplianceHits(
   data: NutritionData,
   draft: NutritionDraftState,
   productId: string
-): NutritionComplianceReport {
+): NutritionComplianceSemanticDraft {
   const rules = getAgentDbLibrary().complianceRules as ComplianceRule[];
   const product = getAgentDbProduct(productId);
   const productForbidden = product?.forbidden_claims ?? [];
-  const hits: NutritionComplianceHit[] = [];
+  const hits: NutritionComplianceHitSemantic[] = [];
 
   const selectedPoints = data.selling_points.filter((sp) =>
     draft.selected_selling_point_ids.includes(sp.id)
@@ -91,7 +96,6 @@ export function runNutritionClaimComplianceCheck(
     for (const forbidden of productForbidden) {
       if (blob.includes(forbidden)) {
         hits.push({
-          id: `sp-${sp.id}-product-${forbidden}`,
           source: "selling_point",
           source_id: sp.id,
           source_label: sp.headline,
@@ -114,24 +118,22 @@ export function runNutritionClaimComplianceCheck(
     );
   }
 
-  const deduped = hits.filter(
-    (h, i, arr) => arr.findIndex((x) => x.id === h.id) === i
-  );
-
-  const highCount = deduped.filter((h) => h.level === "high").length;
-  const mediumCount = deduped.filter((h) => h.level === "medium").length;
-  const lowCount = deduped.filter((h) => h.level === "low").length;
-
-  let score = 100 - highCount * 25 - mediumCount * 10 - lowCount * 3;
-  score = Math.max(0, Math.min(100, score));
-  const blocked = highCount > 0;
-
   return {
-    score,
-    blocked,
-    hits: deduped,
+    score: 100,
+    blocked: false,
+    hits,
     checked_at: new Date().toISOString(),
   };
+}
+
+/** 语义扫描 → 规则计分 → 完整报告 */
+export function runNutritionClaimComplianceCheck(
+  data: NutritionData,
+  draft: NutritionDraftState,
+  productId: string
+): NutritionComplianceReport {
+  const semantic = scanNutritionComplianceHits(data, draft, productId);
+  return applyComplianceScoringMetrics(semantic);
 }
 
 export function nutritionComplianceStatusLabel(
@@ -143,3 +145,5 @@ export function nutritionComplianceStatusLabel(
   if (score !== undefined && score >= 70) return "待复核";
   return "待审核";
 }
+
+export { nutritionComplianceStatusFromReport };

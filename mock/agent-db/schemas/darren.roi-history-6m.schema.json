@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.roi-history-6m",
+  "title": "RoiHistory6m",
+  "type": "object",
+  "required": ["mock_roi_history_6m"],
+  "properties": {
+    "mock_roi_history_6m": {
+      "type": "object",
+      "required": ["pool_id", "period_start", "period_end", "records"],
+      "properties": {
+        "pool_id": { "type": "string" },
+        "period_start": { "type": "string", "format": "date" },
+        "period_end": { "type": "string", "format": "date" },
+        "description": { "type": "string" },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["production_uid", "mock_uid", "kol_name", "platform", "monthly", "avg_roi_6m"],
+            "properties": {
+              "production_uid": { "type": "string" },
+              "mock_uid": { "type": "string" },
+              "kol_name": { "type": "string" },
+              "platform": { "type": "string" },
+              "product_lines": { "type": "array", "items": { "type": "string" } },
+              "monthly": { "type": "array" },
+              "avg_roi_6m": { "type": "number" },
+              "cooperation_count": { "type": "number" },
+              "source": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

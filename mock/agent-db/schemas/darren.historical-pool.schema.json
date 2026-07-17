@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.historical-pool",
+  "title": "HistoricalPool",
+  "type": "object",
+  "required": ["mock_historical_pool"],
+  "properties": {
+    "mock_historical_pool": {
+      "type": "object",
+      "required": ["pool_id", "last_updated", "records", "source", "data_ready"],
+      "properties": {
+        "pool_id": { "type": "string" },
+        "last_updated": { "type": "string" },
+        "source": { "type": "string" },
+        "data_ready": { "type": "boolean" },
+        "records": { "type": "array" }
+      }
+    }
+  }
+}

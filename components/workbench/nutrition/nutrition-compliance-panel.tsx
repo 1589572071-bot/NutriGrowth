@@ -74,7 +74,7 @@ export function NutritionComplianceResults({
                             : "text-slate-500"
                       }
                     >
-                      {h.level}
+                      {h.level === "high" ? "P0/high" : h.level === "medium" ? "P1/medium" : h.level}
                     </span>
                   </td>
                   <td className="px-2 py-1.5 text-slate-600">{h.suggestion}</td>
@@ -86,6 +86,7 @@ export function NutritionComplianceResults({
       ) : report ? (
         <p className="text-[10px] text-emerald-600">未发现违规表述</p>
       ) : null}
+
     </div>
   );
 }

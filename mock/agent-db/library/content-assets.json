@@ -1,46 +1,156 @@
-[
-  {
-    "id": "asset-001",
-    "title": "钙铁锌直饮包 · 剧情种草抖音脚本",
-    "platform": "douyin",
-    "tags": ["#痛点开场", "#成分可视化", "#家庭场景"],
-    "script_summary": "每次喂钙片都像打仗？→ 开袋即饮的钙铁锌 → 300mg钙+1.2mg铁+2mg锌成分特写",
-    "conversion_rate": 3.2,
-    "source_brief_id": "BRIEF-NTL-20260714-001",
-    "product_id": "ntl-calcium-iron-zinc",
-    "created_at": "2026-07-10T10:00:00.000Z"
-  },
-  {
-    "id": "asset-002",
-    "title": "钙铁锌直饮包 · 小红书种草笔记",
-    "platform": "xiaohongshu",
-    "tags": ["#精细化育儿", "#开袋即饮", "#儿童营养"],
-    "script_summary": "追着喂钙片像打仗？这支直饮包孩子主动喝！300mg钙+1.2mg铁+2mg锌",
-    "conversion_rate": 2.8,
-    "source_brief_id": "BRIEF-NTL-20260714-001",
-    "product_id": "ntl-calcium-iron-zinc",
-    "created_at": "2026-07-11T14:00:00.000Z"
-  },
-  {
-    "id": "asset-003",
-    "title": "钙铁锌直饮包 · 直播转化口播稿",
-    "platform": "live",
-    "tags": ["#痛点开场", "#现场试喝"],
-    "script_summary": "开场痛点互动 → 产品成分展示 → 现场试喝 → 限时优惠转化",
-    "conversion_rate": 4.1,
-    "source_brief_id": "BRIEF-NTL-20260714-001",
-    "product_id": "ntl-calcium-iron-zinc",
-    "created_at": "2026-07-12T09:00:00.000Z"
-  },
-  {
-    "id": "asset-004",
-    "title": "精氨酸胶囊 · 健身测评抖音脚本",
-    "platform": "douyin",
-    "tags": ["#训练场景", "#成分可视化", "#专业测评"],
-    "script_summary": "训练前吃什么？→ 1000mg精氨酸高含量 → 训练前后精准补充",
-    "conversion_rate": 2.5,
-    "source_brief_id": "BRIEF-OXY-20260714-001",
-    "product_id": "oxy-energy-arginine",
-    "created_at": "2026-07-13T16:00:00.000Z"
-  }
-]
+{
+  "assets": [
+    {
+      "id": "asset-001",
+      "title": "钙铁锌直饮包 · 痛点反转种草（历史爆款）",
+      "platform": "douyin",
+      "tags": ["#痛点开场", "#撕开即饮", "#家庭场景"],
+      "hook_style": "直击痛点型",
+      "darren_style": "seeding",
+      "duration_seconds": 15,
+      "script_summary": "喂钙像打仗 → 撕开即饮直饮包 → 钙铁锌科学配比 → 小黄车转化。历史投放转化率 3.2%。",
+      "conversion_rate": 3.2,
+      "source_brief_id": "BRIEF-NTL-20260714-001",
+      "product_id": "ntl-calcium-iron-zinc",
+      "created_at": "2026-07-10T10:00:00.000Z",
+      "scenes": [
+        {
+          "scene_id": 1,
+          "time_range": "0-3s",
+          "camera": "快切 + 浅景深",
+          "scene_setting": "明亮家庭餐厅，暖色晨光，木质餐桌",
+          "narrative": "清晨的餐厅里，妈妈又一次把钙片递到孩子嘴边，孩子却把头扭向一边。",
+          "voice_type": "画外音",
+          "dialogue": "你家孩子吃钙片也在「上刑」吗？每天喂药像打仗，当妈的太心碎了！",
+          "sfx": "宝宝哭闹声、物品碰撞",
+          "on_screen_text": "喂钙像打仗？",
+          "tags": { "scene_type": "痛点钩子", "hook_id": "hook_01" }
+        },
+        {
+          "scene_id": 2,
+          "time_range": "3-8s",
+          "camera": "中景推镜 + 跟拍",
+          "scene_setting": "厨房岛台，大理石台面，干净简洁",
+          "narrative": "直到她换了一种方式——撕开一条直饮包，亮橙色的液体在杯口轻轻一晃。",
+          "voice_type": "同期声",
+          "voice_character": "妈妈",
+          "dialogue": "赶紧停下！试试诺特兰德直饮包，撕开直接喝！开袋即饮，温和果冻态，宝宝空腹也能喝！",
+          "sfx": "包装撕开声、液体晃动声",
+          "on_screen_text": "撕开即饮！",
+          "tags": { "scene_type": "产品展示", "selling_point_id": "sp_01" }
+        },
+        {
+          "scene_id": 3,
+          "time_range": "8-12s",
+          "camera": "特写 + 微距",
+          "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+          "narrative": "原来补钙不必硬碰硬，钙铁锌科学配比悄悄把「安心」递到了妈妈手里。",
+          "voice_type": "画外音",
+          "dialogue": "每包含300mg钙+1.2mg铁+2mg锌，有机离子态小分子，营养补充更安心！",
+          "sfx": "",
+          "on_screen_text": "成分党必看",
+          "tags": { "scene_type": "科学背书", "backup_id": "sb_01" }
+        },
+        {
+          "scene_id": 4,
+          "time_range": "12-15s",
+          "camera": "中景稳定 + 产品露出",
+          "scene_setting": "温馨儿童房，浅色墙面，自然光侧窗",
+          "narrative": "孩子终于主动接过了那一袋，妈妈忽然觉得，这场拉锯战也许就要结束了。",
+          "voice_type": "画外音",
+          "dialogue": "诺特兰德钙铁锌直饮包，孩子主动喝的营养！赶紧点击左下角小黄车安排上！",
+          "sfx": "轻快节奏 BGM 起",
+          "on_screen_text": "点击小黄车",
+          "tags": { "scene_type": "行动号召" }
+        }
+      ]
+    },
+    {
+      "id": "asset-002",
+      "title": "钙铁锌直饮包 · 小红书种草笔记",
+      "platform": "xiaohongshu",
+      "tags": ["#精细化育儿", "#开袋即饮", "#儿童营养"],
+      "hook_style": "场景代入型",
+      "script_summary": "追着喂钙片像打仗？这支直饮包孩子主动喝！300mg钙+1.2mg铁+2mg锌",
+      "conversion_rate": 2.8,
+      "source_brief_id": "BRIEF-NTL-20260714-001",
+      "product_id": "ntl-calcium-iron-zinc",
+      "created_at": "2026-07-11T14:00:00.000Z"
+    },
+    {
+      "id": "asset-003",
+      "title": "钙铁锌直饮包 · 直播转化口播稿",
+      "platform": "live",
+      "tags": ["#痛点开场", "#现场试喝"],
+      "script_summary": "开场痛点互动 → 产品成分展示 → 现场试喝 → 限时优惠转化",
+      "conversion_rate": 4.1,
+      "source_brief_id": "BRIEF-NTL-20260714-001",
+      "product_id": "ntl-calcium-iron-zinc",
+      "created_at": "2026-07-12T09:00:00.000Z"
+    },
+    {
+      "id": "asset-004",
+      "title": "精氨酸胶囊 · 训练窗口种草（历史爆款）",
+      "platform": "douyin",
+      "tags": ["#训练场景", "#成分可视化", "#专业测评"],
+      "hook_style": "直击痛点型",
+      "darren_style": "professional",
+      "duration_seconds": 15,
+      "script_summary": "练完力竭补不对 → 1000mg L-精氨酸训练窗口期 → 合规运动营养标注 → 小黄车",
+      "conversion_rate": 2.5,
+      "source_brief_id": "BRIEF-OXY-20260714-001",
+      "product_id": "oxy-energy-arginine",
+      "created_at": "2026-07-13T16:00:00.000Z",
+      "scenes": [
+        {
+          "scene_id": 1,
+          "time_range": "0-3s",
+          "camera": "快切 + 浅景深",
+          "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+          "narrative": "训练刚结束，他扶着器械喘了口气——力竭来得比预期更早。",
+          "voice_type": "画外音",
+          "dialogue": "练完力竭，补剂吃不对等于白练？",
+          "sfx": "器械声、呼吸声",
+          "on_screen_text": "练完还白练？",
+          "tags": { "scene_type": "痛点钩子" }
+        },
+        {
+          "scene_id": 2,
+          "time_range": "3-8s",
+          "camera": "中景推镜 + 跟拍",
+          "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+          "narrative": "教练递过来一粒 L-精氨酸：「训练窗口期，别空着补。」",
+          "voice_type": "画外音",
+          "dialogue": "氧气能量 L-精氨酸，每粒 1000mg，训练窗口期精准补充！",
+          "sfx": "器械声、呼吸声",
+          "on_screen_text": "成分党必看",
+          "tags": { "scene_type": "产品展示", "selling_point_id": "sp_01" }
+        },
+        {
+          "scene_id": 3,
+          "time_range": "8-12s",
+          "camera": "特写 + 微距",
+          "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+          "narrative": "1000mg 的剂量写在标签上，运动营养食品的合规标注，让他少了些犹豫。",
+          "voice_type": "画外音",
+          "dialogue": "配合维生素 B6，支持运动表现，运动营养食品合规透明。",
+          "sfx": "",
+          "on_screen_text": "成分党必看",
+          "tags": { "scene_type": "科学背书" }
+        },
+        {
+          "scene_id": 4,
+          "time_range": "12-15s",
+          "camera": "中景稳定 + 产品露出",
+          "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+          "narrative": "他扣上水壶，知道下一组开始前，身体终于等到了该等的那一粒。",
+          "voice_type": "画外音",
+          "dialogue": "健身党必备，链接在小黄车，训练前后安排上！",
+          "sfx": "器械声、呼吸声",
+          "on_screen_text": "点击小黄车",
+          "tags": { "scene_type": "行动号召" }
+        }
+      ]
+    }
+  ]
+}

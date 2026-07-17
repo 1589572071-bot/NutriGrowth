@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/persistence.library",
+  "title": "LibraryPersistence",
+  "description": "localStorage key: nutrigrowth-library",
+  "type": "object",
+  "required": ["products", "complianceRules", "contentAssets", "violationCases"],
+  "properties": {
+    "products": { "type": "array" },
+    "complianceRules": { "type": "array" },
+    "contentAssets": { "type": "array" },
+    "violationCases": { "type": "array" }
+  }
+}

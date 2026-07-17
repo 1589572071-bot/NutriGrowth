@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/review.kol-script-attribution",
+  "title": "KolScriptAttributionPack",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["product_id", "product_name", "kol_scripts", "attribution_summary"],
+    "properties": {
+      "product_id": { "type": "string" },
+      "product_name": { "type": "string" },
+      "campaign_window": { "type": "string" },
+      "kol_scripts": { "type": "array" },
+      "attribution_summary": { "type": "object" }
+    }
+  }
+}

@@ -110,6 +110,36 @@ export interface ContentTagsSummary {
   template_matches: number;
 }
 
+/** LLM 语义层版本（confidence 由计分引擎覆写） */
+export type ContentSemanticVersion = Omit<ScriptVersion, "confidence"> & {
+  confidence?: number;
+};
+
+/** LLM / Mock 语义草稿 → finalize + scoring → ContentData */
+export interface ContentSemanticDraft {
+  platform?: ContentPlatformKey;
+  darren_style?: ContentStyleKey;
+  legal_notice?: string;
+  upstream_tags?: string[];
+  alternative_platforms_preview?: ContentData["alternative_platforms_preview"];
+  versions: ContentSemanticVersion[];
+  tags_summary?: Partial<ContentTagsSummary>;
+}
+
+export interface ContentVersionScoreTrace {
+  version_id: string;
+  version_name: string;
+  confidence: number;
+  factors: Array<{ rule: string; value: number; note?: string }>;
+}
+
+export interface ContentScoringTrace {
+  platform: ContentPlatformKey;
+  darren_style: ContentStyleKey;
+  version_scores: ContentVersionScoreTrace[];
+  overall_factors: Array<{ rule: string; value: number; note?: string }>;
+}
+
 export interface ContentData {
   platform: ContentPlatformKey;
   darren_style: ContentStyleKey;
@@ -123,6 +153,7 @@ export interface ContentData {
   legal_notice: string;
   upstream_tags: string[];
   generated_at: string;
+  scoring_trace?: ContentScoringTrace;
 }
 
 export interface ContentDraftState {

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/nutrition.pain-solution-templates",
+  "title": "PainSolutionTemplatesByProduct",
+  "description": "按 product_id 分组的痛点→科学依据 Mock 模板 · 语义层 · 计分见 scoring-engine",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "description": "product_id → pain_id → template",
+    "additionalProperties": {
+      "type": "object",
+      "required": [
+        "query_ingredients",
+        "targeted_scientific_evidence",
+        "scientific_basis",
+        "translated_selling_point"
+      ],
+      "properties": {
+        "query_ingredients": { "type": "array", "items": { "type": "string" } },
+        "targeted_scientific_evidence": {
+          "type": "object",
+          "required": ["source_title", "citation_id", "summary"],
+          "properties": {
+            "source_title": { "type": "string" },
+            "citation_id": { "type": "string" },
+            "summary": { "type": "string" }
+          }
+        },
+        "scientific_basis": { "type": "string" },
+        "translated_selling_point": { "type": "string" },
+        "related_selling_point_id": { "type": "string" }
+      },
+      "not": { "required": ["confidence_score", "confidence_label"] }
+    }
+  }
+}

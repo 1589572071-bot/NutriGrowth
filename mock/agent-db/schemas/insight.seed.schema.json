@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/insight.seed",
+  "title": "InsightSeedRecord",
+  "description": "Agent 1 洞察语义种子 · 不含 confidence/weight · 计分见 lib/insight/scoring-engine.ts",
+  "type": "object",
+  "required": [
+    "audiences",
+    "pain_points",
+    "content_hooks",
+    "insight_id",
+    "generated_at",
+    "tags_summary"
+  ],
+  "properties": {
+    "insight_id": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "generation_mode": { "enum": ["ai", "manual"] },
+    "audiences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "desc", "is_core", "tags"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "desc": { "type": "string" },
+          "is_core": { "type": "boolean" },
+          "tags": { "type": "object", "additionalProperties": true }
+        },
+        "not": { "required": ["confidence"] }
+      }
+    },
+    "pain_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "emotion", "tags"],
+        "properties": {
+          "id": { "type": "string" },
+          "text": { "type": "string" },
+          "emotion": { "type": "string" },
+          "tags": { "type": "object", "additionalProperties": true }
+        },
+        "not": { "required": ["weight"] }
+      }
+    },
+    "content_hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "related_pain_id", "text", "style", "tags"],
+        "properties": {
+          "id": { "type": "string" },
+          "related_pain_id": { "type": "string" },
+          "text": { "type": "string" },
+          "style": { "type": "string" },
+          "version_label": { "type": "string" },
+          "tags": { "type": "object", "additionalProperties": true }
+        },
+        "not": { "required": ["confidence"] }
+      }
+    },
+    "tags_summary": { "type": "object" },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

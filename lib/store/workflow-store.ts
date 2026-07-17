@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { getAgentService } from "@/lib/services";
+import { getAgentService, withAgentExecutionMode, assertManualAgentExecutionAllowed, ManualAgentRequiresLlmError } from "@/lib/services";
 import {
   flattenScriptsForAudit,
   getActiveScripts,
@@ -20,9 +20,10 @@ import {
   type NutritionCopilotActionId,
   type NutritionCopilotPayload,
 } from "@/lib/nutrition/copilot-actions";
-import { runNutritionClaimComplianceCheck } from "@/lib/nutrition/claim-compliance";
+import { buildNutritionComplianceCheckInput } from "@/lib/nutrition/compliance-input";
 import { NutritionAgentInputError } from "@/lib/nutrition/pain-solution-engine";
-import { assembleNutritionCompliancePrompt, assembleNutritionPrompt, tracePrompt } from "@/lib/prompts";
+import { assembleNutritionPrompt, tracePrompt } from "@/lib/prompts";
+import { buildUpstreamFromAgent1 } from "@/lib/nutrition/upstream-from-agent1";
 import {
   buildUpstreamTags,
   initContentDraft,
@@ -33,6 +34,7 @@ import { DEFAULT_NUTRITION_DRAFT } from "@/lib/types/nutrition";
 import { DEFAULT_CONTENT_DRAFT } from "@/lib/types/content";
 import { DEFAULT_DARREN_DRAFT } from "@/lib/types/darren";
 import { publishBriefPackage, buildBriefSnapshotFromCtx } from "@/lib/collaboration/brief-bridge";
+import { runDemoCrossPathChain } from "@/lib/demo/full-chain-demo";
 import {
   initDarrenDraft,
   mapDarrenToLegacy,
@@ -231,7 +233,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
           error: null,
         });
         get().addLog("系统", `已选择产品：${product.product_name}`, "success");
-        void get().runInsightAndNutritionParallel();
       },
 
       updateContext: (patch) => {
@@ -354,12 +355,12 @@ export const useWorkflowStore = create<WorkflowStore>()(
           assembleNutritionPrompt({
             product_id: ctx.product_id,
             product_name: ctx.product_name,
-            upstream_summary: {
-              copilot_action: action,
+            upstream_from_agent1: buildUpstreamFromAgent1(ctx),
+            copilot_request: {
+              action,
               focused_pain_id: payload.painId,
               instruction: payload.instruction,
               chat_refs: payload.refs,
-              confirmed_pain_point_ids: ctx.insight_confirmed?.confirmed_pain_point_ids,
             },
           })
         );
@@ -395,58 +396,57 @@ export const useWorkflowStore = create<WorkflowStore>()(
           set({ error: "请先生成营养知识卡片" });
           return false;
         }
+        try {
+          assertManualAgentExecutionAllowed();
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "需要配置 LLM API";
+          set({ error: message });
+          return false;
+        }
         const draft = ctx.nutrition_draft ?? initNutritionDraft(ctx.nutrition_data);
-        if (draft.selected_selling_point_ids.length === 0) {
-          set({ error: "请至少勾选 1 条卖点后再审核" });
+        try {
+          buildNutritionComplianceCheckInput(ctx.nutrition_data, draft, ctx.product_id);
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "请先勾选卖点";
+          set({ error: message });
           return false;
         }
 
         set({ isRunning: true, error: null });
         await new Promise((r) => setTimeout(r, 600));
 
-        const selectedPoints = ctx.nutrition_data.selling_points.filter((sp) =>
-          draft.selected_selling_point_ids.includes(sp.id)
-        );
-        tracePrompt(
-          assembleNutritionCompliancePrompt({
-            product_id: ctx.product_id,
-            product_name: ctx.product_name,
-            upstream_summary: {
-              selected_selling_points: selectedPoints,
-              compliant_claims: ctx.nutrition_data.compliant_claims,
-              redline_claims: ctx.nutrition_data.redline_claims,
+        const service = getAgentService();
+
+        try {
+          const { report, status } = await service.runNutritionComplianceCheck(ctx);
+
+          set({
+            ctx: {
+              ...get().ctx!,
+              nutrition_compliance: report,
+              nutrition_compliance_status: status,
+              updated_at: new Date().toISOString(),
             },
-          })
-        );
+            isRunning: false,
+          });
 
-        const report = runNutritionClaimComplianceCheck(
-          ctx.nutrition_data,
-          draft,
-          ctx.product_id
-        );
-        const status = report.blocked ? "blocked" : "passed";
+          get().addLog(
+            "营养合规",
+            `宣称审核完成 · C_score ${report.score}${report.blocked ? " · 存在高风险表述" : " · 可沉淀"} · ${service.mode}`,
+            report.blocked ? "error" : "success"
+          );
 
-        set({
-          ctx: {
-            ...get().ctx!,
-            nutrition_compliance: report,
-            nutrition_compliance_status: status,
-            updated_at: new Date().toISOString(),
-          },
-          isRunning: false,
-        });
-
-        get().addLog(
-          "营养合规",
-          `宣称审核完成 · C_score ${report.score}${report.blocked ? " · 存在高风险表述" : " · 可沉淀"}`,
-          report.blocked ? "error" : "success"
-        );
-
-        if (report.blocked) {
-          set({ error: "宣称合规审核未通过，请修改后重新审核" });
+          if (report.blocked) {
+            set({ error: "宣称合规审核未通过，请修改后重新审核" });
+            return false;
+          }
+          return true;
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "合规审核失败";
+          set({ isRunning: false, error: message });
+          get().addLog("营养合规", message, "error");
           return false;
         }
-        return true;
       },
 
       confirmNutrition: () => {
@@ -464,7 +464,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
           set({ error: "请先完成宣称合规审核并通过" });
           return false;
         }
-        if (ctx.nutrition_compliance?.blocked) {
+        if (ctx.nutrition_compliance?.blocked || (ctx.nutrition_compliance?.score ?? 100) < 60) {
           set({ error: "宣称合规审核未通过，无法沉淀" });
           return false;
         }
@@ -576,6 +576,14 @@ export const useWorkflowStore = create<WorkflowStore>()(
         const scripts = getActiveScripts(ctx);
         if (!scripts) {
           set({ error: "请先生成内容剧本" });
+          return false;
+        }
+
+        try {
+          assertManualAgentExecutionAllowed();
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "需要配置 LLM API";
+          set({ error: message });
           return false;
         }
 
@@ -909,6 +917,14 @@ export const useWorkflowStore = create<WorkflowStore>()(
           return;
         }
 
+        try {
+          assertManualAgentExecutionAllowed();
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "需要配置 LLM API";
+          set({ error: message });
+          return;
+        }
+
         set({
           isRunning: true,
           error: null,
@@ -1035,6 +1051,19 @@ export const useWorkflowStore = create<WorkflowStore>()(
             set({ error: "请先完成达人初选并确认主推" });
             return;
           }
+        }
+
+        try {
+          assertManualAgentExecutionAllowed();
+        } catch (e) {
+          const message =
+            e instanceof ManualAgentRequiresLlmError
+              ? e.message
+              : e instanceof Error
+                ? e.message
+                : "需要配置 LLM API";
+          set({ error: message });
+          return;
         }
 
         set((s) => ({
@@ -1269,110 +1298,126 @@ export const useWorkflowStore = create<WorkflowStore>()(
       },
 
       runFullPipeline: async () => {
-        const pipeline = pipelineForMode(get().workflowMode);
-        const sequentialSteps = pipeline.filter((s) => s !== "insight" && s !== "nutrition");
+        await withAgentExecutionMode("demo", async () => {
+          const pipeline = pipelineForMode(get().workflowMode);
+          const sequentialSteps = pipeline.filter((s) => s !== "insight" && s !== "nutrition");
 
-        await get().runInsightAndNutritionParallel();
-        if (get().error) return;
-        if (get().stepStates.insight?.status === "done") {
-          get().confirmInsight();
-        }
-        if (get().stepStates.insight?.confirmed) {
-          await get().runStep("nutrition");
-          if (get().error) return;
-        }
-        if (get().stepStates.nutrition?.status === "done") {
-          await get().runNutritionComplianceCheck();
-          if (get().error) return;
-          get().confirmNutrition();
-        }
+          get().addLog("系统", "一键 Demo · Path 1–4 全链路 Mock（内部协同 → 达人 → 看盘 → 知识库）", "info");
 
-        for (const step of sequentialSteps) {
-          await get().runStep(step);
-          if (get().error) break;
-          if (step === "darren" && get().stepStates.darren?.status === "done") {
-            get().confirmDarren();
+          await get().runInsightAndNutritionParallel();
+          if (get().error) return;
+          if (get().stepStates.insight?.status === "done") {
+            get().confirmInsight();
           }
-          if (step === "content" && get().workflowMode === "full" && get().stepStates.content?.status === "done") {
-            get().confirmStep("content");
-            const passed = await get().runComplianceCheck();
-            if (!passed) break;
-            get().confirmStep("compliance");
+          if (get().stepStates.insight?.confirmed) {
+            await get().runStep("nutrition");
+            if (get().error) return;
+          }
+          if (get().stepStates.nutrition?.status === "done") {
+            await get().runNutritionComplianceCheck();
+            if (get().error) return;
+            get().confirmNutrition();
+          }
+
+          for (const step of sequentialSteps) {
+            await get().runStep(step);
+            if (get().error) break;
+            if (step === "darren" && get().stepStates.darren?.status === "done") {
+              get().confirmDarren();
+            }
+            if (
+              step === "content" &&
+              get().workflowMode === "full" &&
+              get().stepStates.content?.status === "done"
+            ) {
+              get().confirmStep("content");
+              const passed = await get().runComplianceCheck();
+              if (!passed) break;
+              get().confirmStep("compliance");
+              set({
+                ctx: {
+                  ...get().ctx!,
+                  compliance_review_status: "approved",
+                  updated_at: new Date().toISOString(),
+                },
+              });
+            }
+            if (step === "darren_confirm" && get().stepStates.darren_confirm?.status === "done") {
+              const now = new Date().toISOString();
+              get().updateDarrenDraft({
+                quotation_sent: true,
+                brief_package_sent: true,
+                kol_deliveries: {
+                  shooting_script: {
+                    text: "【抖音 · 拍摄脚本】\n\n[0-3s] 快切 · 追着喂钙片\n口播：当妈的都懂，钙片难喂…\n\n[3-8s] 产品特写\n口播：诺特兰德钙铁锌直饮包，开袋即饮",
+                    platform: "抖音",
+                    review_status: "approved",
+                    submitted_at: now,
+                    reviewed_at: now,
+                    compliance_score: 92,
+                  },
+                  xiaohongshu_copy: { text: "", review_status: "empty" },
+                  video: {
+                    text: "成片口播摘要（一键跑通 Mock）",
+                    video_url: "https://mock-cdn.example.com/kol/video.mp4",
+                    review_status: "approved",
+                    submitted_at: now,
+                    reviewed_at: now,
+                    compliance_score: 88,
+                  },
+                },
+                distribution_confirmed: true,
+              });
+              get().confirmDarrenDispatch();
+            }
+          }
+          if (!get().error && get().stepStates.darren_confirm?.status === "done") {
+            if (!get().stepStates.darren_confirm?.confirmed) {
+              const now = new Date().toISOString();
+              get().updateDarrenDraft({
+                quotation_sent: true,
+                brief_package_sent: true,
+                kol_deliveries: {
+                  shooting_script: {
+                    text: "【抖音 · 拍摄脚本】\n\n[0-3s] 快切 · 追着喂钙片\n口播：当妈的都懂，钙片难喂…\n\n[3-8s] 产品特写\n口播：诺特兰德钙铁锌直饮包，开袋即饮",
+                    platform: "抖音",
+                    review_status: "approved",
+                    submitted_at: now,
+                    reviewed_at: now,
+                    compliance_score: 92,
+                  },
+                  xiaohongshu_copy: { text: "", review_status: "empty" },
+                  video: {
+                    text: "成片口播摘要（一键跑通 Mock）",
+                    video_url: "https://mock-cdn.example.com/kol/video.mp4",
+                    review_status: "approved",
+                    submitted_at: now,
+                    reviewed_at: now,
+                    compliance_score: 88,
+                  },
+                },
+                distribution_confirmed: true,
+              });
+              get().confirmDarrenDispatch();
+            }
             set({
-              ctx: {
-                ...get().ctx!,
-                compliance_review_status: "approved",
-                updated_at: new Date().toISOString(),
+              activeStep: "darren_confirm",
+              stepStates: {
+                ...get().stepStates,
+                darren_confirm: { status: "done", confirmed: true },
               },
             });
-          }
-          if (step === "darren_confirm" && get().stepStates.darren_confirm?.status === "done") {
-            const now = new Date().toISOString();
-            get().updateDarrenDraft({
-              quotation_sent: true,
-              brief_package_sent: true,
-              kol_deliveries: {
-                shooting_script: {
-                  text: "【抖音 · 拍摄脚本】\n\n[0-3s] 快切 · 追着喂钙片\n口播：当妈的都懂，钙片难喂…\n\n[3-8s] 产品特写\n口播：诺特兰德钙铁锌直饮包，开袋即饮",
-                  platform: "抖音",
-                  review_status: "approved",
-                  submitted_at: now,
-                  reviewed_at: now,
-                  compliance_score: 92,
-                },
-                xiaohongshu_copy: { text: "", review_status: "empty" },
-                video: {
-                  text: "成片口播摘要（一键跑通 Mock）",
-                  video_url: "https://mock-cdn.example.com/kol/video.mp4",
-                  review_status: "approved",
-                  submitted_at: now,
-                  reviewed_at: now,
-                  compliance_score: 88,
-                },
-              },
-              distribution_confirmed: true,
+            get().addLog("系统", "Path 1 内部协同已完成", "success");
+
+            const crossCtx = await runDemoCrossPathChain({
+              ctx: get().ctx!,
+              addLog: (agent, message, status) => get().addLog(agent, message, status),
             });
-            get().confirmDarrenDispatch();
-          }
-        }
-        if (!get().error && get().stepStates.darren_confirm?.status === "done") {
-          if (!get().stepStates.darren_confirm?.confirmed) {
-            const now = new Date().toISOString();
-            get().updateDarrenDraft({
-              quotation_sent: true,
-              brief_package_sent: true,
-              kol_deliveries: {
-                shooting_script: {
-                  text: "【抖音 · 拍摄脚本】\n\n[0-3s] 快切 · 追着喂钙片\n口播：当妈的都懂，钙片难喂…\n\n[3-8s] 产品特写\n口播：诺特兰德钙铁锌直饮包，开袋即饮",
-                  platform: "抖音",
-                  review_status: "approved",
-                  submitted_at: now,
-                  reviewed_at: now,
-                  compliance_score: 92,
-                },
-                xiaohongshu_copy: { text: "", review_status: "empty" },
-                video: {
-                  text: "成片口播摘要（一键跑通 Mock）",
-                  video_url: "https://mock-cdn.example.com/kol/video.mp4",
-                  review_status: "approved",
-                  submitted_at: now,
-                  reviewed_at: now,
-                  compliance_score: 88,
-                },
-              },
-              distribution_confirmed: true,
+            set({
+              ctx: { ...crossCtx, updated_at: new Date().toISOString() },
             });
-            get().confirmDarrenDispatch();
           }
-          set({
-            activeStep: "darren_confirm",
-            stepStates: {
-              ...get().stepStates,
-              darren_confirm: { status: "done", confirmed: true },
-            },
-          });
-          get().addLog("系统", "全流程执行完成，达人交付物已全部通过", "success");
-        }
+        });
       },
 
       resetAll: () => {

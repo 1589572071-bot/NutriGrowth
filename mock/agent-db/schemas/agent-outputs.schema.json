@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/agent-outputs",
+  "title": "AgentOutputsBySku",
+  "description": "agent-outputs/{product_id}/*.json 预置 Agent 输出",
+  "type": "object",
+  "properties": {
+    "insight": { "type": "object" },
+    "nutrition": { "type": "object" },
+    "content": { "type": "object" },
+    "compliance": { "type": "object" },
+    "darren-match": { "type": "object" }
+  }
+}

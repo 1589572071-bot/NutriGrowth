@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/library.compliance-rules",
+  "title": "compliance_rules",
+  "type": "object",
+  "required": ["rules"],
+  "properties": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "keyword", "level", "category", "suggestion"],
+        "properties": {
+          "id": { "type": "string" },
+          "keyword": { "type": "string" },
+          "level": { "enum": ["high", "medium", "low"] },
+          "category": {
+            "enum": ["医疗化", "绝对化", "功效越界", "强制标注"]
+          },
+          "suggestion": { "type": "string" }
+        }
+      }
+    }
+  }
+}

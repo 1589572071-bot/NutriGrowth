@@ -21,6 +21,9 @@ import { DarrenWorkbench } from "@/components/workbench/darren/darren-workbench"
 import { ProductSelectPanel } from "@/components/workbench/product-select-panel";
 import { Stepper } from "@/components/workbench/stepper";
 import { normalizeDarrenDraft } from "@/lib/darren/utils";
+import { AgentModeBadge } from "@/components/workflow/agent-mode-badge";
+import { useAgentRuntimeStatus } from "@/lib/hooks/use-agent-runtime-status";
+import { setClientLlmConfigured } from "@/lib/services";
 import { getLibraryService } from "@/lib/services/library-index";
 import { useWorkflowStore } from "@/lib/store/workflow-store";
 import { INTERNAL_WORKFLOW_STEPS, type Product, type WorkflowStep } from "@/lib/types";
@@ -28,6 +31,13 @@ import { INTERNAL_WORKFLOW_STEPS, type Product, type WorkflowStep } from "@/lib/
 export function InternalWorkflowPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const agentRuntime = useAgentRuntimeStatus();
+
+  useEffect(() => {
+    setClientLlmConfigured(agentRuntime.llm_configured);
+  }, [agentRuntime.llm_configured]);
+
+  const manualAgentBlocked = !agentRuntime.llm_configured;
 
   const {
     ctx,
@@ -65,10 +75,15 @@ export function InternalWorkflowPage() {
   }, [ctx, initSession, setWorkflowMode]);
 
   useEffect(() => {
-    getLibraryService()
-      .listProducts()
-      .then(setProducts)
-      .catch(() => {});
+    fetch("/api/catalog/products")
+      .then((r) => r.json())
+      .then((data: { products: Product[] }) => setProducts(data.products ?? []))
+      .catch(() => {
+        getLibraryService()
+          .listProducts()
+          .then(setProducts)
+          .catch(() => {});
+      });
   }, []);
 
   useEffect(() => {
@@ -233,13 +248,19 @@ export function InternalWorkflowPage() {
             <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
               Path 1
             </span>
+            <AgentModeBadge />
+            {manualAgentBlocked && (
+              <span className="text-[10px] text-amber-800">
+                单步 Agent 需 API Key · 全链路 Mock 请点「一键跑通全链路 Demo」
+              </span>
+            )}
             <button
               type="button"
               disabled={isRunning}
               onClick={() => runFullPipeline()}
               className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
             >
-              {isRunning ? "运行中…" : "一键跑通内部流程"}
+              {isRunning ? "运行中…" : "一键跑通全链路 Demo（Mock）"}
             </button>
           </div>
         )}
@@ -268,6 +289,7 @@ export function InternalWorkflowPage() {
                     <InsightWorkbench
                     ctx={ctx}
                     isRunning={insightRunning}
+                    agentRunBlocked={manualAgentBlocked}
                     onRunInsight={() => runStep("insight")}
                     onUpdateDraft={updateInsightDraft}
                     onUpdateData={updateInsightData}
@@ -287,6 +309,7 @@ export function InternalWorkflowPage() {
                     <NutritionWorkbench
                     ctx={ctx}
                     isRunning={nutritionBusy}
+                    agentRunBlocked={manualAgentBlocked}
                     nutritionConfirmed={nutritionConfirmed}
                     complianceReport={ctx.nutrition_compliance}
                     complianceStatus={ctx.nutrition_compliance_status}
@@ -311,6 +334,7 @@ export function InternalWorkflowPage() {
                     ctx={ctx}
                     mode="select"
                     isRunning={isRunning}
+                    agentRunBlocked={manualAgentBlocked}
                     darrenConfirmed={darrenSelectConfirmed}
                     onRunDarren={() => runStep("darren")}
                     onUpdateDraft={updateDarrenDraft}
@@ -331,6 +355,7 @@ export function InternalWorkflowPage() {
                     ctx={ctx}
                     mode="dispatch"
                     isRunning={isRunning}
+                    agentRunBlocked={manualAgentBlocked}
                     darrenConfirmed={darrenDispatchConfirmed}
                     onRunDarren={() => prepareDarrenDispatchStep()}
                     onUpdateDraft={updateDarrenDraft}

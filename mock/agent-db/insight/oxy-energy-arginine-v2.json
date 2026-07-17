@@ -5,15 +5,16 @@
       "name": "健身硬核派",
       "desc": "18-35岁男性为主，注重训练效率与成分含量透明",
       "is_core": true,
-      "confidence": 86,
       "tags": {
-        "identity": ["健身爱好者"],
+        "identity": ["健身爱好者", "健身硬核派"],
         "age_range": "18-35",
         "city_tier": ["一线城市", "二线城市"],
         "consumer_trait": ["注重训练效率", "成分党"],
         "decision_role": "决策购买者",
         "info_channel": ["抖音", "健身社群"],
-        "emotion_type": "理性型"
+        "emotion_type": "理性型",
+        "demographics": ["18-35岁男性健身人群"],
+        "lifecycle": "高频训练期"
       }
     },
     {
@@ -21,7 +22,6 @@
       "name": "运动营养进阶用户",
       "desc": "有补剂使用经验，关注精氨酸含量与训练前后时机",
       "is_core": false,
-      "confidence": 74,
       "tags": {
         "identity": ["运动营养进阶用户"],
         "age_range": "22-40",
@@ -29,16 +29,17 @@
         "consumer_trait": ["专业可信", "功效敏感"],
         "decision_role": "决策购买者",
         "info_channel": ["小红书", "抖音"],
-        "emotion_type": "向往型"
+        "emotion_type": "向往型",
+        "demographics": ["22-40岁进阶健身用户"],
+        "lifecycle": "增肌/耐力训练期"
       }
     }
   ],
   "pain_points": [
     {
       "id": "pain_01",
-      "weight": 1,
       "text": "训练后恢复慢，影响下次训练状态",
-      "emotion": "痛点：训练瓶颈",
+      "emotion": "焦虑 / 挫败",
       "tags": {
         "pain_type": ["效果痛点"],
         "emotion": "痛点",
@@ -48,14 +49,14 @@
         "source_detail": "健身达人评论区 + 1份调研",
         "related_category": ["运动营养"],
         "related_ingredient": ["L-精氨酸"],
-        "related_audience": ["健身硬核派"]
+        "related_audience": ["健身硬核派"],
+        "category": "效果痛点"
       }
     },
     {
       "id": "pain_02",
-      "weight": 2,
       "text": "市面产品功效宣称模糊，不敢乱买",
-      "emotion": "痒点：追求专业可信",
+      "emotion": "焦虑 / 无助",
       "tags": {
         "pain_type": ["信任痛点"],
         "emotion": "痒点",
@@ -65,14 +66,14 @@
         "source_detail": "客服咨询 TOP3",
         "related_category": ["运动营养"],
         "related_ingredient": ["L-精氨酸"],
-        "related_audience": ["健身硬核派", "运动营养进阶用户"]
+        "related_audience": ["健身硬核派", "运动营养进阶用户"],
+        "category": "信任痛点"
       }
     },
     {
       "id": "pain_03",
-      "weight": 3,
-      "text": "胶囊类产品吞咽体验差",
-      "emotion": "爽点：易服用",
+      "text": "胶囊类产品吞咽体验差，训练前不想大杯水送服",
+      "emotion": "挫败 / 精疲力竭",
       "tags": {
         "pain_type": ["使用痛点"],
         "emotion": "爽点",
@@ -82,7 +83,8 @@
         "source_detail": "抖音评论区",
         "related_category": ["运动营养"],
         "related_ingredient": ["胶囊"],
-        "related_audience": ["健身硬核派"]
+        "related_audience": ["健身硬核派"],
+        "category": "剂型痛点"
       }
     }
   ],
@@ -91,15 +93,15 @@
       "id": "hook_01",
       "related_pain_id": "pain_01",
       "text": "「练完还在喘？可能是恢复没跟上」",
-      "style": "直击痛点型",
-      "confidence": 85,
+      "style": "痛点反问",
       "version_label": "A版",
       "tags": {
-        "hook_style": "直击痛点型",
+        "hook_style": "痛点反问",
         "platform": ["抖音"],
         "intensity": "强",
         "related_pain_id": ["pain_01"],
-        "related_selling_point": ["1000mg精氨酸"]
+        "related_selling_point": ["1000mg精氨酸"],
+        "platform_preference": "抖音3秒黄金开头"
       }
     },
     {
@@ -107,42 +109,83 @@
       "related_pain_id": "pain_01",
       "text": "「训练前后差这一粒，状态完全不一样」",
       "style": "功效陈述型",
-      "confidence": 79,
       "version_label": "B版",
       "tags": {
         "hook_style": "功效陈述型",
         "platform": ["抖音", "小红书"],
         "intensity": "中",
         "related_pain_id": ["pain_01"],
-        "related_selling_point": ["训练补给"]
+        "related_selling_point": ["训练补给"],
+        "platform_preference": "抖音口播前3秒"
       }
     },
     {
       "id": "hook_03",
       "related_pain_id": "pain_02",
       "text": "「成分表看不懂？这粒只讲你能验证的」",
-      "style": "专业科普型",
-      "confidence": 72,
-      "version_label": "C版",
+      "style": "科学辟谣",
+      "version_label": "A版",
       "tags": {
-        "hook_style": "专业科普型",
+        "hook_style": "科学辟谣",
         "platform": ["小红书"],
         "intensity": "中",
         "related_pain_id": ["pain_02"],
-        "related_selling_point": ["成分透明"]
+        "related_selling_point": ["成分透明"],
+        "platform_preference": "小红书科普笔记"
+      }
+    },
+    {
+      "id": "hook_04",
+      "related_pain_id": "pain_02",
+      "text": "「运动营养不是玄学，1000mg 含量写进配料表」",
+      "style": "功效陈述型",
+      "version_label": "B版",
+      "tags": {
+        "hook_style": "功效陈述型",
+        "platform": ["小红书", "抖音"],
+        "intensity": "中",
+        "related_pain_id": ["pain_02"],
+        "platform_preference": "成分党科普长图"
+      }
+    },
+    {
+      "id": "hook_05",
+      "related_pain_id": "pain_03",
+      "text": "「大颗胶囊咽不下去？试试更小粒径的精氨酸胶囊」",
+      "style": "场景吐槽",
+      "version_label": "A版",
+      "tags": {
+        "hook_style": "场景吐槽",
+        "platform": ["抖音"],
+        "intensity": "中",
+        "related_pain_id": ["pain_03"],
+        "platform_preference": "抖音健身房场景"
+      }
+    },
+    {
+      "id": "hook_06",
+      "related_pain_id": "pain_03",
+      "text": "「训练前不想灌一整杯水？一粒搞定训练前补给」",
+      "style": "痛点反问",
+      "version_label": "B版",
+      "tags": {
+        "hook_style": "痛点反问",
+        "platform": ["抖音"],
+        "intensity": "中",
+        "related_pain_id": ["pain_03"],
+        "platform_preference": "抖音3秒黄金开头"
       }
     }
   ],
-  "confidence_overall": 81,
-  "insight_id": "ins_oxy_20260716",
-  "generated_at": "2026-07-16T14:30:00Z",
+  "insight_id": "insight-oxy-energy-arginine-v2-seed",
+  "generated_at": "2026-07-17T06:00:00.000Z",
   "generation_mode": "ai",
   "tags_summary": {
-    "category": ["运动营养"],
+    "category": ["运动营养", "运动精准营养"],
     "core_audience": ["健身硬核派"],
-    "top_pain_type": ["效果痛点"],
-    "top_scenario": ["训练后场景"],
-    "hook_styles": ["直击痛点型", "功效陈述型", "专业科普型"]
+    "top_pain_type": ["效果痛点", "信任痛点"],
+    "top_scenario": ["训练后场景", "选购场景"],
+    "hook_styles": ["痛点反问", "功效陈述型", "科学辟谣", "场景吐槽"]
   },
   "warnings": []
 }

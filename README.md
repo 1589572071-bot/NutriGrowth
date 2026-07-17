@@ -26,9 +26,9 @@ rm -rf .next && npm run dev
 | Path 1 | `/workflow/internal` | 内部协同 · 洞察 / 营养 / 达人初选 / 交付审核 |
 | Path 2 | `/creator` | 达人创作台 · 脚本生成 / 合规自检 / 预览 / 提交 |
 | Path 3 | `/analytics` | 效果数据看盘 · 投放复盘 |
-| 知识库 | `/library` | 产品库 / 合规词库 / 内容资产 / 违规案例 |
+| 知识库 | `/library` | 产品库 / 用户调研 / 合规词库 / 内容创意库 / 违规案例 · 飞书拉取 |
 
-详细演示脚本见 [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)。
+详细演示脚本见 [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) · 飞书对接见 [docs/FEISHU-INTEGRATION.md](docs/FEISHU-INTEGRATION.md)。
 
 ## 工作流顺序（Path A · 5 步）
 
@@ -79,26 +79,29 @@ rm -rf .next && npm run dev
 
 | 知识库 Tab | 维护负责人 | 被哪些 Agent 读取 |
 |------------|------------|-------------------|
-| 产品库 | 品牌 / 产品运营 | 洞察、营养、内容 |
+| 产品库 | 品牌 / 产品运营 | 选品、洞察、营养、内容 |
+| 用户调研（Tier A） | 品牌 / 增长 | 洞察 Agent（飞书表 + 录入表单） |
 | 合规词库 | 合规团队 | 工作流合规、达人创作台自检、交付审核 |
-| 内容资产库 | 内容运营 | 内容创意（参考模板）、达人步保存 |
+| 内容创意库 | 内容运营 | 内容 Agent 爆款分镜参考（`scenes[]`） |
 | 违规案例库 | 合规团队 | 交付审核合规检测参考 |
 
-数据持久化至浏览器 `localStorage`，可通过 `LibraryService` 切换 Mock / API。
+**页面布局**：全屏工作台 · 顶栏 Tab +「从飞书拉取」· 搜索与「+ 新增」同一行左右对齐。
 
-## 飞书联动（规划中 · Demo 层）
+**数据持久化**：浏览器 `localStorage`（`nutrigrowth-library`）。`LibraryService` 在 `/api/library/*` 未实现前**固定走 Mock**（`lib/services/library-index.ts` · `LIBRARY_API_READY=false`），避免出现 `Library API failed: 501`。
 
-比赛方案将斯伯特组织分工映射到飞书五类板块（**当前为设计稿，尚未接入真实 API**）：
+**选品主数据**：`/api/catalog/products` · 飞书同步后优先读 Bitable（`FEISHU_USE_AS_PRIMARY=true`）。
 
-| 飞书板块 | 联动场景 |
-|---------|---------|
-| 多维表格 | 产品库、合规词库、内容资产库数据源 |
-| 云文档 | 产品备案说明、违规案例沉淀 |
-| 机器人 | 步骤完成通知、合规驳回提醒 |
-| 任务 | 洞察确认、Brief 确认待办分派 |
-| 审批 | 剧本合规硬门禁（唯一必审节点） |
+## 飞书联动（已实现读 + 部分写）
 
-详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 第六节。
+| 能力 | 状态 |
+|------|------|
+| 多维表格读（产品 / 合规 / RAG / 用户调研） | ✅ `/api/feishu/sync` |
+| 用户调研 Tier A 录入 | ✅ POST `/api/feishu/user-research` |
+| 选品 / Agent Prompt RAG 注入 | ✅ 同步后生效 |
+| 洞察 / 营养产出写回飞书 | ⏳ 待做 |
+| 审批 / 机器人 / Webhook | ⏳ 设计稿 |
+
+配置与表结构见 [docs/FEISHU-INTEGRATION.md](docs/FEISHU-INTEGRATION.md) · 一键灌表：`npx tsx scripts/seed-feishu-bitable.ts --push --all --replace`
 
 ## 技术架构
 
@@ -111,9 +114,11 @@ rm -rf .next && npm run dev
 切换 Mock / API：
 
 ```env
-NEXT_PUBLIC_USE_MOCK=true   # Demo 默认
-NEXT_PUBLIC_USE_MOCK=false  # 接入真实后端后
+NEXT_PUBLIC_USE_MOCK=true   # Demo 默认 · 单步 Agent 仍可用 DeepSeek（需 DEEPSEEK_API_KEY）
+NEXT_PUBLIC_USE_MOCK=false  # Agent 走 /api/agents/*（部分仍为 501 占位）
 ```
+
+知识库 CRUD 与 `LIBRARY_API_READY` 无关：**在 API 实现前始终 Mock**，不请求 `/api/library/*`。
 
 ## 目录结构
 
@@ -123,9 +128,11 @@ app/
   workflow/internal/page.tsx  # Path 1 · 内部协同
   creator/page.tsx            # Path 2 · 达人创作台
   analytics/page.tsx          # Path 3 · 效果数据看盘
-  library/page.tsx            # 知识库中枢
-  api/agents/*                # Agent API 空壳（501）
-  api/library/[type]/route.ts # 知识库 API 空壳
+  library/page.tsx            # 知识库 · 全屏 Tab 工作台
+  api/feishu/*                # 飞书 Bitable 同步 / 用户调研录入
+  api/catalog/products        # 选品主数据（飞书优先）
+  api/agents/*                # Agent API（production 模式）
+  api/library/[type]/route.ts # 知识库 API 占位（501 · 前端不依赖）
 
 components/
   workbench/
@@ -140,7 +147,8 @@ components/
     product-select-panel.tsx
     compliance-meter.tsx
   library/                    # 四库 CRUD Tab
-  layout/header.tsx           # 顶栏导航 + 子页返回
+  layout/header.tsx           # 全屏顶栏 · 四 Path 导航 + 链路说明
+  layout/full-width-shell.tsx # 工作台占满视口
 
 lib/
   types/                      # WorkflowContext、各 Agent I/O、知识库类型
@@ -159,10 +167,9 @@ mock/
 
 ## 后续接入
 
-1. 实现 `app/api/agents/*/route.ts` 与 `api/library/[type]/route.ts`
-2. 填充 `api-agent-service.ts` / `api-library-service.ts`
-3. 设置 `NEXT_PUBLIC_USE_MOCK=false`
-4. （可选）接入飞书 Open API，替换 Mock 联动层
+1. 实现 `api/library/[type]` 写回并设 `LIBRARY_API_READY=true`
+2. Agent 产出写回飞书（洞察 / 营养表）
+3. 飞书审批 Webhook 对接合规门禁
 
 UI 与 Store 层无需大改。架构细节见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
@@ -175,4 +182,6 @@ UI 与 Store 层无需大改。架构细节见 [docs/ARCHITECTURE.md](docs/ARCHI
 | [docs/agents/AGENT-5-DARREN-PRD.md](docs/agents/AGENT-5-DARREN-PRD.md) | Agent 5 达人匹配 PRD V2.0 |
 | [docs/PROJECT.md](docs/PROJECT.md) | **项目完整说明**（背景、功能规格、角色、答辩要点） |
 | [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | 比赛演示脚本、分角色操作、FAQ |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 技术架构、数据流、门禁规则、飞书设计 |
+| [docs/FEISHU-INTEGRATION.md](docs/FEISHU-INTEGRATION.md) | 飞书 Bitable 配置、表结构、同步 API |
+| [docs/DATA-SCHEMA.md](docs/DATA-SCHEMA.md) | agent-db / Mock 数据 Schema |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 技术架构、数据流、门禁规则 |

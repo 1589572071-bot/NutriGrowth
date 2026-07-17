@@ -1,52 +1,76 @@
-import Link from "next/link";
-import { LibraryPreview } from "@/components/home/library-preview";
-import { PATH_ENTRY_CHAINS } from "@/lib/demo/path-chain-copy";
+import { PathEntryCard } from "@/components/home/path-entry-card";
+import {
+  HOME_HERO_SUBTITLE,
+  LIBRARY_ENTRY_CHAIN,
+  LIBRARY_LABEL,
+  PATH_ENTRY_CHAINS,
+  PATH_LABELS,
+} from "@/lib/demo/path-chain-copy";
 
 const paths = [
   {
     href: "/workflow/internal",
+    badge: PATH_LABELS.path1,
+    step: 1,
     title: "内部协同工作台",
     chain: PATH_ENTRY_CHAINS.path1,
-    color: "border-brand-200 bg-brand-50",
+    accentClass: "border-brand-200 bg-brand-50/80",
+    badgeClass: "bg-brand-100 text-brand-800",
   },
   {
     href: "/creator",
+    badge: PATH_LABELS.path2,
+    step: 2,
     title: "达人创作台",
     chain: PATH_ENTRY_CHAINS.path2,
-    color: "border-violet-200 bg-violet-50",
+    accentClass: "border-violet-200 bg-violet-50/80",
+    badgeClass: "bg-violet-100 text-violet-800",
   },
   {
     href: "/analytics",
+    badge: PATH_LABELS.path3,
+    step: 3,
     title: "效果数据看板",
     chain: PATH_ENTRY_CHAINS.path3,
-    color: "border-slate-200 bg-slate-50",
+    accentClass: "border-slate-200 bg-slate-50/80",
+    badgeClass: "bg-slate-200 text-slate-700",
+  },
+  {
+    href: "/library",
+    badge: LIBRARY_LABEL,
+    title: "知识库中枢",
+    chain: LIBRARY_ENTRY_CHAIN,
+    accentClass: "border-amber-200 bg-amber-50/80",
+    badgeClass: "bg-amber-100 text-amber-800",
   },
 ];
 
 export default function HomePage() {
   return (
-    <div className="space-y-10">
+    <div className="mx-auto max-w-4xl space-y-8 py-2">
       <section className="text-center">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
           NutriGrowth AI
         </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">
+          {HOME_HERO_SUBTITLE}
+        </p>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
         {paths.map((p) => (
-          <Link
+          <PathEntryCard
             key={p.href}
             href={p.href}
-            className={`card border-2 transition hover:shadow-md ${p.color}`}
-          >
-            <h2 className="text-lg font-semibold text-slate-900">{p.title}</h2>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">{p.chain}</p>
-            <span className="mt-4 inline-block text-sm font-medium text-brand-700">进入 →</span>
-          </Link>
+            badge={p.badge}
+            step={p.step}
+            title={p.title}
+            chain={p.chain}
+            accentClass={p.accentClass}
+            badgeClass={p.badgeClass}
+          />
         ))}
       </section>
-
-      <LibraryPreview />
     </div>
   );
 }

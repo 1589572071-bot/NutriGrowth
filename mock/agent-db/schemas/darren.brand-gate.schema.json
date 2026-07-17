@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/darren.brand-gate",
+  "title": "BrandGate",
+  "type": "object",
+  "required": ["mock_spt_brand_gate"],
+  "properties": {
+    "mock_spt_brand_gate": {
+      "type": "object",
+      "required": ["gate_id", "brand_name", "risk_preferences"],
+      "properties": {
+        "gate_id": { "type": "string" },
+        "brand_name": { "type": "string" },
+        "risk_preferences": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

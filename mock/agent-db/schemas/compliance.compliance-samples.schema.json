@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nutrigrowth/agent-db/compliance.compliance-samples",
+  "title": "ComplianceSamplesPack",
+  "type": "object",
+  "required": ["pass_sample", "violation_sample"],
+  "properties": {
+    "pass_sample": { "type": "object", "description": "ComplianceReport 通过样例" },
+    "violation_sample": { "type": "object", "description": "ComplianceReport 违规样例" }
+  }
+}
