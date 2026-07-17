@@ -44,6 +44,8 @@ export function InternalWorkflowPage() {
     confirmInsight,
     updateNutritionDraft,
     updateNutritionData,
+    runNutritionCopilotAction,
+    runNutritionComplianceCheck,
     confirmNutrition,
     updateDarrenDraft,
     confirmDarren,
@@ -186,6 +188,8 @@ export function InternalWorkflowPage() {
 
   const insightRunning = stepStates.insight?.status === "running";
   const nutritionRunning = stepStates.nutrition?.status === "running";
+  const nutritionConfirmed = stepStates.nutrition?.confirmed === true;
+  const nutritionBusy = nutritionRunning || (isRunning && isNutritionStep);
 
   return (
     <div className="flex h-full w-full">
@@ -225,7 +229,10 @@ export function InternalWorkflowPage() {
         )}
 
         {ctx && activeStep !== "select" && (
-          <div className="shrink-0 flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2">
+          <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-slate-50/80 px-4 py-2">
+            <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
+              Path 1
+            </span>
             <button
               type="button"
               disabled={isRunning}
@@ -268,6 +275,7 @@ export function InternalWorkflowPage() {
                       if (confirmInsight()) {
                         const next = useWorkflowStore.getState().stepStates;
                         if (next.nutrition?.confirmed) setActiveStep("darren");
+                        else setActiveStep("nutrition");
                       }
                     }}
                   />
@@ -278,14 +286,20 @@ export function InternalWorkflowPage() {
                   <div className="min-h-0 flex-1">
                     <NutritionWorkbench
                     ctx={ctx}
-                    isRunning={nutritionRunning}
+                    isRunning={nutritionBusy}
+                    nutritionConfirmed={nutritionConfirmed}
+                    complianceReport={ctx.nutrition_compliance}
+                    complianceStatus={ctx.nutrition_compliance_status}
                     onRunNutrition={() => runStep("nutrition")}
+                    onRunComplianceCheck={() => runNutritionComplianceCheck()}
+                    onRunCopilotAction={(action, payload) =>
+                      runNutritionCopilotAction(action, payload)
+                    }
                     onUpdateDraft={updateNutritionDraft}
                     onUpdateData={updateNutritionData}
                     onConfirm={() => {
                       if (confirmNutrition()) {
-                        const next = useWorkflowStore.getState().stepStates;
-                        if (next.insight?.confirmed) setActiveStep("darren");
+                        setActiveStep("darren");
                       }
                     }}
                   />
@@ -300,6 +314,7 @@ export function InternalWorkflowPage() {
                     darrenConfirmed={darrenSelectConfirmed}
                     onRunDarren={() => runStep("darren")}
                     onUpdateDraft={updateDarrenDraft}
+                    onUpdateContext={updateContext}
                     onConfirm={() => {
                       const ok = confirmDarren();
                       if (ok) {
@@ -319,6 +334,7 @@ export function InternalWorkflowPage() {
                     darrenConfirmed={darrenDispatchConfirmed}
                     onRunDarren={() => prepareDarrenDispatchStep()}
                     onUpdateDraft={updateDarrenDraft}
+                    onUpdateContext={updateContext}
                     onConfirm={confirmDarrenDispatch}
                   />
                 )}

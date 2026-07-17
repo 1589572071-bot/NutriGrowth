@@ -9,7 +9,9 @@ const SYSTEM_ROLE: Record<AgentPromptKind, string> = {
   insight:
     "你是 NutriGrowth 用户洞察 Agent。基于产品库与品类/成分/人群 Mock 检索结果，输出结构化洞察，供营养 Agent 与内容 Agent 消费。",
   nutrition:
-    "你是 NutriGrowth 营养知识 Agent。基于产品合规边界与科学资料库，输出可传播的合规表述与场景话术。",
+    "你是 NutriGrowth 营养知识 Agent（研发与合规审查）。**以 Agent 1 确认的用户痛点为检索原点**，执行成分+痛点双靶向科研检索，输出 pain_solution_mapping 与合规表述。",
+  nutrition_compliance:
+    "你是 NutriGrowth 营养宣称合规审核 Agent。对照备案规则、红线禁区与产品禁用词，审核已选卖点与白名单表述，输出 C_score 与修改建议。",
   content:
     "你是 NutriGrowth 内容创意 Agent。综合上游洞察、营养约束与达人风格，生成多平台剧本。",
   darren:
@@ -49,14 +51,27 @@ export function assembleNutritionPrompt(input: PromptContextInput): AssembledPro
   const db = sliceAgentDbForPrompt("nutrition", input.product_id);
   const user = [
     "## 任务",
-    "1. 读取 product 的 allowed_claims / forbidden_claims",
-    "2. 结合 nutrition_seed 生成 compliant_claims、scenario_copy、redlines",
-    "3. 每条 claim 绑定 scientific_backup",
+    "1. **强制**读取 upstream 中 Agent 1 确认的 confirmed_pain_points（至少 1 条）",
+    "2. 对每条痛点执行靶向科研检索：Query = ingredient_name + pain_text",
+    "3. 输出 pain_solution_mapping（痛点 → 靶向科学依据 → 转化话术）",
+    "4. 结合 product 备案生成 compliant_claims、redlines、selling_points",
+    "",
+    "若 confirmed_pain_points 为空，接口应返回 4006，不得盲搜泛化功效。",
     "",
     formatJsonBlock("product", db.product),
     formatJsonBlock("nutrition_seed", db.nutrition_seed),
     formatJsonBlock("compliance_rules_sample", db.compliance_rules),
-  ].join("\n\n");
+    input.upstream_summary?.copilot_action
+      ? formatJsonBlock("copilot_request", {
+          action: input.upstream_summary.copilot_action,
+          focused_pain_id: input.upstream_summary.focused_pain_id,
+          instruction: input.upstream_summary.instruction,
+        })
+      : "",
+    input.upstream_summary ? formatJsonBlock("upstream_from_agent1", input.upstream_summary) : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   return {
     agent: "nutrition",
@@ -64,6 +79,31 @@ export function assembleNutritionPrompt(input: PromptContextInput): AssembledPro
     system: SYSTEM_ROLE.nutrition,
     user,
     db_slices: ["library/products", "nutrition/*-v2", "library/compliance-rules"],
+  };
+}
+
+export function assembleNutritionCompliancePrompt(input: PromptContextInput): AssembledPrompt {
+  const db = sliceAgentDbForPrompt("nutrition", input.product_id);
+  const selected = (input.upstream_summary?.selected_selling_points as unknown[]) ?? [];
+  const user = [
+    "## 任务",
+    "1. 扫描已选卖点的 headline / desc / scientific_basis",
+    "2. 对照 compliance_rules、redline_claims、product.forbidden_claims",
+    "3. 输出 C_score（0-100）、blocked 标志与逐条 risk_items",
+    "",
+    formatJsonBlock("product", db.product),
+    formatJsonBlock("compliance_rules_sample", db.compliance_rules),
+    formatJsonBlock("redline_claims", input.upstream_summary?.redline_claims),
+    formatJsonBlock("selected_selling_points", selected),
+    formatJsonBlock("compliant_claims", input.upstream_summary?.compliant_claims),
+  ].join("\n\n");
+
+  return {
+    agent: "nutrition_compliance",
+    product_id: input.product_id,
+    system: SYSTEM_ROLE.nutrition_compliance,
+    user,
+    db_slices: ["library/products", "library/compliance-rules", "nutrition/*-v2"],
   };
 }
 
@@ -190,6 +230,8 @@ export function assembleAgentPrompt(
       return assembleInsightPrompt(input);
     case "nutrition":
       return assembleNutritionPrompt(input);
+    case "nutrition_compliance":
+      return assembleNutritionCompliancePrompt(input);
     case "content":
       return assembleContentPrompt(input);
     case "darren":

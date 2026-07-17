@@ -43,18 +43,6 @@ export function resolveInternalProductProgress(
   for (const stepId of INTERNAL_STEP_ORDER) {
     const st = stepStates[stepId];
     if (!st?.confirmed) {
-      const insightDone = stepStates.insight?.confirmed;
-      const nutritionDone = stepStates.nutrition?.confirmed;
-      if (stepId === "insight" || stepId === "nutrition") {
-        if (!insightDone && !nutritionDone) {
-          return {
-            status: "in_progress",
-            label: "洞察 / 营养",
-            currentStep: stepId,
-            currentStepLabel: "用户洞察 / 营养知识",
-          };
-        }
-      }
       const name = stepLabel(stepId);
       return {
         status: "in_progress",

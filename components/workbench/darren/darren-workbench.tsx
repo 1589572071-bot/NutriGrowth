@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   allDeliveriesApproved,
   darrenTierColor,
@@ -10,12 +10,21 @@ import {
   getPrimaryKol,
   getStandbyKols,
   getSelectedVersionName,
+  mapDarrenToLegacy,
   normalizeDarrenDraft,
 } from "@/lib/darren/utils";
 import { KolDeliveryZone } from "@/components/workbench/darren/kol-delivery-zone";
 import type { KolDeliveries } from "@/lib/types/darren";
 import { getLibraryService } from "@/lib/services/library-index";
 import { buildExportMarkdown, getActiveScripts } from "@/lib/utils";
+import {
+  briefItemsToLines,
+  DEFAULT_BRIEF_LEGAL_NOTICE,
+  linesToBriefItems,
+  resolveBriefLegalNotice,
+} from "@/lib/darren/brief-edit";
+import { refreshCreatorBriefInCtx } from "@/lib/darren/utils";
+import { EditableField } from "@/components/workbench/nutrition/editable-field";
 import type { DarrenDraftState, RecommendedInfluencer } from "@/lib/types/darren";
 import type { WorkflowContext } from "@/lib/types";
 
@@ -26,6 +35,7 @@ interface DarrenWorkbenchProps {
   darrenConfirmed?: boolean;
   onRunDarren: () => void;
   onUpdateDraft: (patch: Partial<DarrenDraftState>) => void;
+  onUpdateContext: (patch: Partial<WorkflowContext>) => void;
   onConfirm: () => boolean;
 }
 
@@ -413,41 +423,120 @@ function KolPoolCard({
   );
 }
 
+function BriefBlock({
+  title,
+  tone,
+  children,
+}: {
+  title: string;
+  tone: "slate" | "brand" | "emerald" | "red";
+  children: ReactNode;
+}) {
+  const toneClass = {
+    slate: "border-slate-200 bg-slate-50/80",
+    brand: "border-brand-100 bg-brand-50/50",
+    emerald: "border-emerald-100 bg-emerald-50/40",
+    red: "border-red-100 bg-red-50/40",
+  }[tone];
+  const titleClass = {
+    slate: "text-slate-600",
+    brand: "text-brand-800",
+    emerald: "text-emerald-800",
+    red: "text-red-800",
+  }[tone];
+
+  return (
+    <div
+      className={`flex min-h-0 flex-col overflow-hidden rounded-lg border p-2.5 ${toneClass}`}
+    >
+      <p className={`shrink-0 text-[10px] font-semibold ${titleClass}`}>{title}</p>
+      <div className="mt-1.5 min-h-0 flex-1 text-[11px] leading-snug text-slate-700">{children}</div>
+    </div>
+  );
+}
+
 function CreatorBriefPanel({
   ctx,
   primaryName,
   briefId,
   briefText,
+  platform,
   onCopyBrief,
   briefCopied,
+  readOnly = false,
+  onUpdateContext,
 }: {
   ctx: WorkflowContext;
   primaryName?: string;
   briefId?: string;
   briefText?: string;
+  platform?: string;
   onCopyBrief: () => void;
   briefCopied: boolean;
+  readOnly?: boolean;
+  onUpdateContext: (patch: Partial<WorkflowContext>) => void;
 }) {
   const audience = ctx.target_audience;
-  const pains = ctx.pain_points?.slice(0, 4) ?? [];
-  const hooks = ctx.content_opportunities?.slice(0, 3) ?? [];
-  const claims = ctx.compliant_claims?.slice(0, 5) ?? [];
-  const scenarios = ctx.scenario_copy?.slice(0, 4) ?? [];
-  const forbidden = ctx.forbidden_claims?.slice(0, 6) ?? [];
+  const pains = ctx.pain_points ?? [];
+  const hooks = ctx.content_opportunities ?? [];
+  const claims = ctx.compliant_claims ?? [];
+  const scenarios = ctx.scenario_copy ?? [];
+  const forbidden = ctx.forbidden_claims ?? [];
+  const legalNotice = resolveBriefLegalNotice(ctx);
+
+  const patchAndRefresh = (patch: Partial<WorkflowContext>) => {
+    onUpdateContext(patch);
+  };
+
+  const updateAudience = (field: "segment" | "identity" | "age_range", value: string) => {
+    patchAndRefresh({
+      target_audience: {
+        segment: audience?.segment ?? "",
+        identity: audience?.identity ?? "",
+        age_range: audience?.age_range ?? "",
+        traits: audience?.traits ?? [],
+        core_needs: audience?.core_needs ?? [],
+        [field]: value,
+      },
+    });
+  };
+
+  const listFieldClass =
+    "!border-transparent !bg-transparent !shadow-none px-0 py-0 text-[11px] leading-snug focus:!border-brand-300 focus:!bg-white/80 focus:!ring-brand-100";
+
+  const emeraldFieldClass =
+    "!border-transparent !bg-transparent !shadow-none px-0 py-0 text-[11px] leading-snug focus:!border-emerald-300 focus:!bg-white/80 focus:!ring-emerald-100";
+
+  const redFieldClass =
+    "!border-transparent !bg-transparent !shadow-none px-0 py-0 text-[11px] leading-snug focus:!border-red-300 focus:!bg-white/80 focus:!ring-red-100";
+
+  const audienceLine = audience
+    ? `${audience.segment} · ${audience.identity}（${audience.age_range}）`
+    : "";
 
   return (
     <div className="overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50/40 to-white">
       <div className="border-b border-brand-100 bg-white/80 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold text-slate-900">合作 Brief</p>
+            <p className="text-sm font-semibold text-slate-900">
+              合作 Brief
+              {primaryName && (
+                <span className="ml-1.5 font-normal text-slate-600">
+                  {primaryName}
+                  {platform ? ` · ${platform}` : ""}
+                </span>
+              )}
+            </p>
             <p className="mt-1 text-[11px] text-slate-600">
-              {ctx.product_name} · 初选主推{" "}
-              <span className="font-medium">{primaryName ?? "待选定"}</span>
+              {ctx.product_name}
               {briefId && (
                 <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500">
                   {briefId}
                 </span>
+              )}
+              {!readOnly && (
+                <span className="ml-2 text-[10px] text-brand-600">· 可编辑</span>
               )}
             </p>
           </div>
@@ -461,81 +550,179 @@ function CreatorBriefPanel({
           </button>
         </div>
       </div>
-      <div className="grid gap-3 p-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-slate-100 bg-white p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            用户洞察
-          </p>
-          {audience && (
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-700">
-              {audience.segment} · {audience.identity}（{audience.age_range}）
-            </p>
-          )}
-          {pains.length > 0 && (
-            <ul className="mt-2 space-y-1">
-              {pains.map((p) => (
-                <li key={p} className="text-[11px] text-slate-700">
-                  · {p}
-                </li>
-              ))}
-            </ul>
-          )}
-          {hooks.length > 0 && (
+      <div className="grid min-h-[11rem] grid-cols-2 grid-rows-2 gap-2 p-3 sm:min-h-[12rem]">
+        <BriefBlock title="用户洞察" tone="slate">
+          {readOnly ? (
             <>
-              <p className="mt-2 text-[10px] font-medium text-slate-500">内容钩子</p>
-              <ul className="mt-1 space-y-1">
-                {hooks.map((h) => (
-                  <li key={h} className="text-[11px] text-slate-700">
-                    · {h}
-                  </li>
-                ))}
-              </ul>
+              {audienceLine && <p className="mb-1 font-medium">{audienceLine}</p>}
+              {pains.length > 0 ? (
+                <ul className="space-y-0.5">
+                  {pains.map((p) => (
+                    <li key={p}>· {p}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-slate-400">—</p>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="mb-1.5 flex flex-wrap items-center gap-0.5 font-medium">
+                <EditableField
+                  value={audience?.segment ?? ""}
+                  onSave={(v) => updateAudience("segment", v)}
+                  inline
+                  placeholder="人群标签"
+                />
+                <span className="text-slate-400">·</span>
+                <EditableField
+                  value={audience?.identity ?? ""}
+                  onSave={(v) => updateAudience("identity", v)}
+                  inline
+                  placeholder="身份"
+                />
+                <span className="text-slate-400">（</span>
+                <EditableField
+                  value={audience?.age_range ?? ""}
+                  onSave={(v) => updateAudience("age_range", v)}
+                  inline
+                  placeholder="年龄段"
+                />
+                <span className="text-slate-400">）</span>
+              </div>
+              <EditableField
+                value={briefItemsToLines(pains)}
+                onSave={(text) => patchAndRefresh({ pain_points: linesToBriefItems(text) })}
+                multiline
+                rows={4}
+                placeholder="每行一条痛点"
+                className={listFieldClass}
+              />
             </>
           )}
-        </div>
-        <div className="space-y-3">
-          <div className="rounded-lg border border-emerald-100 bg-emerald-50/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-              营养 · 可表述
-            </p>
-            <ul className="mt-2 space-y-1">
-              {claims.map((c) => (
-                <li key={c} className="text-[11px] text-slate-700">
-                  ✓ {c}
-                </li>
-              ))}
-            </ul>
-            {scenarios.length > 0 && (
-              <>
-                <p className="mt-2 text-[10px] font-medium text-emerald-800">场景话术</p>
-                <ul className="mt-1 space-y-1">
+        </BriefBlock>
+
+        <BriefBlock title="内容钩子" tone="brand">
+          {readOnly ? (
+            hooks.length > 0 ? (
+              <ul className="space-y-0.5">
+                {hooks.map((h) => (
+                  <li key={h}>· {h}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-slate-400">—</p>
+            )
+          ) : (
+            <EditableField
+              value={briefItemsToLines(hooks)}
+              onSave={(text) =>
+                patchAndRefresh({ content_opportunities: linesToBriefItems(text) })
+              }
+              multiline
+              rows={5}
+              placeholder="每行一条内容钩子"
+              className={listFieldClass}
+            />
+          )}
+        </BriefBlock>
+
+        <BriefBlock title="可表述 · 场景话术" tone="emerald">
+          {readOnly ? (
+            <>
+              {claims.length > 0 ? (
+                <ul className="space-y-0.5">
+                  {claims.map((c) => (
+                    <li key={c}>✓ {c}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-slate-400">—</p>
+              )}
+              {scenarios.length > 0 && (
+                <ul className="mt-1.5 space-y-0.5 border-t border-emerald-100/80 pt-1.5">
                   {scenarios.map((s) => (
-                    <li key={s} className="text-[11px] text-slate-700">
-                      · {s}
+                    <li key={s}>· {s}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <>
+              <EditableField
+                value={briefItemsToLines(claims)}
+                onSave={(text) =>
+                  patchAndRefresh({ compliant_claims: linesToBriefItems(text) })
+                }
+                multiline
+                rows={3}
+                placeholder="每行一条可表述（✓）"
+                className={emeraldFieldClass}
+              />
+              <div className="mt-1.5 border-t border-emerald-100/80 pt-1.5">
+                <EditableField
+                  value={briefItemsToLines(scenarios)}
+                  onSave={(text) => patchAndRefresh({ scenario_copy: linesToBriefItems(text) })}
+                  multiline
+                  rows={3}
+                  placeholder="每行一条场景话术（·）"
+                  className={emeraldFieldClass}
+                />
+              </div>
+            </>
+          )}
+        </BriefBlock>
+
+        <BriefBlock title="严禁涉及" tone="red">
+          {readOnly ? (
+            <>
+              {forbidden.length > 0 ? (
+                <ul className="space-y-0.5">
+                  {forbidden.map((c) => (
+                    <li key={c} className="flex gap-1">
+                      <span className="text-red-400">✕</span>
+                      {c}
                     </li>
                   ))}
                 </ul>
-              </>
-            )}
-          </div>
-          <div className="rounded-lg border border-red-100 bg-red-50/30 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">
-              严禁涉及
-            </p>
-            <ul className="mt-2 space-y-1">
-              {forbidden.map((c) => (
-                <li key={c} className="flex gap-1.5 text-[11px] text-slate-700">
-                  <span className="text-red-400">✕</span>
-                  {c}
-                </li>
-              ))}
-              <li className="flex gap-1.5 text-[11px] text-slate-700">
-                <span className="text-red-400">!</span>
-                必须标注：保健食品不是药物，不能代替药物治疗疾病
-              </li>
-            </ul>
-          </div>
-        </div>
+              ) : (
+                <p className="text-slate-400">—</p>
+              )}
+              <p className="mt-1.5 text-[10px] text-red-700/90">必须标注：{legalNotice}</p>
+            </>
+          ) : (
+            <>
+              <EditableField
+                value={briefItemsToLines(forbidden)}
+                onSave={(text) =>
+                  patchAndRefresh({ forbidden_claims: linesToBriefItems(text) })
+                }
+                multiline
+                rows={3}
+                placeholder="每行一条严禁表述"
+                className={redFieldClass}
+              />
+              <div className="mt-1.5 flex items-start gap-1 border-t border-red-100/80 pt-1.5">
+                <span className="shrink-0 text-red-400">!</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] text-red-700/80">必须标注</p>
+                  <EditableField
+                    value={legalNotice}
+                    onSave={(text) =>
+                      patchAndRefresh({
+                        brief_legal_notice: text || DEFAULT_BRIEF_LEGAL_NOTICE,
+                      })
+                    }
+                    multiline
+                    rows={2}
+                    placeholder={DEFAULT_BRIEF_LEGAL_NOTICE}
+                    className={redFieldClass}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </BriefBlock>
       </div>
     </div>
   );
@@ -675,6 +862,7 @@ export function DarrenWorkbench({
   darrenConfirmed = false,
   onRunDarren,
   onUpdateDraft,
+  onUpdateContext,
   onConfirm,
 }: DarrenWorkbenchProps) {
   const isSelect = mode === "select";
@@ -749,6 +937,20 @@ export function DarrenWorkbench({
   const handleQuotation = () => {
     setQuotationSent(true);
     onUpdateDraft({ quotation_sent: true });
+  };
+
+  const handleBriefContextUpdate = (patch: Partial<WorkflowContext>) => {
+    const draft = normalizeDarrenDraft(ctx.darren_draft);
+    const nextCtx: WorkflowContext = { ...ctx, ...patch };
+    const refreshed = refreshCreatorBriefInCtx(nextCtx);
+    const merged = refreshed
+      ? {
+          ...patch,
+          darren_data: refreshed.darren_data,
+          ...mapDarrenToLegacy(refreshed.darren_data, draft),
+        }
+      : patch;
+    onUpdateContext(merged);
   };
 
   const handleCopyBrief = async () => {
@@ -955,10 +1157,13 @@ export function DarrenWorkbench({
               <CreatorBriefPanel
                 ctx={ctx}
                 primaryName={primary?.kol_name}
+                platform={data?.tags_summary.platform}
                 briefId={ctx.brief_id ?? data?.brief_id}
                 briefText={ctx.darren_brief ?? data?.brief}
                 onCopyBrief={handleCopyBrief}
                 briefCopied={copiedBrief}
+                readOnly={darrenConfirmed}
+                onUpdateContext={handleBriefContextUpdate}
               />
             )}
           </>

@@ -92,6 +92,18 @@
         "audience_fit": ["职场高知妈妈"],
         "platform": ["小红书"]
       }
+    },
+    {
+      "id": "sp_04",
+      "level": "P1",
+      "headline": "换季必备，增强免疫力",
+      "desc": "Demo 可选卖点：勾选后运行合规审核可演示红线拦截（超出备案功效）。",
+      "scientific_basis": "超出备案范围 · 需改写",
+      "tags": {
+        "related_ingredient": ["钙", "铁", "锌"],
+        "audience_fit": ["精致中产宝妈"],
+        "platform": ["抖音"]
+      }
     }
   ],
   "scientific_backup": [

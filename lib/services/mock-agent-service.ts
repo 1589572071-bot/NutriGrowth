@@ -3,6 +3,11 @@ import { runDarrenMatchEngine } from "@/lib/darren/match-engine";
 import { initDarrenDraft, getPrimaryKol, mapDarrenToLegacy } from "@/lib/darren/utils";
 import { DEFAULT_DARREN_FILTER } from "@/lib/types/darren";
 import { initNutritionDraft, mapNutritionToLegacy } from "@/lib/nutrition/utils";
+import {
+  getConfirmedPainPoints,
+  NutritionAgentInputError,
+  runPainSolutionTargetedRetrieval,
+} from "@/lib/nutrition/pain-solution-engine";
 import { buildUpstreamTags, initContentDraft, mapContentToLegacy } from "@/lib/content/utils";
 import { initInsightDraft, mapInsightToLegacy, productToTags } from "@/lib/insight/utils";
 import { hasViolationKeywords } from "@/lib/compliance/keyword-matcher";
@@ -53,18 +58,34 @@ function buildInsightOutput(ctx: WorkflowContext): InsightOutput {
 }
 
 function buildNutritionOutput(ctx: WorkflowContext): NutritionOutput {
+  const confirmedPains = getConfirmedPainPoints(ctx);
+  const hooks =
+    ctx.insight_confirmed?.confirmed_hook_ids?.map((id) => {
+      const hook = ctx.insight_data?.content_hooks.find((h) => h.id === id);
+      return hook ? { id: hook.id, text: hook.text, related_pain_id: hook.related_pain_id } : null;
+    }).filter(Boolean) ?? [];
+
   const prompt = assembleAgentPrompt("nutrition", {
     product_id: ctx.product_id,
     product_name: ctx.product_name,
     category: ctx.category,
     upstream_summary: {
-      audience_tags: ctx.audience_tags,
-      pain_points: ctx.pain_points?.slice(0, 3),
+      confirmed_pain_points: confirmedPains.map((p) => ({
+        pain_id: p.id,
+        text: p.text,
+        emotion: p.emotion,
+        related_ingredient: p.tags.related_ingredient,
+      })),
+      confirmed_audience_tags: ctx.insight_confirmed?.confirmed_audience_tags,
+      content_hooks: hooks,
+      product_tags: ctx.product_tags,
+      retrieval_mode: "TARGETED_BY_PAIN",
     },
   });
   tracePrompt(prompt);
 
-  const data = getAgentDbNutrition(ctx.product_id);
+  const base = getAgentDbNutrition(ctx.product_id);
+  const data = runPainSolutionTargetedRetrieval(ctx, base);
   const draft = initNutritionDraft(data);
   return { ...mapNutritionToLegacy(data, draft), data };
 }
@@ -89,6 +110,7 @@ function buildContentOutput(ctx: WorkflowContext): ContentOutput {
       upstream_tags: [...upstream, ...kolTags],
       darren_style: ctx.darren_style,
       optimization_feedback: ctx.optimization_feedback?.kol_script_attribution?.content_generation_bias,
+      pain_solution_mapping: ctx.nutrition_data?.pain_solution_mapping,
     },
   });
   tracePrompt(prompt);
@@ -126,7 +148,14 @@ export class MockAgentService implements AgentService {
 
   async runNutrition(ctx: WorkflowContext): Promise<NutritionOutput> {
     await randomDelay();
-    return buildNutritionOutput(ctx);
+    try {
+      return buildNutritionOutput(ctx);
+    } catch (e) {
+      if (e instanceof NutritionAgentInputError) {
+        throw e;
+      }
+      throw e;
+    }
   }
 
   async runCompliance(

@@ -209,6 +209,8 @@ export interface WorkflowContext {
   /** Agent 2 V2 */
   nutrition_data?: import("@/lib/types/nutrition").NutritionData;
   nutrition_draft?: import("@/lib/types/nutrition").NutritionDraftState;
+  nutrition_compliance?: import("@/lib/types/nutrition").NutritionComplianceReport;
+  nutrition_compliance_status?: import("@/lib/types/nutrition").NutritionComplianceStatus;
 
   /** Agent 3 V2 */
   content_data?: import("@/lib/types/content").ContentData;
@@ -235,6 +237,8 @@ export interface WorkflowContext {
   recommended_darrens?: RecommendedDarren[];
   darren_brief?: string;
   brief_id?: string;
+  /** 合作 Brief 强制合规底条（达人创作必读） */
+  brief_legal_notice?: string;
 
   /** Agent 5 V2 */
   darren_data?: import("@/lib/types/darren").DarrenData;

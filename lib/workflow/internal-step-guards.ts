@@ -9,8 +9,11 @@ export function canAccessInternalStep(
     case "select":
       return true;
     case "insight":
-    case "nutrition":
       return stepStates.select?.status === "done";
+    case "nutrition":
+      return (
+        stepStates.select?.status === "done" && stepStates.insight?.confirmed === true
+      );
     case "darren":
       return (
         stepStates.insight?.confirmed === true &&
@@ -31,8 +34,10 @@ export function getInternalStepLockReason(
 
   switch (step) {
     case "insight":
-    case "nutrition":
       return "请先选择产品";
+    case "nutrition":
+      if (stepStates.select?.status !== "done") return "请先选择产品";
+      return "请先确认用户洞察";
     case "darren":
       if (!stepStates.insight?.confirmed && !stepStates.nutrition?.confirmed) {
         return "请先确认用户洞察与营养知识";
@@ -51,12 +56,8 @@ export function resolveFallbackInternalStep(
   stepStates: Partial<Record<WorkflowStep, StepState>>
 ): WorkflowStep {
   if (stepStates.select?.status !== "done") return "select";
-  if (!stepStates.insight?.confirmed || !stepStates.nutrition?.confirmed) {
-    if (stepStates.nutrition?.confirmed && !stepStates.insight?.confirmed) {
-      return "nutrition";
-    }
-    return "insight";
-  }
+  if (!stepStates.insight?.confirmed) return "insight";
+  if (!stepStates.nutrition?.confirmed) return "nutrition";
   if (!stepStates.darren?.confirmed) return "darren";
   return "darren_confirm";
 }

@@ -1,6 +1,7 @@
 export type AgentPromptKind =
   | "insight"
   | "nutrition"
+  | "nutrition_compliance"
   | "content"
   | "darren"
   | "review"

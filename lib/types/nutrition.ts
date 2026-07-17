@@ -62,6 +62,26 @@ export interface NutritionTagsSummary {
   total_references: number;
 }
 
+export type PainSolutionConfidenceLabel = "HIGH" | "MEDIUM" | "LOW";
+export type NutritionRetrievalMode = "TARGETED_BY_PAIN" | "BLIND";
+
+export interface TargetedScientificEvidence {
+  source_title: string;
+  citation_id: string;
+  summary: string;
+}
+
+export interface PainSolutionMapping {
+  pain_id: string;
+  pain_text: string;
+  query_ingredients: string[];
+  targeted_scientific_evidence: TargetedScientificEvidence;
+  translated_selling_point: string;
+  confidence_score: number;
+  confidence_label: PainSolutionConfidenceLabel;
+  related_selling_point_id?: string;
+}
+
 export interface NutritionData {
   compliant_claims: CompliantClaim[];
   redline_claims: RedlineClaim[];
@@ -73,11 +93,36 @@ export interface NutritionData {
   generated_at: string;
   tags_summary: NutritionTagsSummary;
   warnings?: string[];
+  /** 痛点—科学依据映射矩阵（Agent 1 → Agent 2 靶向检索输出） */
+  pain_solution_mapping?: PainSolutionMapping[];
+  retrieval_mode?: NutritionRetrievalMode;
+  pain_count_processed?: number;
+  mapping_coverage_rate?: number;
 }
 
 export interface NutritionDraftState {
   selected_selling_point_ids: string[];
   feedback_by_sp: Record<string, "positive" | "negative" | undefined>;
+}
+
+export type NutritionComplianceStatus = "pending" | "passed" | "blocked";
+
+export interface NutritionComplianceHit {
+  id: string;
+  source: "selling_point" | "compliant_claim" | "redline";
+  source_id: string;
+  source_label: string;
+  keyword: string;
+  level: "high" | "medium" | "low";
+  category: string;
+  suggestion: string;
+}
+
+export interface NutritionComplianceReport {
+  score: number;
+  blocked: boolean;
+  hits: NutritionComplianceHit[];
+  checked_at: string;
 }
 
 export const DEFAULT_NUTRITION_DRAFT: NutritionDraftState = {

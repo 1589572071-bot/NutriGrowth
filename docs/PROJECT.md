@@ -21,7 +21,7 @@
 |------|------|---------|
 | `/workflow/internal` | 内部协同（Path 1 · 5 步） | **本文 §3 完整规格** |
 | `/creator` | 达人创作台（Path 2） | §3 协同桥 |
-| `/analytics` | 效果数据看盘（Path 3） | 待跟进 |
+| `/analytics` | 效果数据复盘（Path 3） | §7 摘要 |
 | `/library` | 知识库中枢 | §5 摘要 |
 
 ---
@@ -74,6 +74,7 @@ flowchart TD
 | 洞察确认 | 未勾选 ≥1 个人群 | 阻断，`error` 提示 |
 | 洞察确认 | `confidence_overall ≤ 60` | UI 警示，仍须勾选人群 |
 | 营养确认 | 未勾选 ≥1 条卖点 | 阻断 |
+| 营养确认 | `nutrition_compliance_status !== "passed"` | 阻断，需先完成宣称合规审核 |
 | 达人初选运行 | 营养步未完成 | `runStep("darren")` 管道顺序阻断 |
 | 达人初选确认 | 未设 `primary_kol_id` | 阻断 |
 | 内容运行 | `darren` 未 confirmed | `runStep("content")` 阻断 |
@@ -271,12 +272,47 @@ Status:   501 占位 → 当前走 MockAgentService
 
 ---
 
-### 3.6 Step 2 · 营养知识 Agent
+### 3.6 Step 2 · 营养知识 Agent（研发与合规审查）
 
-- **定位**：将备案转化为「允许表述 + 严禁词 + 场景卖点 + 科学依据」；**不单独走合规门禁**，作为内容 Agent 硬约束
-- **负责人**：品牌 / 产品运营
-- **上游**：`insight_confirmed`、产品备案（知识库产品库）
-- **下游**：`forbidden_claims` / `scenario_copy` → 内容创意、合规词扫描白名单
+- **定位**：以 **Agent 1 确认痛点为检索原点**，执行成分+痛点双靶向科研检索，输出 `pain_solution_mapping`；并将备案转化为合规表述与场景卖点。含 **宣称级合规预审核（硬门禁）**。
+- **负责人**：品牌 / 产品运营（编辑）/ 合规（宣称审核）
+- **上游（强制）**：`insight_confirmed.confirmed_pain_point_ids`（≥1）、`product_tags`、产品备案
+- **下游**：`pain_solution_mapping` / `forbidden_claims` / `scenario_copy` → 内容创意
+
+#### Agent 1 → Agent 2 强制数据契约
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `confirmed_pain_point_ids` | ✅ | 来自 `insight_confirmed`，至少 1 条 |
+| `confirmed_audience_tags` | ✅ | 调整科学依据表达语气 |
+| `confirmed_hook_ids` | ✅ | 确保与钩子方向一致 |
+| `product_tags.ingredient` | ✅ | 构造 `ingredient + pain_text` 检索 Query |
+
+无痛点确认时 `runNutrition` 返回 **`4006`**：`缺少 Agent 1 确认的痛点数据，无法执行靶向检索`。
+
+#### 痛点驱动型检索
+
+| 模式 | 输入 | 输出 |
+|------|------|------|
+| 盲搜（废弃） | 仅成分 | 泛化功效，易与脚本痛点割裂 |
+| **靶向（默认）** | 成分 + 痛点 text | `pain_solution_mapping` 矩阵 |
+
+引擎：`lib/nutrition/pain-solution-engine.ts` · Mock 模板：`mock/agent-db/nutrition/pain-solution-templates.json`
+
+#### 合规分层
+
+| 层级 | 步骤 | 审核对象 | 门禁 |
+|------|------|----------|------|
+| 宣称级 | 营养 Tab · 合规子 Tab | 已选卖点 + 白名单表述 | **硬门禁**：`confirmNutrition()` 需 `nutrition_compliance_status === "passed"` |
+| 剧本级 | 内容步 · 合规嵌入 | 全部分镜剧本 | 内容步硬门禁（不变） |
+
+#### 工作台子 Tab
+
+| 子 Tab | 职责 |
+|--------|------|
+| 知识图谱 | **痛点—科学依据关联看板**、宣称边界、成分矩阵、证据链；右侧 Nutri-Copilot 牵线 |
+| 卖点话术 | 备案允许 / 严禁词 / 场景卖点编辑与勾选 |
+| 合规审核 | C_score、风险项列表、「运行宣称合规审核」 |
 
 #### 数据 Schema
 
@@ -291,6 +327,16 @@ Status:   501 占位 → 当前走 MockAgentService
 | `ocr_ingredients[]` | string[] | 成分 OCR 条 |
 | `confidence_overall` | number | 整体置信度 |
 | `knowledge_id` | string | 知识卡片 ID |
+| `pain_solution_mapping[]` | PainSolutionMapping | 痛点 → 靶向科学依据 → 转化话术 |
+| `retrieval_mode` | string | `TARGETED_BY_PAIN` |
+| `mapping_coverage_rate` | number | 映射覆盖率 0–1 |
+
+**WorkflowContext 扩展**
+
+| 字段 | 说明 |
+|------|------|
+| `nutrition_compliance` | `NutritionComplianceReport`（C_score、hits、blocked） |
+| `nutrition_compliance_status` | `pending` \| `passed` \| `blocked` |
 
 **严禁词编辑**：UI 单文本框，每行一词 → `parseRedlineText()` 写回 `redline_claims[]`
 
@@ -307,15 +353,23 @@ Status:   501 占位 → 当前走 MockAgentService
 
 1. Agent 设置可跳转产品库
 2.「运行营养 Agent」
-3. 左：备案允许表述（可编辑）｜ 右：严禁涉及表述（文本框，每行一词）
-4. 勾选场景化卖点 · 查看引用源
-5.「确认营养知识」→ 至少 1 条卖点
+3. **知识图谱**：查看宣称边界 / 成分矩阵 / 证据链
+4. **卖点话术**：编辑备案允许表述与严禁词，勾选 P0 卖点（默认 P0 全选，首次审核可通过）
+5. **合规审核**：「运行宣称合规审核」→ C_score 通过后可点「确认并沉淀百科」
+6. Demo 拦截：勾选 P1「增强免疫力」卖点后重跑审核，演示红线拦截
 
 #### 前端组件
 
 | 组件 | 路径 |
 |------|------|
 | 主工作台 | `components/workbench/nutrition/nutrition-workbench.tsx` |
+| 宣称边界图 | `components/workbench/nutrition/claim-boundary-chart.tsx` |
+| 成分-宣称矩阵 | `components/workbench/nutrition/ingredient-claim-matrix.tsx` |
+| 证据链 | `components/workbench/nutrition/evidence-chain-panel.tsx` |
+| 合规面板 | `components/workbench/nutrition/nutrition-compliance-panel.tsx` |
+| 痛点—科学依据看板 | `components/workbench/nutrition/pain-solution-mapping-board.tsx` |
+| Nutri-Copilot 牵线 | `components/workbench/nutrition/nutrition-copilot-panel.tsx` |
+| 靶向检索引擎 | `lib/nutrition/pain-solution-engine.ts` |
 | 解析工具 | `lib/nutrition/utils.ts`（`redlineClaimsToText` / `parseRedlineText`） |
 
 #### 后端 API
@@ -331,16 +385,17 @@ Status:   501 占位
 
 | 项 | 策略 |
 |----|------|
-| 数据源 | `mock/nutrition/{product_id}-v2.json` |
+| 数据源 | `mock/agent-db/nutrition/{product_id}-v2.json` |
 | 未知 product_id | 回退 `ntl-calcium-iron-zinc-v2.json` |
 | 草稿初始化 | `initNutritionDraft()` 默认勾选全部 P0 卖点 |
-| 严禁词为空 | `forbidden_claims` 为空数组，合规仅依赖词库 |
+| 合规扫描 | `runNutritionClaimComplianceCheck()` 对照 `compliance-rules` + 红线 + 产品禁用词 |
+| 编辑后 | 重置 `nutrition_compliance_status` 为 `pending`，需重新审核 |
 
 ---
 
 ### 3.7 Step 3 · 内容创意 Agent（含合规子流程）
 
-- **定位**：基于洞察 + 营养约束生成多平台多版本剧本；**合规审核嵌入本步**，为唯一硬门禁
+- **定位**：基于洞察 + 营养约束生成多平台多版本剧本；**剧本级合规审核嵌入本步**（与营养步宣称级预审核分层）
 - **负责人**：内容运营（创意）/ 合规审核（法务）
 - **上游**：`insight_confirmed`、`forbidden_claims`、`scenario_copy`、`platform`、`darren_style`、`reference_asset_id`
 - **下游**：`generated_scripts` → 合规审核 → 达人匹配 Brief
@@ -664,9 +719,25 @@ Path A 运行时依赖四库（详见 [ARCHITECTURE.md](./ARCHITECTURE.md) §5�
 
 ---
 
-## 7. Path C · 增长闭环（待跟进）
+## 7. Path 3 · 效果复盘与三 Path 闭环
 
-独立入口 `/demo/closed-loop`，效果复盘 Agent 占位演示。详细规格将在后续版本补充。
+**路由**：`/analytics` · 组件 [`app/analytics/page.tsx`](../app/analytics/page.tsx)
+
+**闭环链路**：Path 1 内部协同（选品 → 洞察 → 营养 → 达人初选 → 交付审核）→ Path 2 达人创作提交 → Path 1 交付审核 → **Path 3 本页复盘** → `cross_link_actions` 设计回写 Path 1 下轮（洞察 / 达人权重 / 剧本模板）。
+
+**Demo SKU**：与 Path 1 选品、一键跑通对齐，主推 **诺特兰德钙铁锌直饮包**（`ntl-calcium-iron-zinc`），读取 `mock/agent-db/analytics/company-dashboard.json` Q2 投放 Mock。
+
+**数据流**：
+
+| 环节 | 说明 |
+|------|------|
+| 产品对齐 | Path 3 默认钙铁锌；若 Path 1 已选品（Zustand persist），自动同步 `product_id` |
+| 复盘引擎 | `lib/review/attribution-engine.ts` → `ReviewOutput`（含 `kol_script_attribution`、`cross_link_actions`） |
+| 下轮消费（设计） | `WorkflowContext.optimization_feedback?: ReviewOutput`；content/darren Agent prompt 已预留读取（Mock 演示文案闭环，UI 不写「已真实写回」） |
+
+**UI 三区块 Path 话术**：Path 1 顶栏一键跑通条 · Path 3 头部六步步骤条 · 复盘联动「Path 3 → Path 1」区块（见 [`lib/demo/path-chain-copy.ts`](../lib/demo/path-chain-copy.ts)）。
+
+> 历史入口 `/demo/closed-loop` 可保留占位；主 Demo 以 `/analytics` 为准。
 
 ---
 

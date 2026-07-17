@@ -16,6 +16,14 @@ import {
 } from "@/lib/insight/utils";
 import { initNutritionDraft, mapNutritionToLegacy } from "@/lib/nutrition/utils";
 import {
+  executeNutritionCopilotAction,
+  type NutritionCopilotActionId,
+  type NutritionCopilotPayload,
+} from "@/lib/nutrition/copilot-actions";
+import { runNutritionClaimComplianceCheck } from "@/lib/nutrition/claim-compliance";
+import { NutritionAgentInputError } from "@/lib/nutrition/pain-solution-engine";
+import { assembleNutritionCompliancePrompt, assembleNutritionPrompt, tracePrompt } from "@/lib/prompts";
+import {
   buildUpstreamTags,
   initContentDraft,
   mapContentToLegacy,
@@ -93,6 +101,11 @@ interface WorkflowStore {
   confirmInsight: () => boolean;
   updateNutritionDraft: (patch: Partial<NutritionDraftState>) => void;
   updateNutritionData: (updater: (data: NutritionData) => NutritionData) => void;
+  runNutritionCopilotAction: (
+    action: NutritionCopilotActionId,
+    payload?: NutritionCopilotPayload
+  ) => Promise<string | null>;
+  runNutritionComplianceCheck: () => Promise<boolean>;
   confirmNutrition: () => boolean;
   updateContentDraft: (patch: Partial<ContentDraftState>) => void;
   updateContentData: (updater: (data: ContentData) => ContentData) => void;
@@ -300,6 +313,8 @@ export const useWorkflowStore = create<WorkflowStore>()(
           ctx: {
             ...ctx,
             nutrition_draft: draft,
+            nutrition_compliance: undefined,
+            nutrition_compliance_status: "pending",
             ...(legacy ?? {}),
             updated_at: new Date().toISOString(),
           },
@@ -316,11 +331,122 @@ export const useWorkflowStore = create<WorkflowStore>()(
           ctx: {
             ...ctx,
             nutrition_data: next,
+            nutrition_compliance: undefined,
+            nutrition_compliance_status: "pending",
             ...legacy,
             updated_at: new Date().toISOString(),
           },
         });
         get().addLog("营养知识", "已手动编辑营养知识内容", "info");
+      },
+
+      runNutritionCopilotAction: async (action, payload = {}) => {
+        const ctx = get().ctx;
+        if (!ctx?.nutrition_data) {
+          set({ error: "请先生成营养知识卡片" });
+          return null;
+        }
+
+        set({ isRunning: true, error: null });
+        await new Promise((r) => setTimeout(r, 600));
+
+        tracePrompt(
+          assembleNutritionPrompt({
+            product_id: ctx.product_id,
+            product_name: ctx.product_name,
+            upstream_summary: {
+              copilot_action: action,
+              focused_pain_id: payload.painId,
+              instruction: payload.instruction,
+              chat_refs: payload.refs,
+              confirmed_pain_point_ids: ctx.insight_confirmed?.confirmed_pain_point_ids,
+            },
+          })
+        );
+
+        try {
+          const result = executeNutritionCopilotAction(ctx, action, payload);
+          const draft = ctx.nutrition_draft ?? initNutritionDraft(result.data);
+          const legacy = mapNutritionToLegacy(result.data, draft);
+          set({
+            ctx: {
+              ...get().ctx!,
+              nutrition_data: result.data,
+              nutrition_compliance: undefined,
+              nutrition_compliance_status: "pending",
+              ...legacy,
+              updated_at: new Date().toISOString(),
+            },
+            isRunning: false,
+          });
+          get().addLog("营养助手", result.message, "success");
+          return result.message;
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "营养助手执行失败";
+          set({ isRunning: false, error: message });
+          get().addLog("营养助手", message, "error");
+          return null;
+        }
+      },
+
+      runNutritionComplianceCheck: async () => {
+        const ctx = get().ctx;
+        if (!ctx?.nutrition_data) {
+          set({ error: "请先生成营养知识卡片" });
+          return false;
+        }
+        const draft = ctx.nutrition_draft ?? initNutritionDraft(ctx.nutrition_data);
+        if (draft.selected_selling_point_ids.length === 0) {
+          set({ error: "请至少勾选 1 条卖点后再审核" });
+          return false;
+        }
+
+        set({ isRunning: true, error: null });
+        await new Promise((r) => setTimeout(r, 600));
+
+        const selectedPoints = ctx.nutrition_data.selling_points.filter((sp) =>
+          draft.selected_selling_point_ids.includes(sp.id)
+        );
+        tracePrompt(
+          assembleNutritionCompliancePrompt({
+            product_id: ctx.product_id,
+            product_name: ctx.product_name,
+            upstream_summary: {
+              selected_selling_points: selectedPoints,
+              compliant_claims: ctx.nutrition_data.compliant_claims,
+              redline_claims: ctx.nutrition_data.redline_claims,
+            },
+          })
+        );
+
+        const report = runNutritionClaimComplianceCheck(
+          ctx.nutrition_data,
+          draft,
+          ctx.product_id
+        );
+        const status = report.blocked ? "blocked" : "passed";
+
+        set({
+          ctx: {
+            ...get().ctx!,
+            nutrition_compliance: report,
+            nutrition_compliance_status: status,
+            updated_at: new Date().toISOString(),
+          },
+          isRunning: false,
+        });
+
+        get().addLog(
+          "营养合规",
+          `宣称审核完成 · C_score ${report.score}${report.blocked ? " · 存在高风险表述" : " · 可沉淀"}`,
+          report.blocked ? "error" : "success"
+        );
+
+        if (report.blocked) {
+          set({ error: "宣称合规审核未通过，请修改后重新审核" });
+          return false;
+        }
+        return true;
       },
 
       confirmNutrition: () => {
@@ -332,6 +458,14 @@ export const useWorkflowStore = create<WorkflowStore>()(
         const draft = ctx.nutrition_draft ?? initNutritionDraft(ctx.nutrition_data);
         if (draft.selected_selling_point_ids.length === 0) {
           set({ error: "请至少勾选 1 条卖点" });
+          return false;
+        }
+        if (ctx.nutrition_compliance_status !== "passed") {
+          set({ error: "请先完成宣称合规审核并通过" });
+          return false;
+        }
+        if (ctx.nutrition_compliance?.blocked) {
+          set({ error: "宣称合规审核未通过，无法沉淀" });
           return false;
         }
         const legacy = mapNutritionToLegacy(ctx.nutrition_data, draft);
@@ -781,7 +915,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
           stepStates: {
             ...get().stepStates,
             insight: { status: "running" },
-            nutrition: { status: "running" },
           },
           activeStep: "insight",
         });
@@ -790,14 +923,14 @@ export const useWorkflowStore = create<WorkflowStore>()(
         const base = { ...get().ctx! };
 
         try {
-          get().addLog("系统", "并行启动：用户洞察 + 营养知识 Agent", "info");
+          get().addLog(
+            "系统",
+            "启动用户洞察 Agent · 营养 Agent 将在洞察确认后以痛点靶向模式运行",
+            "info"
+          );
           get().addLog("用户洞察 Agent", "标签驱动三路检索：品类 / 成分 / 人群…");
-          get().addLog("营养知识 Agent", "正在转化合规表述约束与场景话术…");
 
-          const [insightOut, nutritionOut] = await Promise.all([
-            service.runInsight(base),
-            service.runNutrition(base),
-          ]);
+          const insightOut = await service.runInsight(base);
 
           let updated = { ...base };
 
@@ -815,31 +948,9 @@ export const useWorkflowStore = create<WorkflowStore>()(
             current_step: 2,
           };
 
-          const nutritionData = nutritionOut.data;
-          const nutritionDraft = nutritionData ? initNutritionDraft(nutritionData) : undefined;
-          const nutritionLegacy =
-            nutritionData && nutritionDraft
-              ? mapNutritionToLegacy(nutritionData, nutritionDraft)
-              : nutritionOut;
-          updated = {
-            ...updated,
-            nutrition_data: nutritionData,
-            nutrition_draft: nutritionDraft,
-            compliant_claims: nutritionLegacy.compliant_claims,
-            forbidden_claims: nutritionLegacy.forbidden_claims,
-            scenario_copy: nutritionLegacy.scenario_copy,
-            scientific_backup: nutritionLegacy.scientific_backup,
-            current_step: 3,
-          };
-
           get().addLog(
             "用户洞察 Agent",
-            `洞察完成 · 整体置信度 ${insightOut.data?.confidence_overall ?? "-"}%`,
-            "success"
-          );
-          get().addLog(
-            "营养知识 Agent",
-            `营养知识卡片生成完成 · 置信度 ${nutritionData?.confidence_overall ?? "-"}%`,
+            `洞察完成 · 整体置信度 ${insightOut.data?.confidence_overall ?? "-"}% · 请确认痛点后运行营养 Agent`,
             "success"
           );
 
@@ -849,7 +960,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
             stepStates: {
               ...get().stepStates,
               insight: { status: "done", confirmed: false },
-              nutrition: { status: "done", confirmed: false },
             },
             isRunning: false,
           });
@@ -862,7 +972,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
             stepStates: {
               ...get().stepStates,
               insight: { status: "error" },
-              nutrition: { status: "error" },
             },
           });
         }
@@ -881,6 +990,10 @@ export const useWorkflowStore = create<WorkflowStore>()(
         if (step === "insight" || step === "nutrition") {
           if (stepStates.select?.status !== "done") {
             set({ error: "请先选择产品" });
+            return;
+          }
+          if (step === "nutrition" && !stepStates.insight?.confirmed) {
+            set({ error: "请先确认用户洞察" });
             return;
           }
         } else if (step === "darren") {
@@ -960,7 +1073,13 @@ export const useWorkflowStore = create<WorkflowStore>()(
           }
 
           if (step === "nutrition") {
-            get().addLog("营养知识 Agent", "正在转化合规表述约束与场景话术…");
+            if (!updated.insight_confirmed?.confirmed_pain_point_ids?.length) {
+              throw new NutritionAgentInputError();
+            }
+            get().addLog(
+              "营养知识 Agent",
+              "靶向模式：成分 + Agent 1 确认痛点 → pain_solution_mapping…"
+            );
             const out = await service.runNutrition(updated);
             const data = out.data;
             const draft = data ? initNutritionDraft(data) : undefined;
@@ -969,6 +1088,8 @@ export const useWorkflowStore = create<WorkflowStore>()(
               ...updated,
               nutrition_data: data,
               nutrition_draft: draft,
+              nutrition_compliance: undefined,
+              nutrition_compliance_status: "pending",
               compliant_claims: legacy.compliant_claims,
               forbidden_claims: legacy.forbidden_claims,
               scenario_copy: legacy.scenario_copy,
@@ -977,7 +1098,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
             };
             get().addLog(
               "营养知识 Agent",
-              `营养知识卡片生成完成 · 置信度 ${data?.confidence_overall ?? "-"}%`,
+              `营养知识卡片生成完成 · 置信度 ${data?.confidence_overall ?? "-"}% · 映射覆盖率 ${Math.round((data?.mapping_coverage_rate ?? 0) * 100)}%`,
               "success"
             );
           }
@@ -1118,7 +1239,12 @@ export const useWorkflowStore = create<WorkflowStore>()(
             isRunning: false,
           });
         } catch (e) {
-          const msg = e instanceof Error ? e.message : "Agent 执行失败";
+          const msg =
+            e instanceof NutritionAgentInputError
+              ? `[${e.code}] ${e.message}`
+              : e instanceof Error
+                ? e.message
+                : "Agent 执行失败";
           get().addLog("系统", msg, "error");
           set({
             isRunning: false,
@@ -1151,7 +1277,13 @@ export const useWorkflowStore = create<WorkflowStore>()(
         if (get().stepStates.insight?.status === "done") {
           get().confirmInsight();
         }
+        if (get().stepStates.insight?.confirmed) {
+          await get().runStep("nutrition");
+          if (get().error) return;
+        }
         if (get().stepStates.nutrition?.status === "done") {
+          await get().runNutritionComplianceCheck();
+          if (get().error) return;
           get().confirmNutrition();
         }
 

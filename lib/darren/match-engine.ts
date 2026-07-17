@@ -391,6 +391,8 @@ export function buildDarrenBrief(
   const claims = (ctx.compliant_claims ?? []).slice(0, 5);
   const scenarios = (ctx.scenario_copy ?? []).slice(0, 4);
   const forbidden = (ctx.forbidden_claims ?? []).slice(0, 6);
+  const legalNotice =
+    ctx.brief_legal_notice ?? "保健食品不是药物，不能代替药物治疗疾病";
 
   return `【合作 Brief · ${ctx.product_name}】
 （确认初选后将同步至达人创作台）
@@ -409,7 +411,7 @@ ${hooks.length ? `内容钩子：\n${hooks.map((h) => `- ${h}`).join("\n")}` : "
 ${claims.length ? `可表述卖点：\n${claims.map((c) => `- ${c}`).join("\n")}` : ""}
 ${scenarios.length ? `场景话术参考：\n${scenarios.map((s) => `- ${s}`).join("\n")}` : ""}
 ${forbidden.length ? `严禁涉及：\n${forbidden.map((f) => `- ${f}`).join("\n")}` : ""}
-- 必须标注：保健食品不是药物，不能代替药物治疗疾病
+- 必须标注：${legalNotice}
 
 四、创作说明
 请基于以上洞察与营养约束，在达人创作台生成拍摄脚本 / 小红书文案 / 成片。

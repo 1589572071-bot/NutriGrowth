@@ -189,15 +189,21 @@ export function ProductSelectPanel({
         )}
       </div>
 
-      <footer className="shrink-0 flex justify-end border-t border-slate-100 px-4 py-3">
-        <button
-          type="button"
-          disabled={!selectedId}
-          onClick={onStart}
-          className="rounded-md bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-        >
-          {enterLabel}
-        </button>
+      <footer className="shrink-0 space-y-2 border-t border-slate-100 px-4 py-3">
+        <p className="text-[10px] leading-relaxed text-slate-500">
+          <span className="font-medium text-slate-600">Path 1 · 内部协同</span>：选品 → 洞察 →
+          营养 → 达人初选 → 交付审核（Brief 同步 Path 2）→ Path 3 复盘回写下轮
+        </p>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={!selectedId}
+            onClick={onStart}
+            className="rounded-md bg-brand-600 px-5 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          >
+            {enterLabel}
+          </button>
+        </div>
       </footer>
     </div>
   );

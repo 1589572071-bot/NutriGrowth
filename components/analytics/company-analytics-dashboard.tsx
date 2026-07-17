@@ -6,6 +6,7 @@ import type {
   CompanyAnalyticsSnapshot,
   ProductCampaignAnalytics,
 } from "@/lib/types/analytics";
+import { DEMO_PRIMARY_PRODUCT_ID } from "@/lib/analytics/company-analytics";
 
 function LiftCell({ value, positive }: { value: string; positive: boolean }) {
   return (
@@ -120,10 +121,12 @@ export function CompanyAnalyticsDashboard({
   snapshot,
   selectedProductId,
   onProductChange,
+  workflowProductId,
 }: {
   snapshot: CompanyAnalyticsSnapshot;
   selectedProductId: string;
   onProductChange: (id: string) => void;
+  workflowProductId?: string;
 }) {
   const product = useMemo(
     () =>
@@ -142,9 +145,17 @@ export function CompanyAnalyticsDashboard({
 
       <div className="flex min-h-0 flex-col gap-4 rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-          <h2 className="text-sm font-semibold text-slate-900">数据看板</h2>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">数据看板</h2>
+            <p className="mt-0.5 text-[10px] text-slate-500">
+              Path 3 数据看板 · 按 SKU 切换专项投放（推荐从钙铁锌开始，与 Path 1 选品同款）
+            </p>
+          </div>
           <div className="flex flex-wrap gap-1.5">
-            {snapshot.products.map((p) => (
+            {snapshot.products.map((p) => {
+              const isDemoPrimary = p.product_id === DEMO_PRIMARY_PRODUCT_ID;
+              const isWorkflowAligned = !!workflowProductId && p.product_id === workflowProductId;
+              return (
               <button
                 key={p.product_id}
                 type="button"
@@ -156,8 +167,15 @@ export function CompanyAnalyticsDashboard({
                 }`}
               >
                 {p.product_name}
+                {isDemoPrimary && (
+                  <span className="ml-1 opacity-80">· Path 1 同款</span>
+                )}
+                {isWorkflowAligned && p.product_id !== product.product_id && (
+                  <span className="ml-1 text-[10px] opacity-70">· 协同在选</span>
+                )}
               </button>
-            ))}
+            );
+            })}
           </div>
         </div>
 

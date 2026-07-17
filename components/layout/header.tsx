@@ -103,16 +103,32 @@ export function Header() {
   const pageTitle = PAGE_TITLES[pathname];
 
   if (isFullWidthShell) {
+    const isInternalWorkflow =
+      pathname === "/workflow/internal" || pathname === "/workflow/new";
+
     return (
       <header className="border-b border-slate-200 bg-white">
-        <div className="flex w-full items-center py-3">
-          {/* 左缘与左侧栏 px-3 对齐 */}
+        <div className="flex w-full items-center gap-3 py-2.5">
           <div className="flex shrink-0 items-center pl-3">
             <BrandBlock showBack={!isHome} pageTitle={pageTitle} />
           </div>
-          <div className="min-w-0 flex-1" />
-          {/* 右缘与 Agent 设置栏 pr-2 对齐 */}
-          <NavLinks className="pr-6" />
+          {isInternalWorkflow && (
+            <div className="min-w-0 flex-1 border-l border-slate-100 pl-4 pr-2">
+              <p className="text-[10px] leading-relaxed text-slate-600">
+                <span className="font-medium text-slate-700">链路</span>：选品 → 洞察 → 营养 →
+                达人初选 → 交付审核（Brief 同步 Path 2）
+              </p>
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                <span className="font-medium text-slate-600">Mock</span>：默认基于本季度
+                诺特兰德钙铁锌直饮包数据跑通 ·{" "}
+                <Link href="/analytics" className="font-medium text-brand-700 hover:underline">
+                  下一步 · Path 3 效果复盘 · 查看同 SKU Q2 投放数据 →
+                </Link>
+              </p>
+            </div>
+          )}
+          {!isInternalWorkflow && <div className="min-w-0 flex-1" />}
+          <NavLinks className="shrink-0 pr-6" />
         </div>
       </header>
     );

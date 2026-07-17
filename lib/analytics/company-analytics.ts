@@ -3,6 +3,11 @@ import type { CompanyAnalyticsSnapshot } from "@/lib/types/analytics";
 
 const SNAPSHOT = companyDashboardJson as CompanyAnalyticsSnapshot;
 
+/** Demo 主推 SKU：与 Path 1 选品、一键跑通默认产品一致 */
+export const DEMO_PRIMARY_PRODUCT_ID = "ntl-calcium-iron-zinc";
+export const DEMO_PRIMARY_PRODUCT_NAME = "诺特兰德钙铁锌直饮包";
+export const DEMO_CAMPAIGN_LABEL = "2026 Q2 · 诺特兰德钙铁锌直饮包达人种草投放";
+
 export function getCompanyAnalyticsSnapshot(): CompanyAnalyticsSnapshot {
   return SNAPSHOT;
 }

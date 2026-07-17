@@ -1,0 +1,41 @@
+{
+  "pain_01": {
+    "query_ingredients": ["柠檬酸钙", "钙"],
+    "targeted_scientific_evidence": {
+      "source_title": "柠檬酸钙果冻态剂型安全性临床观察",
+      "citation_id": "SPT-CLIN-2024-03",
+      "summary": "果冻态制剂流动性强，无片剂吞咽障碍，无粉剂吸入气管风险，儿童接受度提升 86%。"
+    },
+    "scientific_basis": "果冻态液态饮 · 无片剂吞咽障碍",
+    "translated_selling_point": "撕开即喝的果冻钙，宝宝自己抢着吸，不再追着喂",
+    "confidence_score": 0.96,
+    "confidence_label": "HIGH",
+    "related_selling_point_id": "sp_01"
+  },
+  "pain_02": {
+    "query_ingredients": ["液态钙", "钙"],
+    "targeted_scientific_evidence": {
+      "source_title": "SGS 液态制剂空气悬浮物检测报告",
+      "citation_id": "SGS-AIR-2024-022",
+      "summary": "直饮包制剂为 3D 凝胶水溶态，在自然环境无空气悬浮颗粒物，物理性杜绝呛杀风险。"
+    },
+    "scientific_basis": "3D 凝胶水溶态 · 无粉剂悬浮呛杀",
+    "translated_selling_point": "告别粉末惊魂！撕开即喝，妈妈再也不用悬着心喂钙粉",
+    "confidence_score": 0.92,
+    "confidence_label": "HIGH",
+    "related_selling_point_id": "sp_01"
+  },
+  "pain_03": {
+    "query_ingredients": ["柠檬酸钙", "钙"],
+    "targeted_scientific_evidence": {
+      "source_title": "有机离子态钙吸收与肠胃耐受性研究",
+      "citation_id": "PubMed-2023-8812",
+      "summary": "柠檬酸钙无需胃酸参与即可吸收，配方温和，减少胀气与便秘不适。"
+    },
+    "scientific_basis": "有机离子态钙 · 温和不刺激肠胃",
+    "translated_selling_point": "空腹也能喝，不胀气，补钙后便便也顺畅",
+    "confidence_score": 0.78,
+    "confidence_label": "MEDIUM",
+    "related_selling_point_id": "sp_02"
+  }
+}
