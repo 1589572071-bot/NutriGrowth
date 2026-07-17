@@ -8,7 +8,7 @@
 2. 右上角 **导入** → 选择 `产品主数据.csv` → 编码 **UTF-8**
 3. 新建子表 **RAG检索文本**，同样导入 `RAG检索文本.csv`
 4. 复制 RAG 表的 URL，把 `table=` 填到 `.env.local` 的 `FEISHU_TABLE_RAG_CHUNKS`
-5. 重启 dev → `/library` → **从飞书拉取**
+5. 重启 dev → `POST /api/feishu/sync` 或运行 seed 脚本 `--push`
 
 ## 方式 B：脚本 API 直写
 

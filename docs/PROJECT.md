@@ -715,7 +715,7 @@ Path A 运行时依赖五库 Tab（全屏 UI：Tab 顶栏 + 搜索/新增同一�
 
 持久化：`localStorage` 键 `nutrigrowth-library` · CRUD 即时影响 Agent 行为。
 
-飞书：顶栏「从飞书拉取」同步产品/合规/RAG/调研；详见 [FEISHU-INTEGRATION.md](./FEISHU-INTEGRATION.md)。
+飞书：通过 `POST /api/feishu/sync` 或 `scripts/seed-feishu-bitable.ts` 同步产品/合规/RAG/调研（知识库页无拉取按钮）；详见 [FEISHU-INTEGRATION.md](./FEISHU-INTEGRATION.md)。
 
 ---
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { FeishuSyncBar } from "@/components/library/feishu-sync-bar";
 import { ComplianceRulesTab } from "@/components/library/compliance-rules-tab";
 import { ContentAssetsTab } from "@/components/library/content-assets-tab";
 import { ProductsTab } from "@/components/library/products-tab";
@@ -45,24 +44,21 @@ export default function LibraryPage() {
   return (
     <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-3">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-          <div className="flex min-w-0 flex-wrap gap-2">
-            {LIBRARY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-md px-4 py-2 text-sm font-medium transition ${
-                  activeTab === tab.id
-                    ? "bg-brand-600 text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <FeishuSyncBar />
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+          {LIBRARY_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+                activeTab === tab.id
+                  ? "bg-brand-600 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {error && (

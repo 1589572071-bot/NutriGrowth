@@ -104,11 +104,11 @@ Schema 对照：`mock/agent-db/schemas/library.products.schema.json`
 
 ---
 
-## 5. 前端操作
+## 5. 同步操作
 
-1. 打开 **知识库** `/library`
-2. 顶栏 **「从飞书拉取」**
-3. Path 1 **选品** 自动读 `/api/catalog/products`（数据源变为飞书）
+1. **API**：`POST /api/feishu/sync`，body 示例 `{ "tables": ["products","compliance_rules","rag_chunks","user_research"] }`
+2. **脚本**：`npx tsx scripts/seed-feishu-bitable.ts --push --all --replace`（灌表 + 可选推送）
+3. Path 1 **选品** 自动读 `/api/catalog/products`（飞书同步后优先 Bitable）
 
 ---
 

@@ -26,7 +26,7 @@ rm -rf .next && npm run dev
 | Path 1 | `/workflow/internal` | 内部协同 · 洞察 / 营养 / 达人初选 / 交付审核 |
 | Path 2 | `/creator` | 达人创作台 · 脚本生成 / 合规自检 / 预览 / 提交 |
 | Path 3 | `/analytics` | 效果数据看盘 · 投放复盘 |
-| 知识库 | `/library` | 产品库 / 用户调研 / 合规词库 / 内容创意库 / 违规案例 · 飞书拉取 |
+| 知识库 | `/library` | 产品库 / 用户调研 / 合规词库 / 内容创意库 / 违规案例 |
 
 详细演示脚本见 [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) · 飞书对接见 [docs/FEISHU-INTEGRATION.md](docs/FEISHU-INTEGRATION.md)。
 
@@ -85,7 +85,7 @@ rm -rf .next && npm run dev
 | 内容创意库 | 内容运营 | 内容 Agent 爆款分镜参考（`scenes[]`） |
 | 违规案例库 | 合规团队 | 交付审核合规检测参考 |
 
-**页面布局**：全屏工作台 · 顶栏 Tab +「从飞书拉取」· 搜索与「+ 新增」同一行左右对齐。
+**页面布局**：全屏工作台 · 顶栏 Tab · 搜索与「+ 新增」同一行左右对齐。
 
 **数据持久化**：浏览器 `localStorage`（`nutrigrowth-library`）。`LibraryService` 在 `/api/library/*` 未实现前**固定走 Mock**（`lib/services/library-index.ts` · `LIBRARY_API_READY=false`），避免出现 `Library API failed: 501`。
 
@@ -95,7 +95,7 @@ rm -rf .next && npm run dev
 
 | 能力 | 状态 |
 |------|------|
-| 多维表格读（产品 / 合规 / RAG / 用户调研） | ✅ `/api/feishu/sync` |
+| 多维表格读（产品 / 合规 / RAG / 用户调研） | ✅ `POST /api/feishu/sync` 或 seed 脚本 |
 | 用户调研 Tier A 录入 | ✅ POST `/api/feishu/user-research` |
 | 选品 / Agent Prompt RAG 注入 | ✅ 同步后生效 |
 | 洞察 / 营养产出写回飞书 | ⏳ 待做 |
