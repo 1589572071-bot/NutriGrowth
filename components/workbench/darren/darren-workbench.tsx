@@ -2,14 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  allDeliveriesApproved,
   darrenTierColor,
   darrenTierIcon,
   formatCurrency,
   formatFans,
   getPrimaryKol,
-  getScriptPreview,
+  getStandbyKols,
   getSelectedVersionName,
+  normalizeDarrenDraft,
 } from "@/lib/darren/utils";
+import { KolDeliveryZone } from "@/components/workbench/darren/kol-delivery-zone";
+import type { KolDeliveries } from "@/lib/types/darren";
 import { getLibraryService } from "@/lib/services/library-index";
 import { buildExportMarkdown, getActiveScripts } from "@/lib/utils";
 import type { DarrenDraftState, RecommendedInfluencer } from "@/lib/types/darren";
@@ -18,6 +22,7 @@ import type { WorkflowContext } from "@/lib/types";
 interface DarrenWorkbenchProps {
   ctx: WorkflowContext;
   isRunning: boolean;
+  mode?: "select" | "dispatch";
   darrenConfirmed?: boolean;
   onRunDarren: () => void;
   onUpdateDraft: (patch: Partial<DarrenDraftState>) => void;
@@ -39,6 +44,10 @@ function kolTags(kol: RecommendedInfluencer): string[] {
   if (kol.reasoning_trace.includes("成分党")) tags.push("成分党");
   if (kol.fans_count >= 100000 && kol.fans_count < 500000) tags.push("腰部达人");
   return tags;
+}
+
+function kolDisplayName(name: string): string {
+  return name.replace(/^【模拟】/, "").trim();
 }
 
 function kolAvatarLabel(name: string): string {
@@ -225,7 +234,10 @@ function KolActionButton({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
       className={`flex h-7 w-full items-center justify-center rounded-md border px-1 text-[10px] leading-none whitespace-nowrap ${styles}`}
     >
       {children}
@@ -253,15 +265,41 @@ function KolPoolCard({
   const score = Math.round(kol.match_scores.composite_score * 100);
   const portraitUrl = kolPortraitUrl(kol);
   const showAvatar = !avatarFailed;
+  const isSelected = role === "primary";
+  const selectable = !isSelected && !!onSetPrimary;
+
+  const handleCardSelect = () => {
+    if (selectable && onSetPrimary) onSetPrimary();
+  };
 
   return (
     <div
-      className={`relative flex h-[288px] w-[168px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-white transition ${
-        role === "primary"
-          ? "border-brand-300 ring-2 ring-brand-100 shadow-sm"
-          : "border-slate-200 hover:border-slate-300"
+      role={selectable ? "button" : undefined}
+      tabIndex={selectable ? 0 : undefined}
+      onClick={selectable ? handleCardSelect : undefined}
+      onKeyDown={
+        selectable
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleCardSelect();
+              }
+            }
+          : undefined
+      }
+      className={`relative flex h-[300px] w-[200px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-white transition-all ${
+        isSelected
+          ? "border-brand-500 bg-brand-50/40 shadow-md ring-2 ring-brand-400"
+          : selectable
+            ? "cursor-pointer border-slate-200 hover:border-brand-300 hover:shadow-sm hover:ring-1 hover:ring-brand-100"
+            : "border-slate-200 hover:border-slate-300"
       }`}
     >
+      {isSelected && (
+        <span className="absolute left-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[10px] text-white shadow">
+          ✓
+        </span>
+      )}
       {role === "primary" && (
         <span className="absolute right-2 top-2 z-10 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-medium text-white">
           首选
@@ -294,10 +332,15 @@ function KolPoolCard({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col p-2.5">
-        <div className="flex h-10 shrink-0 items-start justify-between gap-1">
+        <div className="flex shrink-0 items-start justify-between gap-1">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-slate-900">{kol.kol_name}</p>
-            <p className="text-[10px] text-slate-500">粉丝 {formatFans(kol.fans_count)}</p>
+            <p
+              className="line-clamp-2 text-[11px] font-semibold leading-snug text-slate-900"
+              title={kol.kol_name}
+            >
+              {kolDisplayName(kol.kol_name)}
+            </p>
+            <p className="mt-0.5 text-[10px] text-slate-500">粉丝 {formatFans(kol.fans_count)}</p>
           </div>
           <span className={`shrink-0 rounded px-1.5 py-px text-[10px] ring-1 ${darrenTierColor(tier)}`}>
             {darrenTierIcon(tier)}
@@ -322,7 +365,10 @@ function KolPoolCard({
           <div>
             <button
               type="button"
-              onClick={onShowScore}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShowScore();
+              }}
               className="flex h-8 w-full items-center justify-between rounded-md bg-brand-50 px-2 text-left transition hover:bg-brand-100"
             >
               <span className="text-[10px] text-brand-800">匹配分</span>
@@ -367,71 +413,238 @@ function KolPoolCard({
   );
 }
 
-function BriefPreview({
-  briefId,
+function CreatorBriefPanel({
   ctx,
   primaryName,
-  scriptPreview,
+  briefId,
+  briefText,
   onCopyBrief,
   briefCopied,
 }: {
-  briefId: string;
   ctx: WorkflowContext;
   primaryName?: string;
-  scriptPreview: string;
+  briefId?: string;
+  briefText?: string;
   onCopyBrief: () => void;
   briefCopied: boolean;
 }) {
-  const forbidden = ctx.forbidden_claims?.slice(0, 3) ?? [];
+  const audience = ctx.target_audience;
+  const pains = ctx.pain_points?.slice(0, 4) ?? [];
+  const hooks = ctx.content_opportunities?.slice(0, 3) ?? [];
+  const claims = ctx.compliant_claims?.slice(0, 5) ?? [];
+  const scenarios = ctx.scenario_copy?.slice(0, 4) ?? [];
+  const forbidden = ctx.forbidden_claims?.slice(0, 6) ?? [];
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white">
-      <div className="border-b border-slate-100 bg-white/80 px-4 py-3">
+    <div className="overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50/40 to-white">
+      <div className="border-b border-brand-100 bg-white/80 px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-slate-900">合作 Brief</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500">
-              {briefId}
-            </span>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">合作 Brief</p>
+            <p className="mt-1 text-[11px] text-slate-600">
+              {ctx.product_name} · 初选主推{" "}
+              <span className="font-medium">{primaryName ?? "待选定"}</span>
+              {briefId && (
+                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500">
+                  {briefId}
+                </span>
+              )}
+            </p>
           </div>
           <button
             type="button"
             onClick={onCopyBrief}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[10px] text-slate-700 hover:bg-slate-50"
+            disabled={!briefText}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[10px] text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
             {briefCopied ? "已复制 ✓" : "复制 Brief"}
           </button>
         </div>
-        <p className="mt-1 text-[11px] text-slate-600">
-          {ctx.product_name} · 首选 <span className="font-medium">{primaryName ?? "待选定"}</span>
-        </p>
       </div>
-
-      <div className="space-y-3 p-3">
+      <div className="grid gap-3 p-3 sm:grid-cols-2">
         <div className="rounded-lg border border-slate-100 bg-white p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">脚本摘要</p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
-            {scriptPreview.length > 120 ? `${scriptPreview.slice(0, 120)}…` : scriptPreview}
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            用户洞察
           </p>
+          {audience && (
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-700">
+              {audience.segment} · {audience.identity}（{audience.age_range}）
+            </p>
+          )}
+          {pains.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {pains.map((p) => (
+                <li key={p} className="text-[11px] text-slate-700">
+                  · {p}
+                </li>
+              ))}
+            </ul>
+          )}
+          {hooks.length > 0 && (
+            <>
+              <p className="mt-2 text-[10px] font-medium text-slate-500">内容钩子</p>
+              <ul className="mt-1 space-y-1">
+                {hooks.map((h) => (
+                  <li key={h} className="text-[11px] text-slate-700">
+                    · {h}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-
-        <div className="rounded-lg border border-red-100 bg-red-50/30 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">合规红线</p>
-          <ul className="mt-2 space-y-1">
-            {forbidden.map((c) => (
-              <li key={c} className="flex gap-1.5 text-[11px] text-slate-700">
-                <span className="text-red-400">✕</span>
-                {c}
+        <div className="space-y-3">
+          <div className="rounded-lg border border-emerald-100 bg-emerald-50/30 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
+              营养 · 可表述
+            </p>
+            <ul className="mt-2 space-y-1">
+              {claims.map((c) => (
+                <li key={c} className="text-[11px] text-slate-700">
+                  ✓ {c}
+                </li>
+              ))}
+            </ul>
+            {scenarios.length > 0 && (
+              <>
+                <p className="mt-2 text-[10px] font-medium text-emerald-800">场景话术</p>
+                <ul className="mt-1 space-y-1">
+                  {scenarios.map((s) => (
+                    <li key={s} className="text-[11px] text-slate-700">
+                      · {s}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <div className="rounded-lg border border-red-100 bg-red-50/30 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700">
+              严禁涉及
+            </p>
+            <ul className="mt-2 space-y-1">
+              {forbidden.map((c) => (
+                <li key={c} className="flex gap-1.5 text-[11px] text-slate-700">
+                  <span className="text-red-400">✕</span>
+                  {c}
+                </li>
+              ))}
+              <li className="flex gap-1.5 text-[11px] text-slate-700">
+                <span className="text-red-400">!</span>
+                必须标注：保健食品不是药物，不能代替药物治疗疾病
               </li>
-            ))}
-            <li className="flex gap-1.5 text-[11px] text-slate-700">
-              <span className="text-red-400">!</span>
-              必须标注：保健食品不是药物，不能代替药物治疗疾病
-            </li>
-          </ul>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function PrimaryKolHero({
+  kol,
+  onShowScore,
+}: {
+  kol: RecommendedInfluencer;
+  onShowScore: () => void;
+}) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const tier = kol.match_scores.tier_label;
+  const score = Math.round(kol.match_scores.composite_score * 100);
+  const portraitUrl = kolPortraitUrl(kol);
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-brand-200 bg-gradient-to-br from-brand-50/80 to-white">
+      <div className="flex items-center gap-4 p-4">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-white ring-2 ring-brand-200 shadow-sm">
+          {!avatarFailed ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={portraitUrl}
+              alt={kol.kol_name}
+              className="h-full w-full object-cover object-center"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center bg-brand-100 text-xl font-bold text-brand-700">
+              {kolAvatarLabel(kol.kol_name)}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-base font-semibold text-slate-900">{kol.kol_name}</p>
+            <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-medium text-white">
+              已锁定主推
+            </span>
+            <span className={`rounded px-1.5 py-px text-[10px] ring-1 ${darrenTierColor(tier)}`}>
+              {darrenTierIcon(tier)} {tier}级
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-600">
+            {kol.platform} · 粉丝 {formatFans(kol.fans_count)} · 报价 {formatCurrency(kolQuote(kol))}
+          </p>
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+            {kol.spt_exclusive_insight}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onShowScore}
+          className="shrink-0 rounded-lg bg-white px-3 py-2 text-center shadow-sm ring-1 ring-brand-200 transition hover:bg-brand-50"
+        >
+          <p className="text-[10px] text-brand-800">初选匹配分</p>
+          <p className="text-2xl font-bold text-brand-700">{score}</p>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function BriefSendPanel({
+  quotationSent,
+  briefPackageSent,
+  copiedPackage,
+  savedLibrary,
+  onQuotation,
+  onExportPackage,
+  onSaveLibrary,
+}: {
+  quotationSent: boolean;
+  briefPackageSent: boolean;
+  copiedPackage: boolean;
+  savedLibrary: boolean;
+  onQuotation: () => void;
+  onExportPackage: () => void;
+  onSaveLibrary: () => void;
+}) {
+  return (
+    <Panel title="📤 发送 Brief">
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          disabled={quotationSent}
+          onClick={onQuotation}
+          className="rounded-md border border-slate-300 px-3 py-1.5 text-[10px] hover:bg-slate-50 disabled:opacity-40"
+        >
+          {quotationSent ? "已询价 ✓" : "✉️ 飞书询价"}
+        </button>
+        <button
+          type="button"
+          onClick={onExportPackage}
+          className="rounded-md border border-slate-300 px-3 py-1.5 text-[10px] hover:bg-slate-50"
+        >
+          {copiedPackage || briefPackageSent ? "已发送素材包 ✓" : "📦 复制素材包"}
+        </button>
+        <button
+          type="button"
+          onClick={onSaveLibrary}
+          className="rounded-md border border-brand-300 bg-brand-50 px-3 py-1.5 text-[10px] text-brand-700 hover:bg-brand-100"
+        >
+          {savedLibrary ? "已保存 ✓" : "保存至资产库"}
+        </button>
+      </div>
+    </Panel>
   );
 }
 
@@ -458,21 +671,27 @@ function Panel({
 export function DarrenWorkbench({
   ctx,
   isRunning,
+  mode = "dispatch",
   darrenConfirmed = false,
   onRunDarren,
   onUpdateDraft,
   onConfirm,
 }: DarrenWorkbenchProps) {
+  const isSelect = mode === "select";
+  const isDispatch = mode === "dispatch";
   const data = ctx.darren_data;
   const draft = ctx.darren_draft;
-  const [quotationSent, setQuotationSent] = useState(draft?.quotation_sent ?? false);
-  const [distributed, setDistributed] = useState(draft?.distribution_confirmed ?? false);
+  const normalizedDraft = useMemo(() => normalizeDarrenDraft(draft), [draft]);
+  const deliveries = normalizedDraft.kol_deliveries;
+  const allApproved = allDeliveriesApproved(deliveries);
+
+  const [quotationSent, setQuotationSent] = useState(normalizedDraft.quotation_sent);
+  const [briefPackageSent, setBriefPackageSent] = useState(normalizedDraft.brief_package_sent);
   const [scoreModalKol, setScoreModalKol] = useState<RecommendedInfluencer | null>(null);
   const [copiedPackage, setCopiedPackage] = useState(false);
   const [savedLibrary, setSavedLibrary] = useState(false);
   const [copiedBrief, setCopiedBrief] = useState(false);
-
-  const scriptPreview = useMemo(() => getScriptPreview(ctx), [ctx]);
+  const [showStandby, setShowStandby] = useState(false);
 
   const primary = useMemo(
     () => (data && draft ? getPrimaryKol(data, draft) : undefined),
@@ -482,6 +701,11 @@ export function DarrenWorkbench({
   const orderedPool = useMemo(() => {
     if (!data || !draft) return [];
     return buildOrderedPool(data.recommended_influencers, draft);
+  }, [data, draft]);
+
+  const standbyKols = useMemo(() => {
+    if (!data || !draft) return [];
+    return getStandbyKols(data, draft);
   }, [data, draft]);
 
   const setPrimary = (kolId: string) => {
@@ -510,18 +734,22 @@ export function DarrenWorkbench({
     });
   };
 
+  useEffect(() => {
+    setQuotationSent(normalizedDraft.quotation_sent);
+    setBriefPackageSent(normalizedDraft.brief_package_sent);
+  }, [normalizedDraft.quotation_sent, normalizedDraft.brief_package_sent]);
+
+  const handleUpdateDeliveries = (next: KolDeliveries, distributionConfirmed?: boolean) => {
+    onUpdateDraft({
+      kol_deliveries: next,
+      distribution_confirmed: distributionConfirmed ?? allDeliveriesApproved(next),
+    });
+  };
+
   const handleQuotation = () => {
     setQuotationSent(true);
     onUpdateDraft({ quotation_sent: true });
   };
-
-  const handleDistribute = () => {
-    setDistributed(true);
-    onUpdateDraft({ distribution_confirmed: true });
-  };
-
-  const cScore = ctx.compliance_score ?? 0;
-  const canDistribute = cScore >= 70 && !!primary && !distributed;
 
   const handleCopyBrief = async () => {
     const text = ctx.darren_brief ?? data?.brief;
@@ -547,6 +775,8 @@ export function DarrenWorkbench({
     });
     await navigator.clipboard.writeText(md);
     setCopiedPackage(true);
+    setBriefPackageSent(true);
+    onUpdateDraft({ brief_package_sent: true });
     setTimeout(() => setCopiedPackage(false), 2000);
   };
 
@@ -595,7 +825,9 @@ export function DarrenWorkbench({
       <header className="shrink-0 border-b border-slate-100 px-4 py-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">达人匹配与分发</h2>
+            <h2 className="text-sm font-semibold text-slate-900">
+              {isSelect ? "达人初选" : "合作分发"}
+            </h2>
             <span className="text-xs text-slate-500">· {ctx.product_name}</span>
             {data && (
               <span className="text-[10px] text-slate-400">
@@ -603,14 +835,24 @@ export function DarrenWorkbench({
               </span>
             )}
           </div>
-          {data && (
+          {data && isSelect && (
             <button
               type="button"
               disabled={isRunning}
               onClick={onRunDarren}
               className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              {isRunning ? "匹配中…" : "🔄 重新匹配"}
+              {isRunning ? "匹配中…" : "🔄 重新初选"}
+            </button>
+          )}
+          {isDispatch && !ctx.darren_brief && (
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={onRunDarren}
+              className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {isRunning ? "准备中…" : "生成合作 Brief"}
             </button>
           )}
         </div>
@@ -619,15 +861,68 @@ export function DarrenWorkbench({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {!data ? (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-            <button
-              type="button"
-              disabled={isRunning}
-              onClick={onRunDarren}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              {isRunning ? "匹配中…" : "运行达人匹配 Agent"}
-            </button>
+            {isDispatch ? (
+              <p className="text-sm text-slate-500">未选定达人</p>
+            ) : (
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={onRunDarren}
+                className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                {isRunning ? "匹配中…" : "运行达人初选 Agent"}
+              </button>
+            )}
           </div>
+        ) : isDispatch && primary ? (
+          <>
+            <PrimaryKolHero kol={primary} onShowScore={() => setScoreModalKol(primary)} />
+
+            <BriefSendPanel
+              quotationSent={quotationSent}
+              briefPackageSent={briefPackageSent}
+              copiedPackage={copiedPackage}
+              savedLibrary={savedLibrary}
+              onQuotation={handleQuotation}
+              onExportPackage={handleExportPackage}
+              onSaveLibrary={handleSaveToLibrary}
+            />
+
+            <KolDeliveryZone
+              ctx={ctx}
+              deliveries={deliveries}
+              onUpdateDeliveries={handleUpdateDeliveries}
+            />
+
+            {standbyKols.length > 0 && (
+              <div className="rounded-lg border border-slate-200 bg-white">
+                <button
+                  type="button"
+                  onClick={() => setShowStandby((v) => !v)}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <span>备选达人</span>
+                  <span className="text-slate-400">{showStandby ? "收起" : "展开"}</span>
+                </button>
+                {showStandby && (
+                  <div className="border-t border-slate-100 p-2.5">
+                    <KolCardScroller>
+                      {standbyKols.map((kol) => (
+                        <KolPoolCard
+                          key={kol.kol_id}
+                          kol={kol}
+                          role="standby"
+                          onShowScore={() => setScoreModalKol(kol)}
+                          onSetPrimary={() => setPrimary(kol.kol_id)}
+                          onRemove={() => removeStandby(kol.kol_id)}
+                        />
+                      ))}
+                    </KolCardScroller>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <>
             <Panel title="🎯 达人双轨池">
@@ -656,55 +951,16 @@ export function DarrenWorkbench({
               )}
             </Panel>
 
-            <BriefPreview
-              briefId={data.brief_id}
-              ctx={ctx}
-              primaryName={primary?.kol_name}
-              scriptPreview={scriptPreview}
-              onCopyBrief={handleCopyBrief}
-              briefCopied={copiedBrief}
-            />
-
-            <Panel title="✉️ 飞书媒介建联">
-              <div className="space-y-2 text-[10px] text-slate-600">
-                <p>
-                  当前首选：{primary?.kol_name ?? "—"} · 合规 C_score {cScore}
-                  {ctx.compliance_review_status === "approved" ? " · ✅ 已通过" : " · ⚠️ 待确认"}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    disabled={!primary || quotationSent}
-                    onClick={handleQuotation}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    {quotationSent ? "已询价 ✓" : "✉️ 飞书询价"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportPackage}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50"
-                  >
-                    {copiedPackage ? "已复制素材包 ✓" : "📦 复制素材包"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveToLibrary}
-                    className="rounded-md border border-brand-300 bg-brand-50 px-3 py-1.5 text-brand-700 hover:bg-brand-100"
-                  >
-                    {savedLibrary ? "已保存 ✓" : "保存至资产库"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!canDistribute}
-                    onClick={handleDistribute}
-                    className="rounded-md bg-brand-600 px-3 py-1.5 text-white hover:bg-brand-700 disabled:opacity-40"
-                  >
-                    {distributed ? "已分发 ✓" : "🚀 确认分发"}
-                  </button>
-                </div>
-              </div>
-            </Panel>
+            {isSelect && (
+              <CreatorBriefPanel
+                ctx={ctx}
+                primaryName={primary?.kol_name}
+                briefId={ctx.brief_id ?? data?.brief_id}
+                briefText={ctx.darren_brief ?? data?.brief}
+                onCopyBrief={handleCopyBrief}
+                briefCopied={copiedBrief}
+              />
+            )}
           </>
         )}
       </div>
@@ -716,25 +972,35 @@ export function DarrenWorkbench({
       {data && draft && (
         <footer className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
           <p className="text-[10px] text-slate-500">
-            首选 {primary?.kol_name ?? "未选定"}
-            {darrenConfirmed && " · ✅ 流程已完成"}
+            {isDispatch
+              ? primary?.kol_name ?? "未选定"
+              : primary?.kol_name ?? "未选定"}
+            {isDispatch && allApproved && " · 已通过"}
+            {isDispatch && darrenConfirmed && " · 已完成"}
+            {!isDispatch && darrenConfirmed && " · 已确认"}
           </p>
           <div className="flex flex-wrap gap-1.5">
+            {isDispatch && (
+              <button
+                type="button"
+                disabled={!data}
+                onClick={handleExportPackage}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {copiedPackage ? "已复制 ✓" : "复制素材包"}
+              </button>
+            )}
             <button
               type="button"
-              disabled={!data}
-              onClick={handleExportPackage}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              {copiedPackage ? "已复制 ✓" : "复制素材包"}
-            </button>
-            <button
-              type="button"
-              disabled={!primary || darrenConfirmed}
+              disabled={!primary || darrenConfirmed || (isDispatch && !allApproved)}
               onClick={handleConfirmComplete}
               className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
             >
-              {darrenConfirmed ? "已完成 ✓" : "确认并完成"}
+              {darrenConfirmed
+                ? "已完成 ✓"
+                : isSelect
+                  ? "确认初选 →"
+                  : "确认完成流程"}
             </button>
           </div>
         </footer>

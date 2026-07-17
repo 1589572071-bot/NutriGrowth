@@ -15,7 +15,7 @@ import type {
   RoiHistory6m,
   SptTargetBaseline,
 } from "@/lib/types/darren";
-import { ctxPlatformToContentKey } from "@/lib/content/utils";
+import { buildUpstreamTags, ctxPlatformToContentKey } from "@/lib/content/utils";
 import {
   buildMockProductionCoverageReport,
   enrichPersonaFromAudienceAuth,
@@ -23,7 +23,6 @@ import {
   lookupRoi6m,
   resolveProductionUid,
 } from "@/lib/darren/load-mock-assets";
-import { getScriptPreview } from "@/lib/darren/utils";
 
 const W_PERSONA = 0.4;
 const W_CONTENT = 0.35;
@@ -213,7 +212,13 @@ export function runDarrenMatchEngine(input: MatchEngineInput): DarrenData {
   const productionAssets = input.productionAssets ?? loadDarrenProductionMockAssets();
   const { uidRegistry, roiHistory } = productionAssets;
   const targetPlatform = platformLabel(ctx);
-  const contentTags = ctx.content_tags ?? ["儿童营养", "液态钙"];
+  const upstreamTags = buildUpstreamTags(ctx);
+  const contentTags =
+    ctx.content_tags && ctx.content_tags.length > 0
+      ? ctx.content_tags
+      : upstreamTags.length > 0
+        ? upstreamTags
+        : ["儿童营养", "液态钙"];
 
   const platformCandidates = external.candidates.filter(
     (c) => c.platform === targetPlatform || targetPlatform === "抖音"
@@ -373,27 +378,42 @@ export function runDarrenMatchEngine(input: MatchEngineInput): DarrenData {
   };
 }
 
-function buildDarrenBrief(
+export function buildDarrenBrief(
   ctx: WorkflowContext,
   primary: RecommendedInfluencer | undefined,
   platform: string
 ): string {
-  const preview = getScriptPreview(ctx);
-  return `【达人合作 Brief · ${ctx.product_name}】
+  const audienceLine = ctx.target_audience
+    ? `${ctx.target_audience.segment} · ${ctx.target_audience.identity}（${ctx.target_audience.age_range}）`
+    : "见洞察报告";
+  const pains = (ctx.pain_points ?? []).slice(0, 4);
+  const hooks = (ctx.content_opportunities ?? []).slice(0, 3);
+  const claims = (ctx.compliant_claims ?? []).slice(0, 5);
+  const scenarios = (ctx.scenario_copy ?? []).slice(0, 4);
+  const forbidden = (ctx.forbidden_claims ?? []).slice(0, 6);
 
-一、合作平台：${platform}
-二、首选达人：${primary?.kol_name ?? "待选定"}
-三、脚本预览：${preview.slice(0, 120)}…
+  return `【合作 Brief · ${ctx.product_name}】
+（确认初选后将同步至达人创作台）
 
-四、核心卖点
-${(ctx.compliant_claims ?? []).slice(0, 3).map((c) => `- ${c}`).join("\n")}
+一、产品与合作
+品类：${ctx.category || "—"}
+合作平台：${platform}
+主推达人：${primary?.kol_name ?? "待选定"}
 
-五、合规红线
-${(ctx.forbidden_claims ?? []).slice(0, 3).map((c) => `- 禁止：${c}`).join("\n")}
+二、用户洞察（内部 Agent 产出）
+目标人群：${audienceLine}
+${pains.length ? `核心痛点：\n${pains.map((p) => `- ${p}`).join("\n")}` : ""}
+${hooks.length ? `内容钩子：\n${hooks.map((h) => `- ${h}`).join("\n")}` : ""}
+
+三、营养知识 · 合规边界（达人创作必读）
+${claims.length ? `可表述卖点：\n${claims.map((c) => `- ${c}`).join("\n")}` : ""}
+${scenarios.length ? `场景话术参考：\n${scenarios.map((s) => `- ${s}`).join("\n")}` : ""}
+${forbidden.length ? `严禁涉及：\n${forbidden.map((f) => `- ${f}`).join("\n")}` : ""}
 - 必须标注：保健食品不是药物，不能代替药物治疗疾病
 
-六、素材提供
-- 产品图、成分表、检测报告
+四、创作说明
+请基于以上洞察与营养约束，在达人创作台生成拍摄脚本 / 小红书文案 / 成片。
+品牌方将在交付审核步逐项审核回传内容。
 
-【AI辅助生成】`;
+【AI辅助生成 · 内部协同 Brief】`;
 }

@@ -1,0 +1,100 @@
+{
+  "mock_historical_pool": {
+    "pool_id": "mock_hist_20260716_002",
+    "last_updated": "2026-07-15T00:00:00Z",
+    "records": [
+      {
+        "mock_kol_id": "spt_hist_001",
+        "platform": "抖音",
+        "kol_name": "模拟_配方党妈妈",
+        "kol_uid": "mock_uid_88271",
+        "historical_metrics": {
+          "total_cooperations": 3,
+          "average_roi": 2.45,
+          "average_gpm": 850,
+          "cpa_status": "OPTIMAL",
+          "last_cooperation_date": "2026-06-20"
+        },
+        "spt_brand_tag": "HIGH_REPURCHASE",
+        "content_style_tags": ["专业科普", "成分拆解", "温和种草"]
+      },
+      {
+        "mock_kol_id": "spt_hist_002",
+        "platform": "小红书",
+        "kol_name": "模拟_泛娱乐搞笑萌娃",
+        "kol_uid": "mock_uid_99245",
+        "historical_metrics": {
+          "total_cooperations": 1,
+          "average_roi": 0.12,
+          "average_gpm": 35,
+          "cpa_status": "HIGH_RISK",
+          "last_cooperation_date": "2026-05-10"
+        },
+        "spt_brand_tag": "CRITICAL_BLACKLIST",
+        "content_style_tags": ["搞笑剧情", "泛娱乐"]
+      },
+      {
+        "mock_kol_id": "spt_hist_003",
+        "platform": "抖音",
+        "kol_name": "模拟_科学喂养张博士",
+        "kol_uid": "mock_uid_77321",
+        "historical_metrics": {
+          "total_cooperations": 2,
+          "average_roi": 1.85,
+          "average_gpm": 620,
+          "cpa_status": "GOOD",
+          "last_cooperation_date": "2026-07-01"
+        },
+        "spt_brand_tag": "HIGH_REPURCHASE",
+        "content_style_tags": ["硬核科普", "专家背书", "实验室风格"]
+      },
+      {
+        "mock_kol_id": "spt_hist_004",
+        "platform": "抖音",
+        "kol_name": "模拟_宝妈营养师小陈",
+        "kol_uid": "dy_mock_55102",
+        "historical_metrics": {
+          "total_cooperations": 2,
+          "average_roi": 2.12,
+          "average_gpm": 780,
+          "cpa_status": "OPTIMAL",
+          "last_cooperation_date": "2026-06-28"
+        },
+        "spt_brand_tag": "HIGH_REPURCHASE",
+        "content_style_tags": ["营养科普", "成分拆解", "早餐场景"]
+      },
+      {
+        "mock_kol_id": "spt_hist_005",
+        "platform": "抖音",
+        "kol_name": "模拟_儿童健康观察室",
+        "kol_uid": "dy_mock_33780",
+        "historical_metrics": {
+          "total_cooperations": 1,
+          "average_roi": 1.62,
+          "average_gpm": 540,
+          "cpa_status": "GOOD",
+          "last_cooperation_date": "2026-05-22"
+        },
+        "spt_brand_tag": "NEUTRAL",
+        "content_style_tags": ["健康科普", "实验室风格"]
+      },
+      {
+        "mock_kol_id": "spt_hist_006",
+        "platform": "抖音",
+        "kol_name": "模拟_儿科护士说营养",
+        "kol_uid": "dy_mock_99447",
+        "historical_metrics": {
+          "total_cooperations": 2,
+          "average_roi": 1.98,
+          "average_gpm": 690,
+          "cpa_status": "GOOD",
+          "last_cooperation_date": "2026-06-15"
+        },
+        "spt_brand_tag": "HIGH_REPURCHASE",
+        "content_style_tags": ["专家背书", "温和种草", "专业科普"]
+      }
+    ],
+    "source": "MOCK_DATA",
+    "data_ready": false
+  }
+}

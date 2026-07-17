@@ -1,0 +1,15 @@
+{
+  "version": "2026-07-16",
+  "description": "Agent 统一 Mock 数据库索引 · 所有 Agent 经 lib/agent-db 读取",
+  "sources": {
+    "library": ["products", "compliance-rules", "content-assets", "violation-cases"],
+    "insight": ["ntl-calcium-iron-zinc-v2", "oxy-energy-arginine-v2"],
+    "nutrition": ["ntl-calcium-iron-zinc-v2", "oxy-energy-arginine-v2"],
+    "content": ["ntl-calcium-iron-zinc-v2", "oxy-energy-arginine-v2"],
+    "darren": ["target-baseline", "historical-pool", "brand-gate", "external-pool", "kol-uid-registry", "roi-history-6m", "audience-package-auth"],
+    "review": ["kol-script-attribution", "audience-video-reactions"],
+    "analytics": ["company-dashboard"],
+    "collaboration": ["creator-performance"],
+    "compliance": ["compliance-samples"]
+  }
+}

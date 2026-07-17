@@ -24,7 +24,15 @@ import { DEFAULT_INSIGHT_DRAFT } from "@/lib/types/insight";
 import { DEFAULT_NUTRITION_DRAFT } from "@/lib/types/nutrition";
 import { DEFAULT_CONTENT_DRAFT } from "@/lib/types/content";
 import { DEFAULT_DARREN_DRAFT } from "@/lib/types/darren";
-import { initDarrenDraft, mapDarrenToLegacy } from "@/lib/darren/utils";
+import { publishBriefPackage, buildBriefSnapshotFromCtx } from "@/lib/collaboration/brief-bridge";
+import {
+  initDarrenDraft,
+  mapDarrenToLegacy,
+  prepareDarrenDispatch,
+  allDeliveriesApproved,
+  normalizeDarrenDraft,
+  refreshCreatorBriefInCtx,
+} from "@/lib/darren/utils";
 import type { DarrenData, DarrenDraftState } from "@/lib/types/darren";
 import type { InsightData, InsightDraftState } from "@/lib/types/insight";
 import type { NutritionData, NutritionDraftState } from "@/lib/types/nutrition";
@@ -37,26 +45,47 @@ import type {
   WorkflowContext,
   WorkflowStep,
 } from "@/lib/types";
+import {
+  mergeProductWorkspaces,
+  snapshotFromStore,
+  type ProductWorkspaceMap,
+} from "@/lib/workflow/product-workspace";
 
-const PIPELINE_ORDER: WorkflowStep[] = [
+const INTERNAL_PIPELINE_ORDER: WorkflowStep[] = [
   "insight",
   "nutrition",
-  "content",
   "darren",
+  "darren_confirm",
 ];
+
+const FULL_PIPELINE_ORDER: WorkflowStep[] = [
+  "insight",
+  "nutrition",
+  "darren",
+  "content",
+  "darren_confirm",
+];
+
+export type WorkflowMode = "internal" | "full";
+
+function pipelineForMode(mode: WorkflowMode): WorkflowStep[] {
+  return mode === "internal" ? INTERNAL_PIPELINE_ORDER : FULL_PIPELINE_ORDER;
+}
 
 type ContentViewMode = "edit" | "audit";
 
 interface WorkflowStore {
   ctx: WorkflowContext | null;
+  workflowMode: WorkflowMode;
   stepStates: Partial<Record<WorkflowStep, StepState>>;
   activeStep: WorkflowStep;
   contentViewMode: ContentViewMode;
   pipelineLogs: PipelineLogEntry[];
   isRunning: boolean;
   error: string | null;
+  productWorkspaces: ProductWorkspaceMap;
 
-  initSession: () => void;
+  initSession: (mode?: WorkflowMode) => void;
   selectProduct: (product: Product) => void;
   updateContext: (patch: Partial<WorkflowContext>) => void;
   updateInsightDraft: (patch: Partial<InsightDraftState>) => void;
@@ -77,14 +106,18 @@ interface WorkflowStore {
   updateDarrenDraft: (patch: Partial<DarrenDraftState>) => void;
   updateDarrenData: (updater: (data: DarrenData) => DarrenData) => void;
   confirmDarren: () => boolean;
+  confirmDarrenDispatch: () => boolean;
+  prepareDarrenDispatchStep: () => boolean;
   editScripts: (scripts: GeneratedScripts) => void;
   runStep: (step: WorkflowStep) => Promise<void>;
+  runInsightAndNutritionParallel: () => Promise<void>;
   runFullPipeline: () => Promise<void>;
   regenerateContent: () => Promise<void>;
   confirmStep: (step: WorkflowStep) => void;
   setActiveStep: (step: WorkflowStep) => void;
+  setWorkflowMode: (mode: WorkflowMode) => void;
   addLog: (agent: string, message: string, status?: PipelineLogEntry["status"]) => void;
-  reset: () => void;
+  resetAll: () => void;
 }
 
 const initialStepStates: Partial<Record<WorkflowStep, StepState>> = {
@@ -94,21 +127,25 @@ const initialStepStates: Partial<Record<WorkflowStep, StepState>> = {
   content: { status: "pending" },
   compliance: { status: "pending" },
   darren: { status: "pending" },
+  darren_confirm: { status: "pending" },
 };
 
 export const useWorkflowStore = create<WorkflowStore>()(
   persist(
     (set, get) => ({
       ctx: null,
+      workflowMode: "internal" as WorkflowMode,
       stepStates: { ...initialStepStates },
       activeStep: "select",
       contentViewMode: "edit",
       pipelineLogs: [],
       isRunning: false,
       error: null,
+      productWorkspaces: {},
 
-      initSession: () => {
+      initSession: (mode: WorkflowMode = "internal") => {
         set({
+          workflowMode: mode,
           ctx: {
             session_id: createSessionId(),
             product_id: "",
@@ -127,12 +164,37 @@ export const useWorkflowStore = create<WorkflowStore>()(
           pipelineLogs: [],
           isRunning: false,
           error: null,
+          productWorkspaces: get().productWorkspaces,
         });
       },
 
       selectProduct: (product) => {
-        const sessionId = get().ctx?.session_id ?? createSessionId();
+        const state = get();
+        let workspaces = mergeProductWorkspaces(
+          state.productWorkspaces,
+          snapshotFromStore(state)
+        );
+
+        const saved = workspaces[product.product_id];
+        if (saved?.stepStates.select?.status === "done") {
+          const resumeStep =
+            saved.activeStep === "select" ? "insight" : saved.activeStep;
+          set({
+            productWorkspaces: workspaces,
+            ctx: saved.ctx,
+            stepStates: saved.stepStates,
+            activeStep: resumeStep,
+            pipelineLogs: saved.pipelineLogs ?? [],
+            contentViewMode: "edit",
+            error: null,
+          });
+          get().addLog("系统", `继续协同：${product.product_name}`, "info");
+          return;
+        }
+
+        const sessionId = state.ctx?.session_id ?? createSessionId();
         set({
+          productWorkspaces: workspaces,
           ctx: {
             session_id: sessionId,
             product_id: product.product_id,
@@ -156,6 +218,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
           error: null,
         });
         get().addLog("系统", `已选择产品：${product.product_name}`, "success");
+        void get().runInsightAndNutritionParallel();
       },
 
       updateContext: (patch) => {
@@ -471,7 +534,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
             compliance: { status: "done", confirmed: true },
           },
         });
-        get().addLog("合规审核", "@王法务 已审核通过，可进入达人匹配", "success");
+        get().addLog("合规审核", "@王法务 已审核通过，可进入合作分发", "success");
       },
 
       rejectComplianceReview: () => {
@@ -504,16 +567,22 @@ export const useWorkflowStore = create<WorkflowStore>()(
       updateDarrenDraft: (patch) => {
         const ctx = get().ctx;
         if (!ctx) return;
-        const draft = { ...(ctx.darren_draft ?? DEFAULT_DARREN_DRAFT), ...patch };
-        const legacy = ctx.darren_data ? mapDarrenToLegacy(ctx.darren_data, draft) : null;
-        set({
-          ctx: {
-            ...ctx,
-            darren_draft: draft,
-            ...(legacy ?? {}),
-            updated_at: new Date().toISOString(),
-          },
-        });
+        const draft = normalizeDarrenDraft({ ...ctx.darren_draft, ...patch });
+        let nextCtx: WorkflowContext = {
+          ...ctx,
+          darren_draft: draft,
+          ...(ctx.darren_data ? mapDarrenToLegacy(ctx.darren_data, draft) : {}),
+          updated_at: new Date().toISOString(),
+        };
+        const refreshed = refreshCreatorBriefInCtx(nextCtx);
+        if (refreshed) {
+          nextCtx = {
+            ...nextCtx,
+            ...refreshed,
+            ...mapDarrenToLegacy(refreshed.darren_data, draft),
+          };
+        }
+        set({ ctx: nextCtx });
       },
 
       updateDarrenData: (updater) => {
@@ -544,6 +613,53 @@ export const useWorkflowStore = create<WorkflowStore>()(
           set({ error: "请选定首选达人" });
           return false;
         }
+        let nextCtx: WorkflowContext = { ...ctx, darren_draft: draft };
+        const refreshed = refreshCreatorBriefInCtx(nextCtx);
+        if (refreshed) {
+          nextCtx = {
+            ...nextCtx,
+            ...refreshed,
+            ...mapDarrenToLegacy(refreshed.darren_data, draft),
+          };
+        } else {
+          nextCtx = {
+            ...nextCtx,
+            ...mapDarrenToLegacy(ctx.darren_data, draft),
+          };
+        }
+        set({
+          ctx: { ...nextCtx, updated_at: new Date().toISOString() },
+          error: null,
+        });
+        get().confirmStep("darren");
+        const snapshot = buildBriefSnapshotFromCtx(get().ctx!);
+        if (snapshot) {
+          publishBriefPackage(snapshot);
+          get().addLog("协同桥", "合作 Brief 已同步至达人创作台（Path 2）", "success");
+        }
+        get().addLog("达人匹配", "已确认初选主推达人", "success");
+        return true;
+      },
+
+      confirmDarrenDispatch: () => {
+        const ctx = get().ctx;
+        if (!ctx?.darren_data) {
+          set({ error: "请先完成合作分发准备" });
+          return false;
+        }
+        const draft = ctx.darren_draft ?? initDarrenDraft(ctx.darren_data);
+        if (!draft.primary_kol_id) {
+          set({ error: "请选定首选达人" });
+          return false;
+        }
+        if (!allDeliveriesApproved(draft.kol_deliveries)) {
+          set({ error: "请完成达人三项交付物的运营审核" });
+          return false;
+        }
+        if (!draft.distribution_confirmed) {
+          set({ error: "交付物尚未全部通过审核" });
+          return false;
+        }
         const legacy = mapDarrenToLegacy(ctx.darren_data, draft);
         set({
           ctx: {
@@ -554,8 +670,53 @@ export const useWorkflowStore = create<WorkflowStore>()(
           },
           error: null,
         });
-        get().confirmStep("darren");
-        get().addLog("达人匹配", "已确认首选达人并锁定 Brief", "success");
+        get().confirmStep("darren_confirm");
+        get().addLog("媒介协同", "达人交付物已全部通过，流程完成", "success");
+        return true;
+      },
+
+      prepareDarrenDispatchStep: () => {
+        const ctx = get().ctx;
+        if (!ctx?.darren_data || !ctx.darren_draft?.primary_kol_id) {
+          set({ error: "请先在达人初选步锁定主推达人" });
+          return false;
+        }
+        if (!get().stepStates.compliance?.confirmed && get().workflowMode === "full") {
+          set({ error: "请先完成内容合规审核" });
+          return false;
+        }
+        if (!get().stepStates.darren?.confirmed && get().workflowMode === "internal") {
+          set({ error: "请先完成达人初选" });
+          return false;
+        }
+        const prepared = prepareDarrenDispatch(ctx);
+        if (!prepared) {
+          set({ error: "无法生成合作 Brief" });
+          return false;
+        }
+        const draft = ctx.darren_draft;
+        const legacy = mapDarrenToLegacy(prepared.darren_data, draft);
+        const primary = prepared.darren_data.recommended_influencers.find(
+          (k) => k.kol_id === draft.primary_kol_id
+        );
+        set({
+          ctx: {
+            ...ctx,
+            ...prepared,
+            ...legacy,
+            updated_at: new Date().toISOString(),
+          },
+          stepStates: {
+            ...get().stepStates,
+            darren_confirm: { status: "done", confirmed: false },
+          },
+          error: null,
+        });
+        get().addLog(
+          "媒介协同",
+          `合作 Brief 已就绪 · 待发往 ${primary?.kol_name ?? "主推达人"} 进入拍摄`,
+          "success"
+        );
         return true;
       },
 
@@ -598,7 +759,114 @@ export const useWorkflowStore = create<WorkflowStore>()(
         get().addLog("用户", `已确认「${step}」步骤`, "success");
       },
 
+      setWorkflowMode: (mode: WorkflowMode) => set({ workflowMode: mode }),
+
       setActiveStep: (step) => set({ activeStep: step }),
+
+      runInsightAndNutritionParallel: async () => {
+        const { ctx, stepStates, isRunning } = get();
+        if (isRunning) return;
+        if (!ctx?.product_id) {
+          set({ error: "请先选择产品" });
+          return;
+        }
+        if (stepStates.select?.status !== "done") {
+          set({ error: "请先选择产品" });
+          return;
+        }
+
+        set({
+          isRunning: true,
+          error: null,
+          stepStates: {
+            ...get().stepStates,
+            insight: { status: "running" },
+            nutrition: { status: "running" },
+          },
+          activeStep: "insight",
+        });
+
+        const service = getAgentService();
+        const base = { ...get().ctx! };
+
+        try {
+          get().addLog("系统", "并行启动：用户洞察 + 营养知识 Agent", "info");
+          get().addLog("用户洞察 Agent", "标签驱动三路检索：品类 / 成分 / 人群…");
+          get().addLog("营养知识 Agent", "正在转化合规表述约束与场景话术…");
+
+          const [insightOut, nutritionOut] = await Promise.all([
+            service.runInsight(base),
+            service.runNutrition(base),
+          ]);
+
+          let updated = { ...base };
+
+          const insightDraft = insightOut.data ? initInsightDraft(insightOut.data) : undefined;
+          updated = {
+            ...updated,
+            target_audience: insightOut.target_audience,
+            pain_points: insightOut.pain_points,
+            content_opportunities: insightOut.content_opportunities,
+            audience_tags: insightOut.audience_tags,
+            product_tags: insightOut.product_tags,
+            insight_data: insightOut.data,
+            insight_draft: insightDraft,
+            insight_confirmed: undefined,
+            current_step: 2,
+          };
+
+          const nutritionData = nutritionOut.data;
+          const nutritionDraft = nutritionData ? initNutritionDraft(nutritionData) : undefined;
+          const nutritionLegacy =
+            nutritionData && nutritionDraft
+              ? mapNutritionToLegacy(nutritionData, nutritionDraft)
+              : nutritionOut;
+          updated = {
+            ...updated,
+            nutrition_data: nutritionData,
+            nutrition_draft: nutritionDraft,
+            compliant_claims: nutritionLegacy.compliant_claims,
+            forbidden_claims: nutritionLegacy.forbidden_claims,
+            scenario_copy: nutritionLegacy.scenario_copy,
+            scientific_backup: nutritionLegacy.scientific_backup,
+            current_step: 3,
+          };
+
+          get().addLog(
+            "用户洞察 Agent",
+            `洞察完成 · 整体置信度 ${insightOut.data?.confidence_overall ?? "-"}%`,
+            "success"
+          );
+          get().addLog(
+            "营养知识 Agent",
+            `营养知识卡片生成完成 · 置信度 ${nutritionData?.confidence_overall ?? "-"}%`,
+            "success"
+          );
+
+          updated.updated_at = new Date().toISOString();
+          set({
+            ctx: updated,
+            stepStates: {
+              ...get().stepStates,
+              insight: { status: "done", confirmed: false },
+              nutrition: { status: "done", confirmed: false },
+            },
+            isRunning: false,
+          });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "Agent 执行失败";
+          get().addLog("系统", msg, "error");
+          set({
+            isRunning: false,
+            error: msg,
+            stepStates: {
+              ...get().stepStates,
+              insight: { status: "error" },
+              nutrition: { status: "error" },
+            },
+          });
+        }
+      },
 
       runStep: async (step) => {
         const { ctx, stepStates } = get();
@@ -607,22 +875,51 @@ export const useWorkflowStore = create<WorkflowStore>()(
           return;
         }
 
-        const idx = PIPELINE_ORDER.indexOf(step);
-        if (idx > 0) {
-          const prev = PIPELINE_ORDER[idx - 1];
+        const pipeline = pipelineForMode(get().workflowMode);
+        const idx = pipeline.indexOf(step);
+
+        if (step === "insight" || step === "nutrition") {
+          if (stepStates.select?.status !== "done") {
+            set({ error: "请先选择产品" });
+            return;
+          }
+        } else if (step === "darren") {
+          if (!stepStates.insight?.confirmed || !stepStates.nutrition?.confirmed) {
+            set({ error: "请先确认用户洞察与营养知识" });
+            return;
+          }
+        } else if (step === "darren_confirm") {
+          if (get().workflowMode === "internal" && !stepStates.darren?.confirmed) {
+            set({ error: "请先完成达人初选并确认主推" });
+            return;
+          }
+        } else if (idx > 0) {
+          const prev = pipeline[idx - 1];
           if (stepStates[prev]?.status !== "done") {
             set({ error: `请先完成上一步` });
             return;
           }
         }
 
-        if (step === "darren") {
-          if (!stepStates.compliance?.confirmed) {
-            set({ error: "请先在内容创意步完成合规送审并通过法务复核" });
+        if (step === "content") {
+          if (!stepStates.darren?.confirmed) {
+            set({ error: "请先完成达人初选并确认主推" });
             return;
           }
-          if (stepStates.compliance?.status === "blocked") {
-            set({ error: "合规审核未通过，无法进入达人匹配" });
+        }
+
+        if (step === "darren_confirm") {
+          if (get().workflowMode === "full") {
+            if (!stepStates.compliance?.confirmed) {
+              set({ error: "请先在内容创意步完成合规送审并通过法务复核" });
+              return;
+            }
+            if (stepStates.compliance?.status === "blocked") {
+              set({ error: "合规审核未通过，无法进入合作分发" });
+              return;
+            }
+          } else if (!stepStates.darren?.confirmed) {
+            set({ error: "请先完成达人初选并确认主推" });
             return;
           }
         }
@@ -727,23 +1024,55 @@ export const useWorkflowStore = create<WorkflowStore>()(
           }
 
           if (step === "darren") {
-            get().addLog("达人匹配 Agent", "三维矩阵匹配：人群 + 内容 + ROI…");
+            const label = "初选";
+            get().addLog("达人匹配 Agent", `三维矩阵${label}匹配：人群 + 内容 + ROI…`);
             const out = await service.runDarrenMatch(updated);
             const data = out.data;
-            const draft = data ? initDarrenDraft(data) : undefined;
+            const prevDraft = get().ctx?.darren_draft;
+            let draft = data ? initDarrenDraft(data) : undefined;
+            if (data && draft && prevDraft?.primary_kol_id) {
+              const stillPrimary = data.recommended_influencers.some(
+                (k) => k.kol_id === prevDraft.primary_kol_id
+              );
+              if (stillPrimary) {
+                draft = {
+                  ...draft,
+                  primary_kol_id: prevDraft.primary_kol_id,
+                  standby_kol_ids: prevDraft.standby_kol_ids.filter((id) =>
+                    data.recommended_influencers.some((k) => k.kol_id === id)
+                  ),
+                  quotation_sent: prevDraft.quotation_sent,
+                  distribution_confirmed: prevDraft.distribution_confirmed,
+                };
+              }
+            }
             updated = {
               ...updated,
               darren_data: data,
               darren_draft: draft,
               recommended_darrens: out.recommended_darrens,
-              darren_brief: out.darren_brief,
-              brief_id: out.brief_id,
-              current_step: 6,
+              current_step: 4,
             };
+            if (data && draft) {
+              const refreshed = refreshCreatorBriefInCtx(updated);
+              if (refreshed) {
+                updated = {
+                  ...updated,
+                  ...refreshed,
+                  ...mapDarrenToLegacy(refreshed.darren_data, draft),
+                };
+              } else {
+                updated = {
+                  ...updated,
+                  darren_brief: out.darren_brief,
+                  brief_id: out.brief_id,
+                };
+              }
+            }
             const top = data?.recommended_influencers[0];
             get().addLog(
               "达人匹配 Agent",
-              `推荐 ${data?.recommended_influencers.length ?? 0} 位达人 · 首选 ${top?.kol_name ?? "-"}（${top ? Math.round(top.match_scores.composite_score * 100) : "-"}分）`,
+              `${label}推荐 ${data?.recommended_influencers.length ?? 0} 位达人 · 首选 ${top?.kol_name ?? "-"}（${top ? Math.round(top.match_scores.composite_score * 100) : "-"}分）`,
               "success"
             );
             if (data?.data_coverage_report) {
@@ -753,6 +1082,30 @@ export const useWorkflowStore = create<WorkflowStore>()(
                 "info"
               );
             }
+          }
+
+          if (step === "darren_confirm") {
+            get().addLog("媒介协同", "正在组装合作 Brief 与拍摄素材包…");
+            const prepared = prepareDarrenDispatch(updated);
+            if (!prepared) {
+              throw new Error("无法生成合作 Brief，请确认初选主推达人");
+            }
+            const draft = updated.darren_draft ?? initDarrenDraft(prepared.darren_data);
+            const legacy = mapDarrenToLegacy(prepared.darren_data, draft);
+            const primary = prepared.darren_data.recommended_influencers.find(
+              (k) => k.kol_id === draft.primary_kol_id
+            );
+            updated = {
+              ...updated,
+              ...prepared,
+              ...legacy,
+              current_step: 6,
+            };
+            get().addLog(
+              "媒介协同",
+              `Brief 已就绪 · ${primary?.kol_name ?? "主推达人"} 待接单拍摄`,
+              "success"
+            );
           }
 
           updated.updated_at = new Date().toISOString();
@@ -790,13 +1143,25 @@ export const useWorkflowStore = create<WorkflowStore>()(
       },
 
       runFullPipeline: async () => {
-        for (const step of PIPELINE_ORDER) {
+        const pipeline = pipelineForMode(get().workflowMode);
+        const sequentialSteps = pipeline.filter((s) => s !== "insight" && s !== "nutrition");
+
+        await get().runInsightAndNutritionParallel();
+        if (get().error) return;
+        if (get().stepStates.insight?.status === "done") {
+          get().confirmInsight();
+        }
+        if (get().stepStates.nutrition?.status === "done") {
+          get().confirmNutrition();
+        }
+
+        for (const step of sequentialSteps) {
           await get().runStep(step);
           if (get().error) break;
-          if (step === "insight" && get().stepStates.insight?.status === "done") {
-            get().confirmInsight();
+          if (step === "darren" && get().stepStates.darren?.status === "done") {
+            get().confirmDarren();
           }
-          if (step === "content" && get().stepStates.content?.status === "done") {
+          if (step === "content" && get().workflowMode === "full" && get().stepStates.content?.status === "done") {
             get().confirmStep("content");
             const passed = await get().runComplianceCheck();
             if (!passed) break;
@@ -809,26 +1174,86 @@ export const useWorkflowStore = create<WorkflowStore>()(
               },
             });
           }
-          if (step === "darren" && get().stepStates.darren?.status === "done") {
-            get().confirmDarren();
+          if (step === "darren_confirm" && get().stepStates.darren_confirm?.status === "done") {
+            const now = new Date().toISOString();
+            get().updateDarrenDraft({
+              quotation_sent: true,
+              brief_package_sent: true,
+              kol_deliveries: {
+                shooting_script: {
+                  text: "达人二创拍摄脚本（一键跑通 Mock）",
+                  review_status: "approved",
+                  submitted_at: now,
+                  reviewed_at: now,
+                  compliance_score: 92,
+                },
+                xiaohongshu_copy: {
+                  text: "达人小红书笔记（一键跑通 Mock）",
+                  review_status: "approved",
+                  submitted_at: now,
+                  reviewed_at: now,
+                  compliance_score: 90,
+                },
+                video: {
+                  text: "成片口播摘要（一键跑通 Mock）",
+                  video_url: "https://mock-cdn.example.com/kol/video.mp4",
+                  review_status: "approved",
+                  submitted_at: now,
+                  reviewed_at: now,
+                  compliance_score: 88,
+                },
+              },
+              distribution_confirmed: true,
+            });
+            get().confirmDarrenDispatch();
           }
         }
-        if (!get().error && get().stepStates.darren?.status === "done") {
-          if (!get().stepStates.darren?.confirmed) {
-            get().confirmDarren();
+        if (!get().error && get().stepStates.darren_confirm?.status === "done") {
+          if (!get().stepStates.darren_confirm?.confirmed) {
+            const now = new Date().toISOString();
+            get().updateDarrenDraft({
+              quotation_sent: true,
+              brief_package_sent: true,
+              kol_deliveries: {
+                shooting_script: {
+                  text: "达人二创拍摄脚本（一键跑通 Mock）",
+                  review_status: "approved",
+                  submitted_at: now,
+                  reviewed_at: now,
+                  compliance_score: 92,
+                },
+                xiaohongshu_copy: {
+                  text: "达人小红书笔记（一键跑通 Mock）",
+                  review_status: "approved",
+                  submitted_at: now,
+                  reviewed_at: now,
+                  compliance_score: 90,
+                },
+                video: {
+                  text: "成片口播摘要（一键跑通 Mock）",
+                  video_url: "https://mock-cdn.example.com/kol/video.mp4",
+                  review_status: "approved",
+                  submitted_at: now,
+                  reviewed_at: now,
+                  compliance_score: 88,
+                },
+              },
+              distribution_confirmed: true,
+            });
+            get().confirmDarrenDispatch();
           }
           set({
-            activeStep: "darren",
+            activeStep: "darren_confirm",
             stepStates: {
               ...get().stepStates,
-              darren: { status: "done", confirmed: true },
+              darren_confirm: { status: "done", confirmed: true },
             },
           });
-          get().addLog("系统", "全流程执行完成，可在达人步复制素材包", "success");
+          get().addLog("系统", "全流程执行完成，达人交付物已全部通过", "success");
         }
       },
 
-      reset: () => {
+      resetAll: () => {
         set({
           ctx: null,
           stepStates: { ...initialStepStates },
@@ -837,18 +1262,27 @@ export const useWorkflowStore = create<WorkflowStore>()(
           pipelineLogs: [],
           isRunning: false,
           error: null,
+          productWorkspaces: {},
         });
       },
     }),
     {
       name: "nutrigrowth-workflow",
-      partialize: (s) => ({
-        ctx: s.ctx,
-        stepStates: s.stepStates,
-        activeStep: s.activeStep === "compliance" ? "content" : s.activeStep,
-        contentViewMode: s.contentViewMode,
-        pipelineLogs: s.pipelineLogs,
-      }),
+      partialize: (s) => {
+        const workspaces = mergeProductWorkspaces(
+          s.productWorkspaces ?? {},
+          snapshotFromStore(s)
+        );
+        return {
+          ctx: s.ctx,
+          workflowMode: s.workflowMode,
+          stepStates: s.stepStates,
+          activeStep: s.activeStep === "compliance" ? "content" : s.activeStep,
+          contentViewMode: s.contentViewMode,
+          pipelineLogs: s.pipelineLogs,
+          productWorkspaces: workspaces,
+        };
+      },
     }
   )
 );

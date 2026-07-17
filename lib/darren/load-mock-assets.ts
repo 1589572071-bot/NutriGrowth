@@ -1,6 +1,4 @@
-import kolUidRegistryJson from "@/mock/darren/kol-uid-registry.json";
-import roiHistoryJson from "@/mock/darren/roi-history-6m.json";
-import audienceAuthJson from "@/mock/darren/audience-package-auth.json";
+import { getAgentDbDarrenAssets } from "@/lib/agent-db";
 import type {
   AudiencePackageAuth,
   DataAssetStatus,
@@ -11,11 +9,12 @@ import type {
 } from "@/lib/types/darren";
 
 export function loadDarrenProductionMockAssets(): DarrenProductionMockAssets {
+  const { kolUidRegistry, roiHistory, audienceAuth } = getAgentDbDarrenAssets();
   return {
-    uidRegistry: (kolUidRegistryJson as { mock_kol_uid_registry: KolUidRegistry })
+    uidRegistry: (kolUidRegistry as { mock_kol_uid_registry: KolUidRegistry })
       .mock_kol_uid_registry,
-    roiHistory: (roiHistoryJson as { mock_roi_history_6m: RoiHistory6m }).mock_roi_history_6m,
-    audienceAuth: (audienceAuthJson as { mock_audience_package_auth: AudiencePackageAuth })
+    roiHistory: (roiHistory as { mock_roi_history_6m: RoiHistory6m }).mock_roi_history_6m,
+    audienceAuth: (audienceAuth as { mock_audience_package_auth: AudiencePackageAuth })
       .mock_audience_package_auth,
   };
 }

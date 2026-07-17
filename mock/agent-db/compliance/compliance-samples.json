@@ -1,0 +1,57 @@
+{
+  "violation_sample": {
+    "compliance_score": 52,
+    "blocked_flag": true,
+    "risk_items": [
+      {
+        "level": "high",
+        "original": "增强免疫力",
+        "position": "抖音分镜 3-8s 口播",
+        "rule": "超出产品备案允许的功效声称范围（L2 功效越界）"
+      },
+      {
+        "level": "high",
+        "original": "预防缺铁性贫血",
+        "position": "第3句",
+        "rule": "涉及疾病预防功能，违反《广告法》"
+      },
+      {
+        "level": "medium",
+        "original": "孩子长高不愁",
+        "position": "第4句",
+        "rule": "暗示治疗效果，建议改为支持骨骼健康发育"
+      },
+      {
+        "level": "medium",
+        "original": "最好喝的钙",
+        "position": "第5句",
+        "rule": "绝对化用语"
+      }
+    ],
+    "modification_suggestions": [
+      { "risk_index": 0, "suggestion": "改为「支持正常免疫功能所需营养」或删除" },
+      { "risk_index": 1, "suggestion": "删除疾病预防相关表述" },
+      { "risk_index": 2, "suggestion": "改为「支持儿童骨骼健康发育」" },
+      { "risk_index": 3, "suggestion": "改为「孩子爱喝的钙铁锌直饮包」" }
+    ],
+    "compliant_version": "诺特兰德钙铁锌直饮包，每包含300mg钙+1.2mg铁+2mg锌，开袋即饮，孩子主动喝。经SGS检测认证。保健食品不是药物，不能代替药物治疗疾病。【AI辅助生成】",
+    "ai_label_required": true
+  },
+  "pass_sample": {
+    "compliance_score": 92,
+    "blocked_flag": false,
+    "risk_items": [
+      {
+        "level": "low",
+        "original": "未标注AI生成标识",
+        "position": "文末",
+        "rule": "《人工智能生成合成内容标识办法》"
+      }
+    ],
+    "modification_suggestions": [
+      { "risk_index": 0, "suggestion": "文末添加「【AI辅助生成】」标识" }
+    ],
+    "compliant_version": "诺特兰德钙铁锌直饮包，每包含300mg钙+1.2mg铁+2mg锌，开袋即饮，支持儿童成长营养补充。保健食品不是药物，不能代替药物治疗疾病。【AI辅助生成】",
+    "ai_label_required": true
+  }
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   ActionButtons,
@@ -23,7 +22,6 @@ const emptyCase = (): ViolationCase => ({
 });
 
 export function ViolationCasesTab() {
-  const router = useRouter();
   const {
     violationCases,
     products,
@@ -65,9 +63,12 @@ export function ViolationCasesTab() {
     setModalOpen(false);
   };
 
-  const fillCompliance = (text: string) => {
-    sessionStorage.setItem("compliance-prefill", text);
-    router.push("/compliance");
+  const [copiedCaseId, setCopiedCaseId] = useState<string | null>(null);
+
+  const copyViolationText = async (caseId: string, text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedCaseId(caseId);
+    setTimeout(() => setCopiedCaseId(null), 2000);
   };
 
   return (
@@ -106,10 +107,10 @@ export function ViolationCasesTab() {
                 extra={
                   <button
                     type="button"
-                    onClick={() => fillCompliance(c.original_text)}
+                    onClick={() => copyViolationText(c.id, c.original_text)}
                     className="rounded px-2 py-1 text-xs text-amber-700 hover:bg-amber-50"
                   >
-                    一键试审
+                    {copiedCaseId === c.id ? "已复制 ✓" : "复制违规原文"}
                   </button>
                 }
               />

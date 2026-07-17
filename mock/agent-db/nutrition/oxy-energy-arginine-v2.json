@@ -1,0 +1,105 @@
+{
+  "compliant_claims": [
+    {
+      "id": "cc_01",
+      "type": "registered",
+      "text": "补充运动所需营养",
+      "confidence": 92,
+      "tags": {
+        "claim_type": "registered",
+        "related_ingredient": ["L-精氨酸"],
+        "related_audience": ["运动人群"]
+      }
+    },
+    {
+      "id": "cc_02",
+      "type": "scientific",
+      "text": "精氨酸是条件必需氨基酸，运动人群需求增加",
+      "confidence": 82,
+      "tags": {
+        "claim_type": "scientific",
+        "source": "运动营养学",
+        "related_ingredient": ["L-精氨酸"]
+      }
+    }
+  ],
+  "redline_claims": [
+    {
+      "id": "rl_01",
+      "text": "增强性功能",
+      "reason": "超出运动营养食品表述范围",
+      "tags": { "violation_type": "unapproved_claim", "severity": "high" }
+    },
+    {
+      "id": "rl_02",
+      "text": "治疗",
+      "reason": "涉及疾病治疗功效",
+      "tags": { "violation_type": "medical_treatment", "severity": "high" }
+    },
+    {
+      "id": "rl_03",
+      "text": "增强免疫力",
+      "reason": "普通食品/运动营养禁止功效宣称",
+      "tags": { "violation_type": "unapproved_claim", "severity": "high" }
+    }
+  ],
+  "selling_points": [
+    {
+      "id": "sp_01",
+      "level": "P0",
+      "headline": "每粒 1000mg L-精氨酸，训练前后精准补充",
+      "desc": "运动营养食品定位，训练窗口期快速补给。",
+      "scientific_basis": "L-精氨酸 1000mg/粒 · GB 24154",
+      "tags": {
+        "related_ingredient": ["L-精氨酸"],
+        "audience_fit": ["健身人群", "运动爱好者"],
+        "platform": ["抖音", "小红书"]
+      }
+    },
+    {
+      "id": "sp_02",
+      "level": "P1",
+      "headline": "配合维生素 B6，支持运动表现",
+      "desc": "B6 辅助氨基酸代谢，配方协同更完整。",
+      "scientific_basis": "维生素 B6 · 运动营养配方",
+      "tags": {
+        "related_ingredient": ["维生素B6", "L-精氨酸"],
+        "audience_fit": ["健身人群"],
+        "platform": ["全平台"]
+      }
+    },
+    {
+      "id": "sp_03",
+      "level": "P2",
+      "headline": "运动营养食品，合规透明",
+      "desc": "非保健食品，按运动营养标准合规标注。",
+      "tags": {
+        "audience_fit": ["成分党"],
+        "platform": ["小红书"]
+      }
+    }
+  ],
+  "scientific_backup": [
+    {
+      "id": "sb_01",
+      "source": "运动营养学教材",
+      "evidence": "高强度训练人群对精氨酸需求量显著高于普通人。",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/?term=L-arginine+exercise+nutrition",
+      "tags": {
+        "source_type": "textbook",
+        "related_ingredient": ["L-精氨酸"]
+      }
+    }
+  ],
+  "ocr_ingredients": ["L-精氨酸", "维生素B6", "运动营养"],
+  "confidence_overall": 84,
+  "knowledge_id": "know_oxy_20260716",
+  "generated_at": "2026-07-16T14:35:00Z",
+  "tags_summary": {
+    "ingredients": ["L-精氨酸", "维生素B6"],
+    "top_claim_type": "registered",
+    "top_level": "P0",
+    "total_references": 1
+  },
+  "warnings": []
+}

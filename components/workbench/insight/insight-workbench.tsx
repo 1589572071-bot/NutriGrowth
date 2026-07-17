@@ -165,7 +165,7 @@ export function InsightWorkbench({
   const data = ctx.insight_data;
   const draft = ctx.insight_draft;
   const [copied, setCopied] = useState(false);
-  const [synced, setSynced] = useState(false);
+  const synced = !!ctx.insight_confirmed;
 
   const toggleAudience = (id: string) => {
     if (!draft) return;
@@ -243,9 +243,7 @@ export function InsightWorkbench({
   };
 
   const handleFeishuSync = () => {
-    setSynced(true);
     onConfirm();
-    setTimeout(() => setSynced(false), 2000);
   };
 
   const overallLevel = confidenceLevel(data?.confidence_overall ?? null);
@@ -508,11 +506,15 @@ export function InsightWorkbench({
             </button>
             <button
               type="button"
-              disabled={!canConfirm}
+              disabled={!canConfirm || synced}
               onClick={handleFeishuSync}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
+              className={`rounded-md px-3 py-1.5 text-xs disabled:opacity-50 ${
+                synced
+                  ? "cursor-default bg-emerald-600 text-white"
+                  : "bg-brand-600 text-white hover:bg-brand-700"
+              }`}
             >
-              {synced ? "已同步 ✓" : "确认并同步飞书"}
+              {synced ? "已同步" : "确认并同步飞书"}
             </button>
           </div>
         </footer>

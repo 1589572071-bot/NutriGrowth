@@ -57,7 +57,7 @@ flowchart TB
 定义于 [`lib/store/workflow-store.ts`](../lib/store/workflow-store.ts)：
 
 ```ts
-const PIPELINE_ORDER = ["insight", "nutrition", "content", "compliance", "darren"];
+const PIPELINE_ORDER = ["insight", "nutrition", "darren", "content", "darren_confirm"];
 ```
 
 Stepper 展示顺序见 [`lib/types/index.ts`](../lib/types/index.ts) 中 `WORKFLOW_STEPS`（含 `select` 与 `export`）。

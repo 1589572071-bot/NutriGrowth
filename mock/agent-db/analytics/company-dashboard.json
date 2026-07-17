@@ -1,0 +1,172 @@
+{
+  "period_label": "2026 Q2 · 达人种草投放复盘",
+  "period_start": "2026-04-01",
+  "period_end": "2026-06-30",
+  "totals": [
+    {
+      "label": "投放总 GMV",
+      "value": "286.4万",
+      "delta": "+18.6% vs Q1",
+      "hint": "含抖音 / 小红书 / 直播切片"
+    },
+    {
+      "label": "达人投放总消耗",
+      "value": "118.2万",
+      "delta": "+12.3%",
+      "hint": "坑位费 + 投流 + 样品"
+    },
+    {
+      "label": "综合 ROI",
+      "value": "2.42",
+      "delta": "+0.21",
+      "hint": "品牌口径 · 归因窗口 7 天"
+    },
+    {
+      "label": "在投内容条数",
+      "value": "47",
+      "delta": "6 款 SKU",
+      "hint": "含二次切片与混剪"
+    },
+    {
+      "label": "合作达人数",
+      "value": "23",
+      "delta": "+5 位",
+      "hint": "本季度新签 8 位"
+    },
+    {
+      "label": "品牌搜索指数",
+      "value": "128",
+      "delta": "+22%",
+      "hint": "巨量 / 小红书综合指数"
+    }
+  ],
+  "products": [
+    {
+      "product_id": "ntl-calcium-iron-zinc",
+      "product_name": "诺特兰德钙铁锌直饮包",
+      "category": "儿童营养",
+      "campaign_label": "Q2 儿童营养种草专项",
+      "campaign_start": "2026-04-15",
+      "campaign_end": "2026-06-30",
+      "before": {
+        "period_label": "投放前 30 天基线",
+        "daily_gmv": "1.82万/日",
+        "daily_orders": "126 单/日",
+        "brand_search_index": "86",
+        "content_mentions": "1.2万/周",
+        "avg_conversion": "2.1%"
+      },
+      "after": {
+        "period_label": "投放后 30 天",
+        "daily_gmv": "2.94万/日",
+        "daily_orders": "198 单/日",
+        "brand_search_index": "112",
+        "content_mentions": "2.8万/周",
+        "avg_conversion": "3.2%"
+      },
+      "lift_summary": [
+        { "metric": "日均 GMV", "before": "1.82万", "after": "2.94万", "lift": "+61.5%", "positive": true },
+        { "metric": "日均订单", "before": "126", "after": "198", "lift": "+57.1%", "positive": true },
+        { "metric": "品牌搜索指数", "before": "86", "after": "112", "lift": "+30.2%", "positive": true },
+        { "metric": "内容提及量", "before": "1.2万/周", "after": "2.8万/周", "lift": "+133%", "positive": true },
+        { "metric": "平均转化率", "before": "2.1%", "after": "3.2%", "lift": "+1.1pp", "positive": true }
+      ],
+      "kol_rollups": [
+        { "kol_name": "育儿配方师_Lily", "platform": "抖音", "content_count": 3, "spend": "9.8万", "gmv": "24.1万", "roi": "2.46" },
+        { "kol_name": "萌娃配方严选", "platform": "抖音", "content_count": 2, "spend": "6.2万", "gmv": "14.8万", "roi": "2.39" },
+        { "kol_name": "科学育儿张博士", "platform": "抖音", "content_count": 2, "spend": "11.5万", "gmv": "21.3万", "roi": "1.85" }
+      ]
+    },
+    {
+      "product_id": "oxy-energy-arginine",
+      "product_name": "OXYENERGY 精氨酸能量饮",
+      "category": "运动营养",
+      "campaign_label": "Q2 运动场景渗透",
+      "campaign_start": "2026-05-01",
+      "campaign_end": "2026-06-30",
+      "before": {
+        "period_label": "投放前 30 天基线",
+        "daily_gmv": "0.96万/日",
+        "daily_orders": "68 单/日",
+        "brand_search_index": "52",
+        "content_mentions": "0.6万/周",
+        "avg_conversion": "1.8%"
+      },
+      "after": {
+        "period_label": "投放后 30 天",
+        "daily_gmv": "1.38万/日",
+        "daily_orders": "95 单/日",
+        "brand_search_index": "71",
+        "content_mentions": "1.1万/周",
+        "avg_conversion": "2.4%"
+      },
+      "lift_summary": [
+        { "metric": "日均 GMV", "before": "0.96万", "after": "1.38万", "lift": "+43.8%", "positive": true },
+        { "metric": "日均订单", "before": "68", "after": "95", "lift": "+39.7%", "positive": true },
+        { "metric": "品牌搜索指数", "before": "52", "after": "71", "lift": "+36.5%", "positive": true },
+        { "metric": "内容提及量", "before": "0.6万/周", "after": "1.1万/周", "lift": "+83%", "positive": true },
+        { "metric": "平均转化率", "before": "1.8%", "after": "2.4%", "lift": "+0.6pp", "positive": true }
+      ],
+      "kol_rollups": [
+        { "kol_name": "健身博主阿Ken", "platform": "抖音", "content_count": 2, "spend": "5.4万", "gmv": "11.2万", "roi": "2.07" },
+        { "kol_name": "运动营养Mike", "platform": "小红书", "content_count": 1, "spend": "3.2万", "gmv": "6.8万", "roi": "2.13" }
+      ]
+    }
+  ],
+  "top_content": [
+    {
+      "rank": 1,
+      "content_id": "C-NTL-042",
+      "title": "追着喂钙片 vs 开袋即饮",
+      "product_name": "诺特兰德钙铁锌直饮包",
+      "kol_name": "育儿配方师_Lily",
+      "platform": "抖音",
+      "views": "18.6万",
+      "conversion": "3.2%",
+      "gmv": "8.4万",
+      "tag": "#痛点开场"
+    },
+    {
+      "rank": 2,
+      "content_id": "C-NTL-038",
+      "title": "成分表可视化 · 妈妈放心选",
+      "product_name": "诺特兰德钙铁锌直饮包",
+      "kol_name": "萌娃配方严选",
+      "platform": "抖音",
+      "views": "14.2万",
+      "conversion": "2.9%",
+      "gmv": "6.1万",
+      "tag": "#成分党"
+    },
+    {
+      "rank": 3,
+      "content_id": "C-OXY-011",
+      "title": "训练后 30min 精准补充",
+      "product_name": "OXYENERGY 精氨酸能量饮",
+      "kol_name": "健身博主阿Ken",
+      "platform": "抖音",
+      "views": "9.2万",
+      "conversion": "2.4%",
+      "gmv": "4.3万",
+      "tag": "#场景化"
+    },
+    {
+      "rank": 4,
+      "content_id": "C-NTL-045",
+      "title": "早餐场景试喝种草",
+      "product_name": "诺特兰德钙铁锌直饮包",
+      "kol_name": "科学育儿张博士",
+      "platform": "抖音",
+      "views": "8.8万",
+      "conversion": "2.1%",
+      "gmv": "3.9万",
+      "tag": "#场景化"
+    }
+  ],
+  "executive_insights": [
+    "儿童营养线 Q2 达人投放后日均 GMV 提升 61%，搜索指数同步上涨，种草对品牌心智拉动明显",
+    "「痛点开场 + 试喝」结构在钙铁锌 SKU 上 ROI 最高，建议沉淀为 SOP 复投",
+    "运动营养线投放基数较低但 uplift 稳定，下季度可加大健身房场景达人覆盖",
+    "3 条低转化内容共性：前 5 秒无产品露出，建议纳入 Brief 硬性规范"
+  ]
+}

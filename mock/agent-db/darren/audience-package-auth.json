@@ -1,0 +1,47 @@
+{
+  "mock_audience_package_auth": {
+    "auth_id": "mock_auth_20260716_001",
+    "description": "Mock 品牌人群包 API 授权 · 生产环境替换为巨量云图/蒲公英真实 Token",
+    "packages": [
+      {
+        "provider": "巨量云图",
+        "provider_code": "oceanengine_yuntu",
+        "package_id": "SPT_CHILD_CALCIUM_2026_Q3",
+        "package_name": "斯伯特儿童液态钙·精致中产宝妈",
+        "product_line": "儿童精准营养系列",
+        "status": "MOCK_AUTHORIZED",
+        "auth_token": "mock_yuntu_token_spt_***",
+        "token_expires_at": "2026-12-31T23:59:59Z",
+        "coverage_estimate": 1280000,
+        "overlap_with_baseline": 0.91,
+        "api_endpoint": "https://api.mock.oceanengine.com/open_api/v1/audience/insight",
+        "last_sync_at": "2026-07-16T06:00:00Z",
+        "source": "MOCK_DATA",
+        "data_ready": false
+      },
+      {
+        "provider": "小红书蒲公英",
+        "provider_code": "xiaohongshu_pgy",
+        "package_id": "SPT_XHS_MOM_2026_Q3",
+        "package_name": "斯伯特·精致宝妈种草人群",
+        "product_line": "儿童精准营养系列",
+        "status": "MOCK_AUTHORIZED",
+        "auth_token": "mock_pgy_token_spt_***",
+        "token_expires_at": "2026-12-31T23:59:59Z",
+        "coverage_estimate": 420000,
+        "overlap_with_baseline": 0.88,
+        "api_endpoint": "https://api.mock.xiaohongshu.com/pgy/v1/crowd/match",
+        "last_sync_at": "2026-07-16T06:00:00Z",
+        "source": "MOCK_DATA",
+        "data_ready": false
+      }
+    ],
+    "baseline_binding": {
+      "baseline_id": "mock_bl_20260716_001",
+      "primary_package_id": "SPT_CHILD_CALCIUM_2026_Q3",
+      "sync_mode": "MOCK_AUTO"
+    },
+    "source": "MOCK_DATA",
+    "data_ready": false
+  }
+}

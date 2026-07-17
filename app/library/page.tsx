@@ -28,9 +28,6 @@ export default function LibraryPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">知识库中枢</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          维护产品库、合规词库、内容资产库、违规案例库 · 支持 CRUD · 数据持久化 localStorage
-        </p>
         {stats && (
           <p className="mt-2 text-xs text-slate-400">
             {stats.products} 产品 · {stats.complianceRules} 规则 ·{" "}

@@ -1,334 +1,721 @@
 # NutriGrowth AI · 项目说明
 
 > 斯伯特集团 · 飞书比赛项目  
-> 版本：Demo v0.1 · 2026-07  
-> 技术栈：Next.js 14 + TypeScript + Tailwind + Zustand
+> 版本：Demo v0.2 · 2026-07  
+> 技术栈：Next.js 14 + TypeScript + Tailwind + Zustand  
+> 本文档重点：**Path A 新品内容生产（5 步主 Demo）** 的完整规格。Path B/C 待后续章节跟进。
 
 ---
 
 ## 1. 项目背景
 
-### 1.1 客户与行业
+**斯伯特集团**旗下拥有诺特兰德、氧气能量等营养健康品牌。NutriGrowth AI 将「内容运营 → 品牌备案 → 合规审核 → 达人下发」组织分工，编排为可演示的多 Agent 工作流，在关键节点保留人工确认，形成「AI 生成 + 人审核担责」范式。
 
-**斯伯特集团**旗下拥有诺特兰德、氧气能量等营养健康品牌，业务覆盖儿童营养、运动营养等品类。内容生产依赖多平台（小红书、抖音、直播）与达人合作，面临三类核心痛点：
-
-| 痛点 | 现状 | 后果 |
-|------|------|------|
-| 内容生产效率低 | 洞察、写稿、改稿、配达人串行人工 | 新品上线周期长 |
-| 合规风险高 | 达人自由发挥，功效表述易越界 | 广告法 / 备案风险 |
-| 经验难沉淀 | 爆款脚本、违规案例散落个人 | 无法规模化复制 |
-
-### 1.2 项目定位
-
-**NutriGrowth AI** 是面向营养健康品牌的 **AI 内容增长中枢**，将六大能力封装为可编排 Agent，在关键节点保留人工确认，形成「AI 生成 + 人审核担责」的人机协同范式。
-
-**比赛场景**：方案设计对齐飞书企业协作体系——知识库对应多维表格、确认节点对应任务/审批、状态变更对应机器人通知（当前 Demo 为 Mock 叙事，接口已预留）。
-
-### 1.3 一句话价值
-
-> 把斯伯特「内容运营 → 品牌备案 → 合规审核 → 达人下发」的组织分工，搬进一条可跑通的 AI Agent 工作流。
+**一句话价值**：把专业营养知识、用户洞察、合规要求与内容创意连成一条可跑通、可分工、可沉淀的 AI 内容生产管道。
 
 ---
 
 ## 2. 产品功能总览
 
-### 2.1 页面地图
-
-| 路由 | 名称 | 类型 | 核心用户 |
-|------|------|------|---------|
-| `/` | 首页 | 入口 | 所有人 |
-| `/workflow/new` | 新品内容生产 | Path A 主流程（5 步） | 内容运营 |
-| `/compliance` | 合规快审 | Path B 独立工具 | 合规审核团队 |
-| `/demo/closed-loop` | 增长闭环 | Path C 演示 | 品牌增长 |
-| `/library` | 知识库中枢 | 数据维护 | 品牌/合规/内容运营 |
-
-### 2.2 三条演示路径
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Path A  新品内容生产（主 Demo · 5 步）                        │
-│  选品 → 洞察 → 营养 → 内容创意（含合规）→ 达人匹配与分发        │
-├─────────────────────────────────────────────────────────────┤
-│  Path B  合规快审                                            │
-│  粘贴达人脚本 → 五层检测 → 风险报告 + 合规改写版               │
-├─────────────────────────────────────────────────────────────┤
-│  Path C  增长闭环                                            │
-│  模拟投放数据 → 效果复盘 Agent → 优化建议                     │
-└─────────────────────────────────────────────────────────────┘
-```
-
-Path A 与 Path B 的合规能力**同源**（`runCompliance` + 合规词库），但使用场景不同：前者是流程内必审节点，后者是日常快审工具。
+| 路由 | 名称 | 文档状态 |
+|------|------|---------|
+| `/workflow/internal` | 内部协同（Path 1 · 5 步） | **本文 §3 完整规格** |
+| `/creator` | 达人创作台（Path 2） | §3 协同桥 |
+| `/analytics` | 效果数据看盘（Path 3） | 待跟进 |
+| `/library` | 知识库中枢 | §5 摘要 |
 
 ---
 
-## 3. Path A · 六 Agent 工作流（具体规格）
+## 3. Path A · 新品内容生产（主 Demo · 5 步）
 
-### 3.1 流程总览
+### 3.1 核心路径
+
+#### 3.1.1 用户可见流程（侧栏 Stepper · 6 步）
+
+```
+选择产品 → 用户洞察 → 营养知识 → 达人初选 → 内容创意 → 合作分发
+```
+
+#### 3.1.2 系统管道（Store `PIPELINE_ORDER`）
+
+```
+insight → nutrition → darren → content → darren_confirm
+```
+
+合规审核在**管道层**仍维护 `compliance` 步骤状态，但在 **UI 层合并进「内容创意」步**，不单独占 Stepper 节点。
+
+达人匹配拆为**两段式**：`darren`（初选，营养后、内容前）与 `darren_confirm`（合作分发，合规通过后向已锁定达人发 Brief）。
+
+#### 3.1.3 主路径（Happy Path）
 
 ```mermaid
-flowchart LR
-    Select[选择产品] --> Insight[用户洞察]
-    Insight --> Nutrition[营养知识]
-    Nutrition --> Content[内容创意]
-    Content --> Compliance[剧本合规审核]
-    Compliance --> Darren[达人匹配与分发]
-
-    Compliance -->|"不通过"| Fix[手动改稿或重新生成]
-    Fix --> Compliance
+flowchart TD
+    A[选择产品] --> B[运行洞察 Agent]
+    B --> C[勾选人群/痛点/钩子 · 确认洞察]
+    C --> D[运行营养 Agent]
+    D --> E[编辑严禁词 · 勾选卖点 · 确认营养]
+    D --> E[编辑严禁词 · 勾选卖点 · 确认营养]
+    E --> L[运行达人初选 Agent]
+    L --> M[定主推/备选 · 确认初选]
+    M --> F[运行内容 Agent]
+    F --> G[编辑分镜 · 选定版本]
+    G --> H[提交审核并 CC 合规人员]
+    H --> I{分镜预检 + Agent 全量审核}
+    I -->|score≥60 且非 blocked| J[待 @王法务 复核]
+    J --> K[法务审核通过]
+    K --> N[刷新达人匹配分 · Brief + 飞书询价]
+    N --> O[复制素材包 · 确认并完成]
 ```
 
-**侧栏可见步骤（5 步）**：选择产品 → 用户洞察 → 营养知识 → 内容创意 → 达人匹配与分发
+#### 3.1.4 分支与门禁
 
-**管道执行顺序**（代码 `PIPELINE_ORDER`）：
-
-```
-insight → nutrition → content → compliance → darren
-```
-
-合规在 UI 上并入「内容创意」步，不再单独占 Stepper 节点。
-
-### 3.2 逐步规格
-
-#### Step 0 · 选择产品
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 内容运营 |
-| 页面组件 | 产品卡片选择器、目标平台下拉、达人风格下拉 |
-| 用户操作 | 选 SKU → 填平台/风格 →「确认并开始」 |
-| 写入字段 | `product_id`, `platform`, `darren_style` |
-| 演示产品 | 诺特兰德钙铁锌直饮包（推荐）、氧气能量精氨酸胶囊 |
-
-#### Step 1 · 用户洞察 Agent
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 内容运营 / 品牌增长 |
-| Agent 输入 | 产品库字段、品类、人群标签、`marketing_goal` |
-| Agent 输出 | `target_audience`, `pain_points`, `content_opportunities`, `audience_tags` |
-| 设置项 | 营销策略：偏转化 / 偏曝光 |
-| 用户操作 |「运行洞察 Agent」→ 浏览报告 →「确认洞察」 |
-| 确认类型 | 软确认（ConfirmGate） |
-
-#### Step 2 · 营养知识 Agent
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 品牌 / 产品运营 |
-| Agent 输入 | 产品备案信息 + `target_audience` |
-| Agent 输出 | `compliant_claims`, `redline_claims`, `selling_points`, `scientific_backup` |
-| UI 布局 | 左：备案允许表述；右：**严禁涉及表述**（单文本框，每行一个禁用词/短语，可编辑） |
-| 数据来源 | `/library` 产品库（Agent 设置可跳转） |
-| 用户操作 |「运行营养 Agent」→ 编辑严禁词 · 勾选卖点 →「确认营养知识」 |
-| 下游用途 | **硬约束供内容 Agent 引用**，本步不单独合规门禁 |
-
-#### Step 3 · 内容创意 Agent（含合规）
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 内容运营 / 合规审核 |
-| Agent 输入 | 洞察确认载荷、营养约束、`platform`、`darren_style` |
-| Agent 输出 | 多平台多版本剧本（小红书 / 抖音分镜 / 直播） |
-| UI 布局 | 策略控制台 + A/B 版本选择；抖音分镜左编辑、右 `compliance-embed-panel` |
-| 设置项 | 参考模板、合规审核范围、审核严格度 |
-| 用户操作 |「运行内容 Agent」→ 编辑分镜 →「提交审核并 CC 合规人员」→ 法务复核 → 进入达人匹配 |
-| 说明 | 分镜级预检 + Agent 全量审核；`blocked` 时顶栏提示并可一键重新生成 |
-
-#### Step 4 · 剧本合规审核（并入内容步）
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 合规审核团队 |
-| 审核对象 | `flattenScriptsForAudit(scripts)` 拼接全文 + 抖音分镜字段级扫描 |
-| Agent 输出 | `compliance_score`, `risk_items`, `modification_suggestions`, `blocked_flag` |
-| 门禁规则 | `blocked_flag=true` 或 `score<60` → 阻断达人匹配 |
-| 用户操作（通过） | 法务「审核通过」或运营确认 → 进入达人步 |
-| 用户操作（驳回） | 修改分镜后重新提交 / 顶栏「重新生成内容」 |
-| 确认类型 | **硬确认**（唯一必审节点） |
-
-#### Step 5 · 达人匹配 Agent
-
-| 项 | 内容 |
-|----|------|
-| 负责人 | 媒介运营 |
-| 前置条件 | `compliance.confirmed === true` 且非 blocked |
-| Agent 输入 | 合规放行剧本 + 人群 Baseline + 外部达人池 Mock |
-| Agent 输出 | 双轨池推荐（1 主推 + 4 备选）、Brief、匹配分 |
-| UI 布局 | 横滑达人卡片 · 匹配分弹窗 · Brief 预览 · 飞书媒介区 |
-| 设置项 | 预算区间、优先达人类型 |
-| 用户操作 |「运行达人匹配 Agent」→ 设主推/备选 → 飞书询价 →「复制素材包」/「保存至资产库」→「确认并完成」 |
-| 导出能力 | 素材包 Markdown 一键复制（原独立导出步已并入本步） |
-
----
-
-## 4. Path B · 合规快审
-
-| 项 | 内容 |
-|----|------|
-| 页面 | `/compliance` |
-| 用户 | 合规审核团队（日常） |
-| 输入 | 粘贴达人投稿脚本（内置违规/合规样例可切换） |
-| 处理 | `runCompliance(text)` → 词库匹配 + Mock 风险报告 |
-| 输出 | 合规评分、风险项列表、合规改写版 |
-| 参考 | 违规案例库历史案例对照 |
-| 与工作流关系 | 共用合规 Agent 能力，**无流程门禁**，随时可用 |
-
-**触发违规样例**：脚本中含「增强免疫力」「预防贫血」「最好」等词库关键词。
-
----
-
-## 5. 知识库中枢
-
-### 5.1 四库说明
-
-| Tab | 维护人 | 存储内容 | 被谁读取 |
-|-----|--------|---------|---------|
-| 产品库 | 品牌/产品运营 | SKU、成分、允许/禁止声称、人群标签 | 洞察、营养、内容 Agent |
-| 合规词库 | 合规团队 | 违禁词、等级、类别、修改建议 | 合规 Agent、Path B |
-| 内容资产库 | 内容运营 | 历史脚本摘要、平台、标签、转化率 | 内容 Agent 参考、复盘沉淀 |
-| 违规案例库 | 合规团队 | 原始文案、风险项、合规版、教训 | 合规 Agent、Path B |
-
-### 5.2 预置产品数据
-
-| product_id | 产品名 | 品类 |
-|------------|--------|------|
-| `ntl-calcium-iron-zinc` | 诺特兰德钙铁锌直饮包 | 儿童营养 |
-| `oxy-energy-arginine` | 氧气能量精氨酸胶囊 | 运动营养 |
-
-### 5.3 持久化
-
-- Mock 模式：`localStorage`（键名 `nutrigrowth-library`）
-- 支持 CRUD：新增 / 编辑 / 删除 / 搜索
-- 修改合规词库后，重新跑合规可即时看到风险变化
-
----
-
-## 6. 人机协同与飞书映射
-
-### 6.1 角色分工总表
-
-| 角色 | 部门 | 负责步骤 | 必须人工确认 |
-|------|------|---------|-------------|
-| 内容运营 | 品牌内容部 | 选品、洞察、内容、导出 | 洞察、内容剧本 |
-| 品牌/产品运营 | 产品部 | 营养、产品库维护 | 营养约束核对 |
-| 合规审核团队 | 合规部 | 剧本合规、快审、词库/案例库 | **剧本合规（硬门禁）** |
-| 达人管理 | 达人商务部 | 达人匹配 | Brief 确认 |
-| 品牌增长 | 增长部 | Path C 复盘 | 是否采纳建议 |
-
-### 6.2 飞书板块联动（设计稿）
-
-| 飞书板块 | 对应能力 | 联动步骤 | 当前状态 |
-|---------|---------|---------|---------|
-| 多维表格 | 产品库 / 词库 / 资产库 | 选品、营养、内容 | 设计稿 |
-| 云文档 | 备案说明 / 案例集 | 营养、复盘 | 设计稿 |
-| 任务 | 确认待办分派 | 洞察、达人 | 设计稿 |
-| 审批 | 剧本合规硬门禁 | 合规 | 设计稿 |
-| 机器人 | 状态通知 | 全流程 | 设计稿 |
-
-> Demo 不依赖飞书凭证即可完整演示。赛后通过 `FeishuService` 接口替换 Mock。
-
----
-
-## 7. 技术实现摘要
-
-### 7.1 架构分层
-
-```
-页面 UI → Zustand Store → AgentService / LibraryService → Mock JSON / localStorage / API(501)
-```
-
-### 7.2 关键模块
-
-| 模块 | 路径 | 职责 |
+| 节点 | 条件 | 行为 |
 |------|------|------|
-| 工作流编排 | `lib/store/workflow-store.ts` | 步骤执行、门禁、改稿、重生 |
-| 类型定义 | `lib/types/index.ts` | WorkflowContext、Agent I/O |
-| Mock Agent | `lib/services/mock-agent-service.ts` | 六 Agent 模拟 |
-| 合规检测 | `lib/compliance/keyword-matcher.ts` | 词库匹配 |
-| 分镜合规 | `lib/content/scene-compliance.ts` | 抖音分镜字段级预检 |
-| 达人匹配 | `lib/darren/match-engine.ts` | 三维加权 + 双轨池 |
-| 剧本拼接 | `lib/utils.ts` → `flattenScriptsForAudit` | 合规输入 |
-| 工作台 UI | `components/workbench/*` | 各步 Workbench + Stepper + 设置 |
+| 洞察确认 | 未勾选 ≥1 个人群 | 阻断，`error` 提示 |
+| 洞察确认 | `confidence_overall ≤ 60` | UI 警示，仍须勾选人群 |
+| 营养确认 | 未勾选 ≥1 条卖点 | 阻断 |
+| 达人初选运行 | 营养步未完成 | `runStep("darren")` 管道顺序阻断 |
+| 达人初选确认 | 未设 `primary_kol_id` | 阻断 |
+| 内容运行 | `darren` 未 confirmed | `runStep("content")` 阻断 |
+| 内容送审 | `confirmContent` 失败（未选版本） | 阻断 |
+| 合规机审 | `blocked_flag` 或 `score < 60` | `compliance.status = blocked`，顶栏「合规未通过」 |
+| 合规机审通过 | — | `compliance_review_status = pending`，待法务 |
+| 法务驳回 | `rejectComplianceReview` | `blocked`，通知运营改稿（Mock 日志） |
+| 法务通过 | `confirmComplianceReview` | `compliance.confirmed = true`，可进达人确认步 |
+| 达人确认运行 | `compliance` 未 confirmed 或 blocked | `runStep("darren_confirm")` 阻断 |
+| 达人确认完成 | 未设 `primary_kol_id` | `confirmDarrenDispatch` 阻断 |
 
-### 7.3 环境变量
+#### 3.1.5 合规驳回后的两条恢复路径
 
-```env
-NEXT_PUBLIC_USE_MOCK=true    # 默认，走 Mock
-NEXT_PUBLIC_USE_MOCK=false   # 接入后端 API
-```
+1. **手动改稿**：在 `content-workbench` 编辑分镜 → 重新提交（触发 `runComplianceCheck`）
+2. **重新生成**：顶栏 `regenerateContent()` → 重跑 `content` Agent，清空合规结果
 
-### 7.4 API 路由（占位 501）
+#### 3.1.6 一键跑通（`runFullPipeline`）与手动的差异
 
-- `POST /api/agents/{insight,nutrition,content,compliance,darren-match,review}`
-- `GET|POST /api/library/[type]`
-- `POST /api/workflow/run`
+| 环节 | 一键跑通行为 | 手动演示建议 |
+|------|-------------|-------------|
+| 洞察 | 自动 `confirmInsight()` | 展示勾选人群 |
+| 营养 | 自动 `confirmNutrition()` | 展示严禁词编辑 |
+| 达人初选 | 自动 `confirmDarren()` | 展示横滑选达人 |
+| 内容 | 自动 `confirmStep("content")` + 机审 | 展示分镜编辑 |
+| 合规 | 机审通过后**自动** `confirmStep("compliance")` 并设 `approved`（跳过法务 pending） | 走法务复核叙事 |
+| 达人确认 | 自动 `confirmDarrenDispatch()` | 展示 Brief + 飞书分发 |
+
+> 答辩时：快速过全流程用「一键跑通」；讲人机协同用逐步手动 + 法务复核分支。
 
 ---
 
-## 8. 工作台 UI 布局
+### 3.2 全局状态：WorkflowContext 数据流
 
-Path A 页面 `/workflow/new` 为**左栏 + 主工作区**（达人步可选右侧合规摘要栏）：
+所有步骤读写同一 `WorkflowContext`（`lib/types/index.ts`），由 `workflow-store` 持久化至 `localStorage`。
+
+```
+Product（知识库）
+    ↓ selectProduct
+WorkflowContext 初始化
+    ↓ runInsight
+insight_data + insight_draft → confirmInsight → insight_confirmed + legacy 字段
+    ↓ runNutrition
+nutrition_data + nutrition_draft → confirmNutrition → forbidden_claims / scenario_copy …
+    ↓ runDarren（初选）
+darren_data + darren_draft → confirmDarren → 锁定主推达人
+    ↓ runContent（注入主推达人标签至 upstream_tags）
+content_data + content_draft → generated_scripts
+    ↓ submitContentForAudit → runCompliance
+compliance_score / risk_items / blocked_flag
+    ↓ confirmComplianceReview
+compliance.confirmed = true
+    ↓ runDarrenMatch（darren_confirm · 用 content_tags 重算）
+darren_data 刷新 → Brief + 飞书分发
+    ↓ confirmDarrenDispatch
+流程终点（素材包在达人确认步导出）
+```
+
+**Legacy 扁平字段**（`target_audience`、`forbidden_claims`、`generated_scripts` 等）由各步 `map*ToLegacy()` 从 V2 结构化数据同步，供合规引擎、达人 Brief、导出 Markdown 等下游只读消费。
+
+---
+
+### 3.3 工作台布局
+
+**页面**：`/workflow/new` · `app/workflow/new/page.tsx`
 
 ```
 ┌─────────────────┬──────────────────────────────────────────────┐
 │ 左栏 w-52       │ 主工作区                                      │
 ├─────────────────┼──────────────────────────────────────────────┤
-│ 标题            │ 工具条：一键跑通全流程 · 单步 Agent · 重置    │
-│ Stepper（5步）  │ 状态条：合规未通过（内容步 blocked 时）       │
-│ Agent 设置      │ 当前步 Workbench（见下表）                    │
-│ · 负责人徽章    │                                               │
-│ · 按步表单项    │ 达人步右侧 w-52：ComplianceMeter + 风险摘要   │
+│ 新品内容生产    │ 顶栏：一键跑通 · 单步 Agent · 重置            │
+│ Stepper（6步）  │ 状态条：合规未通过（blocked 时）              │
+│ Agent 设置      │ 当前步 Workbench（见 §3.4–3.9）               │
+│ （按步切换）    │                                               │
+│                 │ 达人确认步可选右栏 w-52：ComplianceMeter + 风险摘要│
 └─────────────────┴──────────────────────────────────────────────┘
 ```
 
-### 8.1 侧栏 Stepper（可见 5 步）
+| 区域 | 组件 | 说明 |
+|------|------|------|
+| 侧栏进度 | `stepper.tsx` | `WORKFLOW_STEPS` 6 项，blocked 合并显示在 content |
+| Agent 设置 | `agent-settings-panel.tsx` | 按 `activeStep` 切换表单项，统一 `text-[10px]` |
+| 选品 | `product-select-panel.tsx` | 仅 `activeStep === "select"` |
+| 各步主区 | `*-workbench.tsx` | 见各 Agent 小节 |
+| 合规仪表 | `compliance-meter.tsx` | 仅 `activeStep === "darren_confirm"` 且已有合规分 |
 
-| 序号 | 步骤 | Workbench 组件 |
-|------|------|----------------|
-| 0 | 选择产品 | `product-select-panel.tsx` |
-| 1 | 用户洞察 | `insight-workbench.tsx` — 三列：目标人群 / 场景痛点 / 内容钩子 |
-| 2 | 营养知识 | `nutrition-workbench.tsx` — 备案表述 \| 严禁词（单文本框，每行一词）/ 卖点 / 引用源 |
-| 3 | 内容创意 | `content-workbench.tsx` — 平台与 A/B 版本、分镜编辑；抖音右侧 `compliance-embed-panel` |
-| 4 | 达人匹配与分发 | `darren-workbench.tsx` — 横滑双轨池、Brief、飞书询价、复制素材包 |
+---
 
-> 管道内部仍执行 `insight → nutrition → content → compliance → darren`，合规在 UI 上合并进「内容创意」步，不再单独占 Stepper 节点。
+### 3.4 Step 0 · 选择产品
 
-### 8.2 Agent 设置面板（左栏底部）
+- **定位**：工作流入口；绑定 SKU 与默认策略，无 Agent 调用
+- **负责人**：内容运营
+- **上游**：知识库产品库 `LibraryService.listProducts()`
+- **下游**：写入 `WorkflowContext` 产品基线，解锁洞察步
 
-各步统一 `text-[10px]` 样式规范：
+**写入字段**
 
-| 步骤 | 设置项 |
-|------|--------|
-| 洞察 | 营销策略（偏转化/偏曝光）、检索数据源、产品标签摘要 |
-| 营养 | 产品库跳转链接 |
-| 内容 | 参考模板、合规审核范围、审核严格度 |
-| 达人 | 预算区间、优先达人类型 |
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `product_id` | string | SKU 主键 |
+| `product_name` | string | 展示名 |
+| `category` | string | 品类 |
+| `ingredients` | array | 成分列表 |
+| `platform` | Platform | 默认 `"all"` |
+| `darren_style` | DarrenStyle | 默认 `"seeding"` |
+| `marketing_goal` | MarketingGoal | 默认 `"conversion"` |
+| `compliance_strictness` | string | 默认 `"standard"` |
+| `audit_platforms` | Platform[] | 默认 `["all"]` |
 
-子页面左上角有**返回首页**箭头（`components/layout/header.tsx`）。
+**使用路径**：浏览产品卡片 → 选中 →「确认并开始」→ `selectProduct()` → `activeStep = "insight"`
+
+**前端组件**：`product-select-panel.tsx`
+
+**后端**：无独立 API；产品数据来自 `GET /api/library/products`（501 占位）或 Mock `localStorage`
+
+**兜底**：产品库为空时列表为空；演示前确保 `/library` 或 `mock/library/products.json` 有数据
+
+**演示 SKU**
+
+| product_id | 产品名 | Mock 完备度 |
+|------------|--------|------------|
+| `ntl-calcium-iron-zinc` | 诺特兰德钙铁锌直饮包 | ★★★ 推荐 |
+| `oxy-energy-arginine` | 氧气能量精氨酸胶囊 | ★★☆ |
+
+---
+
+### 3.5 Step 1 · 用户洞察 Agent
+
+- **定位**：基于产品标签与营销策略，生成可勾选的结构化人群 / 痛点 / 钩子；软确认节点
+- **负责人**：内容运营 / 品牌增长
+- **上游**：`product_id`、`marketing_goal`（Agent 设置）、产品库 → `product_tags`
+- **下游**：`insight_confirmed` → 营养 Agent 读取人群与痛点 ID 关联
+
+#### 数据 Schema
+
+**Agent 输出（V2）** · `lib/types/insight.ts` → `InsightData`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `audiences[]` | InsightAudience | 人群画像，含 `tags`、`confidence`、`is_core` |
+| `pain_points[]` | InsightPainPoint | 加权痛点，含 `tags.emotion/frequency` |
+| `content_hooks[]` | InsightContentHook | 钩子库，`related_pain_id` 关联痛点 |
+| `confidence_overall` | number \| null | 整体置信度 |
+| `insight_id` | string | 报告 ID |
+| `tags_summary` | object | 品类/人群/场景聚合标签 |
+| `warnings[]` | string[] | 可选告警 |
+
+**草稿态** · `InsightDraftState`
+
+| 字段 | 说明 |
+|------|------|
+| `selected_audience_ids` | 用户勾选的人群 |
+| `pain_order` | 痛点排序 |
+| `removed_pain_ids` | 移除的痛点 |
+| `hook_selection_by_pain` | 每痛点选定的钩子 ID |
+
+**确认载荷** · `InsightConfirmedPayload`（`confirmInsight` 写入）
+
+**Legacy 同步** · `mapInsightToLegacy()` → `target_audience`, `pain_points`, `content_opportunities`, `audience_tags`
+
+#### 使用路径
+
+1. 左栏设置「偏转化 / 偏曝光」
+2. 主区「运行洞察 Agent」
+3. 三列 Workbench：目标人群 · 场景痛点 · 内容钩子（可 inline 编辑）
+4. 底部「确认洞察」→ `confirmInsight()` → 进入营养步
+
+#### 前端组件
+
+| 组件 | 路径 |
+|------|------|
+| 主工作台 | `components/workbench/insight/insight-workbench.tsx` |
+| Agent 设置 | `agent-settings-panel.tsx`（营销策略、检索数据源、产品标签摘要） |
+| 工具函数 | `lib/insight/utils.ts` |
+
+#### 后端 API
+
+```
+POST /api/agents/insight
+Request:  WorkflowContext（至少含 product_id, marketing_goal）
+Response: InsightOutput { data?: InsightData, target_audience, pain_points, ... }
+Status:   501 占位 → 当前走 MockAgentService
+```
+
+契约定义：`lib/services/agent-service.ts` · `lib/types/index.ts`
+
+#### Mock 与兜底
+
+| 项 | 策略 |
+|----|------|
+| 数据源 | `mock/insight/{product_id}-v2.json` |
+| 未知 product_id | 回退 `ntl-calcium-iron-zinc-v2.json` |
+| `product_tags` | `productToTags()` 从产品库实时推导，覆盖 Mock |
+| 延迟 | `randomDelay()` 800–1500ms 模拟 Agent 耗时 |
+| 人工编辑 | `updateInsightData` 设 `generation_mode = "manual"` |
+
+---
+
+### 3.6 Step 2 · 营养知识 Agent
+
+- **定位**：将备案转化为「允许表述 + 严禁词 + 场景卖点 + 科学依据」；**不单独走合规门禁**，作为内容 Agent 硬约束
+- **负责人**：品牌 / 产品运营
+- **上游**：`insight_confirmed`、产品备案（知识库产品库）
+- **下游**：`forbidden_claims` / `scenario_copy` → 内容创意、合规词扫描白名单
+
+#### 数据 Schema
+
+**Agent 输出（V2）** · `lib/types/nutrition.ts` → `NutritionData`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `compliant_claims[]` | CompliantClaim | 备案/科学表述，`type: registered \| scientific` |
+| `redline_claims[]` | RedlineClaim | 严禁词，`text` 为禁用词/短语，`reason` 仅内部 |
+| `selling_points[]` | SellingPoint | P0/P1/P2 场景卖点，可关联 `related_pain_id` |
+| `scientific_backup[]` | ScientificReference | 引用源，含 `url` |
+| `ocr_ingredients[]` | string[] | 成分 OCR 条 |
+| `confidence_overall` | number | 整体置信度 |
+| `knowledge_id` | string | 知识卡片 ID |
+
+**严禁词编辑**：UI 单文本框，每行一词 → `parseRedlineText()` 写回 `redline_claims[]`
+
+**草稿态** · `NutritionDraftState`
+
+| 字段 | 说明 |
+|------|------|
+| `selected_selling_point_ids` | 勾选用于下游的卖点 |
+| `feedback_by_sp` | 👍/👎 反馈 |
+
+**Legacy 同步** · `mapNutritionToLegacy()` → `compliant_claims[]`, `forbidden_claims[]`（来自 redline.text）, `scenario_copy[]`, `scientific_backup[]`
+
+#### 使用路径
+
+1. Agent 设置可跳转产品库
+2.「运行营养 Agent」
+3. 左：备案允许表述（可编辑）｜ 右：严禁涉及表述（文本框，每行一词）
+4. 勾选场景化卖点 · 查看引用源
+5.「确认营养知识」→ 至少 1 条卖点
+
+#### 前端组件
+
+| 组件 | 路径 |
+|------|------|
+| 主工作台 | `components/workbench/nutrition/nutrition-workbench.tsx` |
+| 解析工具 | `lib/nutrition/utils.ts`（`redlineClaimsToText` / `parseRedlineText`） |
+
+#### 后端 API
+
+```
+POST /api/agents/nutrition
+Request:  WorkflowContext（含 insight 确认结果）
+Response: NutritionOutput { data?: NutritionData, compliant_claims, forbidden_claims, ... }
+Status:   501 占位
+```
+
+#### Mock 与兜底
+
+| 项 | 策略 |
+|----|------|
+| 数据源 | `mock/nutrition/{product_id}-v2.json` |
+| 未知 product_id | 回退 `ntl-calcium-iron-zinc-v2.json` |
+| 草稿初始化 | `initNutritionDraft()` 默认勾选全部 P0 卖点 |
+| 严禁词为空 | `forbidden_claims` 为空数组，合规仅依赖词库 |
+
+---
+
+### 3.7 Step 3 · 内容创意 Agent（含合规子流程）
+
+- **定位**：基于洞察 + 营养约束生成多平台多版本剧本；**合规审核嵌入本步**，为唯一硬门禁
+- **负责人**：内容运营（创意）/ 合规审核（法务）
+- **上游**：`insight_confirmed`、`forbidden_claims`、`scenario_copy`、`platform`、`darren_style`、`reference_asset_id`
+- **下游**：`generated_scripts` → 合规审核 → 达人匹配 Brief
+
+#### 3.7.1 内容创意 Schema
+
+**Agent 输出（V2）** · `lib/types/content.ts` → `ContentData`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `platform` | ContentPlatformKey | 主平台 douyin / xiaohongshu / live |
+| `darren_style` | ContentStyleKey | professional / seeding / drama |
+| `versions[]` | ScriptVersion | A/B 多版本，各含 `content` 平台脚本体 |
+| `confidence_overall` | number | 版本推荐置信度 |
+| `legal_notice` | string | 强制合规底条 |
+| `upstream_tags` | string[] | 来自洞察/营养的标签注入 |
+| `tags_summary` | object | 平台/风格/模板统计 |
+
+**抖音分镜** · `DouyinScene`：`time_range`, `camera`, `narrative`, `dialogue`, `on_screen_text`, `sfx` …
+
+**草稿态** · `ContentDraftState`：`selected_version_id`, `expanded_scene_ids`
+
+**Legacy 同步** · `mapContentToLegacy()` → `GeneratedScripts`（`xiaohongshu_copy`, `douyin_script`, `live_script`）, `content_tags`
+
+#### 3.7.2 合规子流程 Schema
+
+合规在 Store 中维护 `stepStates.compliance`，字段写入 `WorkflowContext`：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `compliance_score` | number | C_score 0–100 |
+| `blocked_flag` | boolean | 是否硬阻断 |
+| `risk_items[]` | RiskItem | 风险项（level, original, rule, position） |
+| `modification_suggestions[]` | ModificationSuggestion | 改写建议 |
+| `compliant_version` | string | 合规改写全文 |
+| `compliance_review_status` | enum | none → pending → approved / rejected |
+| `content_submitted_at` | string | 送审时间 |
+
+**检测链（双层）**
+
+```
+① 分镜级预检（实时）
+   content_data.douyin scenes
+   → scanSceneCompliance()          # lib/content/scene-compliance.ts
+   → compliance-embed-panel 展示 hits
+
+② Agent 全量审核（送审时）
+   flattenScriptsForAudit(scripts)  # lib/utils.ts
+   → runCompliance(text, ctx)         # MockAgentService
+   → hasViolationKeywords()           # lib/compliance/keyword-matcher.ts
+   → ComplianceReport
+```
+
+**门禁阈值**：`blocked_flag === true` **或** `compliance_score < 60` → blocked
+
+#### 使用路径
+
+1. 左栏设置：参考模板、审核范围、严格度
+2.「运行内容 Agent」→ 策略控制台选平台 / A/B 版本
+3. 编辑分镜（抖音左侧）· 右侧合规面板查看 P0/P1/P2
+4.「提交审核并 CC 合规人员」→ 机审 → `pending`
+5.「法务复核」进入只读审核模式 → 通过 / 驳回
+6. 通过后「进入达人匹配」
+
+#### 前端组件
+
+| 组件 | 路径 |
+|------|------|
+| 主工作台 | `components/workbench/content/content-workbench.tsx` |
+| 合规嵌入 | `components/workbench/content/compliance-embed-panel.tsx` |
+| 分镜卡片 | `components/workbench/content/scene-card.tsx` |
+| 分镜合规 | `lib/content/scene-compliance.ts` |
+| 内容工具 | `lib/content/utils.ts` |
+
+#### 后端 API
+
+```
+POST /api/agents/content
+Request:  WorkflowContext（含营养约束、洞察标签）
+Response: ContentOutput { data?: ContentData, xiaohongshu_copy, douyin_script, ... }
+
+POST /api/agents/compliance
+Request:  { text: string } + WorkflowContext
+Response: ComplianceReport
+Status:   均 501 占位
+```
+
+#### Mock 与兜底
+
+| 项 | 策略 |
+|----|------|
+| 内容 Mock | `mock/content/{product_id}-v2.json` |
+| 未知 product | 回退 `ntl-calcium-iron-zinc-v2.json` |
+| `upstream_tags` | `buildUpstreamTags(ctx)` 动态注入 |
+| `legal_notice` | 有营养数据时用标准免责声明 |
+| 合规 Mock | 命中词库 → `compliance-samples.violation_sample`；否则 `pass_sample` |
+| 空审计文本 | 回退产品预置 `agent-outputs/{product}/compliance.json` |
+| 免责声明剥离 | `stripStandardDisclaimers()` 避免标准底条误报「治疗」 |
+| 改稿后 | `updateContentData` 重置 `compliance_review_status = none`，compliance pending |
+| 重新生成 | `regenerateContent()` 重跑 content，清空合规态 |
+
+---
+
+### 3.8 Step 3 · 达人初选 Agent
+
+- **定位**：营养确认后，基于人群画像 + ROI 初选主推达人；`content_fit` 使用 `buildUpstreamTags(ctx)` 估算
+- **负责人**：媒介运营
+- **上游**：`nutrition` confirmed；洞察/营养 legacy 标签
+- **下游**：`confirmDarren()` → 解锁内容创意步；主推达人信息注入内容 Agent `upstream_tags`
+
+**UI**：`DarrenWorkbench` · `mode="select"` — 仅双轨池 + 创作方向参考，无 Brief / 飞书 / 素材包
+
+**门禁**：`runStep("content")` 要求 `darren.confirmed === true`
+
+---
+
+### 3.9 Step 5 · 合作分发
+
+- **定位**：合规放行后，向**初选已锁定**的主推达人发送 Brief + 素材包，进入视频拍摄协同；不重跑匹配、不重选达人
+- **负责人**：媒介运营
+- **上游**：`compliance.confirmed === true`；`darren` 初选已确认；`generated_scripts`
+- **下游**：达人拍摄 → 成片后用 Path B 快审
+
+**UI**：`DarrenWorkbench` · `mode="dispatch"`
+
+- `BriefSendPanel`：飞书询价 + 复制素材包
+- `KolDeliveryZone`：达人交付区（拍摄脚本 / 小红书文案 / 成片视频 Tab），每项支持回传 → 合规检测 → 运营通过/驳回
+- 三项全部通过后，可「确认完成流程」
+
+#### 数据 Schema
+
+**Agent 输出（V2）** · `lib/types/darren.ts` → `DarrenData`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `recommended_influencers[]` | RecommendedInfluencer | 主推荐池，含 `match_scores`、`commercial_quote` |
+| `backup_candidates[]` | BackupCandidate | 结构化备选说明 |
+| `brief` / `brief_id` | string | 合作 Brief 正文与 ID |
+| `data_coverage_report` | object | Mock 数据就绪度 |
+| `runtime_data_source` | MOCK_MODE \| PRODUCTION | 数据源模式 |
+| `tags_summary` | object | 平台/梯队/均分 |
+
+**匹配分** · `MatchScores`：`persona_fit` 40% + `content_fit` 35% + `roi_predict` 25%
+
+**草稿态** · `DarrenDraftState`
+
+| 字段 | 说明 |
+|------|------|
+| `primary_kol_id` | 主推达人 |
+| `standby_kol_ids` | 备选（默认 4 位） |
+| `filter_config` | 预算/分数阈值/是否用 Mock 池 |
+| `quotation_sent` | 飞书询价状态 |
+| `distribution_confirmed` | 分发确认 |
+
+**Legacy 同步** · `mapDarrenToLegacy()` → `recommended_darrens[]`, `darren_brief`, `brief_id`
+
+#### Mock 数据资产（`mock/darren/`）
+
+| 文件 | Schema | 用途 |
+|------|--------|------|
+| `target-baseline.json` | SptTargetBaseline | 人群重合度 |
+| `historical-pool.json` | HistoricalPool | 复购奖励 / 黑名单 |
+| `brand-gate.json` | BrandGate | 品牌风控偏好 |
+| `external-pool.json` | ExternalPool | 外部候选池（18 人） |
+| `kol-uid-registry.json` | KolUidRegistry | UID 映射 |
+| `roi-history-6m.json` | RoiHistory6m | ROI 回传 |
+| `audience-package-auth.json` | AudiencePackageAuth | 人群包授权 |
+
+引擎：`lib/darren/match-engine.ts` · `runDarrenMatchEngine()`
+
+#### 使用路径
+
+1. 左栏设置预算区间、优先达人类型
+2.「刷新达人匹配分」或首次进入时运行 `darren_confirm`
+3. 横滑卡片池：查看匹配分弹窗 · 调整主推 / 备选
+4. Brief 预览（脚本摘要 + 合规红线）
+5. 飞书区：询价 → 复制素材包 → 保存至资产库 → 确认分发
+6. 底部「确认并完成」
+
+#### 前端组件
+
+| 组件 | 路径 |
+|------|------|
+| 主工作台 | `components/workbench/darren/darren-workbench.tsx` |
+| 匹配引擎 | `lib/darren/match-engine.ts` |
+| 工具 | `lib/darren/utils.ts` · `lib/utils.ts`（`buildExportMarkdown`） |
+
+#### 后端 API
+
+```
+POST /api/agents/darren-match
+Request:  WorkflowContext（含合规放行剧本、人群标签）
+Response: DarrenMatchOutput { data?: DarrenData, recommended_darrens, darren_brief, brief_id }
+Status:   501 占位
+```
+
+#### Mock 与兜底
+
+| 项 | 策略 |
+|----|------|
+| 候选池 | `external-pool.json`，黑名单 `CRITICAL_BLACKLIST` 分数归零不展示 |
+| 无历史 ROI | `roi_predict` 基于互动率与粉丝量级估算 |
+| 默认主推 | `initDarrenDraft()` 取首个 S 级或列表首位 |
+| 默认备选 | 除主推外前 4 位 |
+| 飞书询价/分发 | UI 按钮 + `pipelineLogs` Mock 叙事，无真实 API |
+| 素材包 | `buildExportMarkdown(ctx)` 本地剪贴板 |
+
+---
+
+### 3.9 API 契约汇总（Path A）
+
+| 端点 | Agent | Request 核心字段 | Response 类型 |
+|------|-------|-----------------|---------------|
+| `POST /api/agents/insight` | 洞察 | `product_id`, `marketing_goal` | `InsightOutput` |
+| `POST /api/agents/nutrition` | 营养 | `insight_confirmed`, `product_id` | `NutritionOutput` |
+| `POST /api/agents/content` | 内容 | `forbidden_claims`, `scenario_copy`, `platform` | `ContentOutput` |
+| `POST /api/agents/compliance` | 合规 | `text`（拼接剧本）, `ctx` | `ComplianceReport` |
+| `POST /api/agents/darren-match` | 达人 | `generated_scripts`, 合规 confirmed | `DarrenMatchOutput` |
+| `GET/POST /api/library/[type]` | 知识库 | 产品/词库/资产/案例 | 501 |
+| `POST /api/workflow/run` | 编排 | 全流程触发 | 501 |
+
+**服务切换**：`NEXT_PUBLIC_USE_MOCK=true`（默认）→ `MockAgentService`；`false` → `ApiAgentService`（待实现）
+
+**类型单一事实来源**：`lib/types/index.ts` + `lib/types/{insight,nutrition,content,darren}.ts`
+
+---
+
+### 3.10 Mock 与全局兜底策略
+
+| 层级 | 策略 |
+|------|------|
+| 产品级 | 所有 Agent Mock 按 `product_id` 索引，缺失则回退 `ntl-calcium-iron-zinc` |
+| Agent 延迟 | 统一 `randomDelay()` 800–1500ms |
+| 合规词库 | `keyword-matcher` 读 `LibraryService` 合规词库（localStorage 可热更新） |
+| 管道顺序 | `runStep` 检查上一步 `status === "done"` |
+| 达人门禁 | 硬依赖 `stepStates.compliance.confirmed` |
+| 状态持久化 | `workflow-store` persist middleware，刷新页面可恢复 |
+| 错误展示 | `workflow-store.error` → 页面顶栏红条 |
+| 一键跑通 | 自动跳过营养确认与法务 pending（见 §3.1.6） |
+
+---
+
+## 4. Path A · 飞书联动设计
+
+> **当前状态**：设计稿 + `pipelineLogs` Mock 叙事。**未实现** `FeishuService` 与真实 Open API 调用。以下按 Path A 各步定义目标联动。
+
+### 4.1 逐步飞书映射
+
+| Path A 步骤 | 公司角色 | 飞书板块 | 目标联动动作 | Demo 现状 |
+|------------|---------|---------|-------------|----------|
+| 选择产品 | 内容运营 | 多维表格 | 读取产品备案行 | 知识库 Mock |
+| 用户洞察 | 内容运营 / 品牌增长 | 任务、云文档 | 创建「确认洞察」待办；报告归档 | `addLog` 模拟同步云文档 |
+| 营养知识 | 品牌 / 产品运营 | 多维表格、云文档 | 读备案字段；严禁词变更写回 | Agent 设置跳转产品库 |
+| 内容创意 | 内容运营 | 多维表格 | 读内容资产模板行 | `reference_asset_id` |
+| 合规审核 | 合规团队 | **审批**、机器人 | 发起剧本审批；CC @王法务；驳回通知运营 | `pending` 状态 + 审核模式 UI |
+| 达人匹配 | 媒介运营 | 任务、机器人 | Brief 确认待办；询价卡片；分发通知 | 飞书询价按钮 + Mock 日志 |
+| 素材包导出 | 媒介运营 | 云文档、多维表格 | 素材包归档；回写内容资产库 | 复制 Markdown / 保存资产库 |
+
+### 4.2 合规步飞书审批流（核心）
+
+```mermaid
+sequenceDiagram
+    participant OP as 内容运营
+    participant SYS as NutriGrowth
+    participant FS as 飞书审批
+    participant LEGAL as @王法务
+
+    OP->>SYS: 提交审核并 CC 合规人员
+    SYS->>SYS: 机审 runCompliance
+    SYS->>FS: 创建审批实例（目标）
+    FS->>LEGAL: 审批待办 + 脚本链接
+    LEGAL->>SYS: 审核通过 / 驳回
+    SYS->>OP: Bot 通知（驳回时）
+    OP->>SYS: 改稿重新提交
+```
+
+**Store 已预留的状态字段**：`compliance_review_status`、`content_submitted_at`
+
+**目标回调**：`confirmComplianceReview` / `rejectComplianceReview` 改为监听飞书审批 webhook
+
+### 4.3 预留服务接口
+
+```typescript
+// 计划路径：lib/services/feishu-service.ts
+interface FeishuService {
+  syncBitableRecords(table: "products" | "compliance-rules" | "content-assets"): Promise<void>;
+  createTask(payload: { title: string; assignee: string; step: WorkflowStep }): Promise<string>;
+  sendBotMessage(payload: { chat_id: string; template: string; ctx: WorkflowContext }): Promise<void>;
+  createApproval(payload: { script_url: string; product_id: string }): Promise<string>;
+  onApprovalCallback(approval_id: string, status: "approved" | "rejected"): Promise<void>;
+}
+```
+
+### 4.4 赛后接入步骤
+
+1. 飞书开放平台创建企业自建应用，申请多维表格 / 审批 / 消息 / 任务权限
+2. 实现 `ApiFeishuService`，`workflow-store` 关键节点替换 `addLog` 为真实调用
+3. 合规步：`submitContentForAudit` 创建审批单；`confirm/reject` 改 webhook 驱动
+4. 达人步：询价 / 分发对接飞书机器人卡片或媒介群
+
+---
+
+## 5. 知识库中枢（Path A 依赖摘要）
+
+Path A 运行时依赖四库（详见 [ARCHITECTURE.md](./ARCHITECTURE.md) §5）：
+
+| Tab | Path A 使用点 |
+|-----|--------------|
+| 产品库 | 选品列表；营养备案；洞察 `product_tags` |
+| 合规词库 | `keyword-matcher` 全量审核；分镜预检部分词 |
+| 内容资产库 | 内容步「参考模板」下拉；达人步「保存至资产库」 |
+| 违规案例库 | Path B 为主；工作流合规可参考 |
+
+持久化：`localStorage` 键 `nutrigrowth-library` · CRUD 即时影响 Agent 行为
+
+---
+
+## 6. 合规能力（嵌入工作流与创作台）
+
+合规检测通过 `runCompliance` + 合规词库实现，用于：full 模式内容步送审、Path 2 达人自检、Path 1 交付审核。无独立快审入口。
+
+---
+
+## 7. Path C · 增长闭环（待跟进）
+
+独立入口 `/demo/closed-loop`，效果复盘 Agent 占位演示。详细规格将在后续版本补充。
+
+---
+
+## 8. 技术实现摘要
+
+```
+页面 UI → Zustand Store → AgentService / LibraryService → Mock JSON / localStorage / API(501)
+```
+
+| 模块 | 路径 |
+|------|------|
+| 工作流编排 | `lib/store/workflow-store.ts` |
+| 全局类型 | `lib/types/index.ts` |
+| Mock Agent | `lib/services/mock-agent-service.ts` |
+| 合规词匹配 | `lib/compliance/keyword-matcher.ts` |
+| 分镜合规 | `lib/content/scene-compliance.ts` |
+| 达人匹配 | `lib/darren/match-engine.ts` |
+| 剧本拼接 | `lib/utils.ts` → `flattenScriptsForAudit` |
+
+```env
+NEXT_PUBLIC_USE_MOCK=true    # 默认
+NEXT_PUBLIC_USE_MOCK=false   # 接入后端后
+```
+
+架构细节、组件清单见 [ARCHITECTURE.md](./ARCHITECTURE.md)。
 
 ---
 
 ## 9. 核心竞争力（答辩用）
 
-1. **先内容后合规**：贴近真实达人投稿审核，避免卖点未定型就审
-2. **剧本级合规**：审核对象是三平台完整剧本，非单条卖点
-3. **合规复检闭环**：驳回后支持改稿 + 重生，不是一锤子买卖
-4. **知识库驱动**：四库 CRUD 真影响 Agent 输出，不是静态展示
-5. **组织分工嵌入**：每步有明确负责人与确认节点
-6. **飞书原生叙事**：多维表格 / 审批 / 任务 / Bot 与现有岗位一一对应
+1. **先内容后合规**：营养步定边界，全剧本生成后再审，贴近达人投稿场景
+2. **双层合规**：分镜级实时预检 + 送审全量 Agent 审核
+3. **合规复检闭环**：改稿 / 重生双路径
+4. **知识库真驱动**：四库 CRUD 影响 Agent 与检测
+5. **达人三维匹配**：人群 + 内容 + ROI，Mock Schema 与生产同构
+6. **飞书原生叙事**：审批 / 任务 / 多维表格与岗位一一对应
 
 ---
 
 ## 10. 演示建议
 
-| 时长 | 内容 | 路径 |
-|------|------|------|
-| 3 min | 一键跑通全流程 | Path A |
-| 2 min | 合规驳回 → 改稿 → 重审 | Path A 合规步 |
-| 1 min | 粘贴脚本快审 | Path B |
-| 1 min | 改词库看检测变化 | `/library` + Path B |
+| 时长 | 内容 |
+|------|------|
+| 3 min | Path A 一键跑通 |
+| 2 min | 合规驳回 → 改稿 → 法务复核 |
+| 1 min | 严禁词编辑 + 营养确认 |
+| 1 min | 达人横滑选主推 + 复制素材包 |
 
-详细操作步骤见 [DEMO_GUIDE.md](./DEMO_GUIDE.md)。
+操作脚本见 [DEMO_GUIDE.md](./DEMO_GUIDE.md)。
 
 ---
 
@@ -336,9 +723,10 @@ Path A 页面 `/workflow/new` 为**左栏 + 主工作区**（达人步可选右�
 
 | 阶段 | 内容 | 状态 |
 |------|------|------|
-| v0.1 Demo | 三 Path 可跑通、四库 CRUD、Mock Agent | **已完成** |
-| v0.2 协同 | 飞书 Mock 卡片、人操作区组件拆分、角色工作台 | 规划中 |
-| v0.3 接入 | 后端 API + 飞书 Open API 真实联动 | 赛后 |
+| v0.1 | 三 Path 骨架、四库 CRUD | 已完成 |
+| v0.2 | 5 步 Workbench、达人 V2、合规嵌入、PROJECT 规格文档 | **当前** |
+| v0.3 | Path B/C 文档与 UI 对齐、飞书 Mock 卡片 | 规划中 |
+| v0.4 | 后端 API + 飞书 Open API | 赛后 |
 
 ---
 
@@ -346,10 +734,13 @@ Path A 页面 `/workflow/new` 为**左栏 + 主工作区**（达人步可选右�
 
 | 文档 | 用途 |
 |------|------|
-| [README.md](../README.md) | 快速上手、目录、技术摘要 |
-| **PROJECT.md**（本文） | 项目完整说明、规格、答辩素材 |
-| [DEMO_GUIDE.md](./DEMO_GUIDE.md) | 现场演示脚本与 FAQ |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | 技术架构与数据流 |
+| [README.md](../README.md) | 快速上手 |
+| **PROJECT.md**（本文） | Path A 完整规格、Schema、飞书设计 |
+| [DEMO_GUIDE.md](./DEMO_GUIDE.md) | 现场演示脚本 |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | 技术架构与 API 现状 |
+| [agents/AGENT-1-INSIGHT-PRD.md](./agents/AGENT-1-INSIGHT-PRD.md) | 洞察 Agent 深度 PRD |
+| [agents/AGENT-3-CONTENT-PRD.md](./agents/AGENT-3-CONTENT-PRD.md) | 内容 Agent 深度 PRD |
+| [agents/AGENT-5-DARREN-PRD.md](./agents/AGENT-5-DARREN-PRD.md) | 达人 Agent 深度 PRD |
 
 ---
 
@@ -358,4 +749,3 @@ Path A 页面 `/workflow/new` 为**左栏 + 主工作区**（达人步可选右�
 - **项目名称**：NutriGrowth AI
 - **申报单位**：斯伯特集团
 - **比赛场景**：飞书企业应用创新
-- **仓库路径**：`斯波特项目/`

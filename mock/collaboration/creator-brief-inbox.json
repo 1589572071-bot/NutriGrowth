@@ -1,0 +1,191 @@
+[
+  {
+    "session_id": "demo-session-ntl",
+    "brief_id": "BRIEF-NTL-CALCIUM-IRON-ZINC",
+    "product_id": "ntl-calcium-iron-zinc",
+    "product_name": "诺特兰德钙铁锌直饮包",
+    "category": "儿童营养",
+    "primary_kol_id": "kol-demo-001",
+    "primary_kol_name": "育儿达人小安",
+    "platform": "抖音",
+    "darren_brief": "【合作 Brief · 诺特兰德钙铁锌直饮包】\n目标人群：儿童成长补给派 · 二三线城市宝妈\n核心痛点：孩子抗拒钙片、冲泡麻烦\n可表述：补充钙铁锌、有助于骨骼健康\n严禁：增强免疫力、长高、治疗缺钙",
+    "compliant_claims": [
+      "补充钙、铁、锌",
+      "有助于骨骼健康",
+      "支持儿童成长营养补充"
+    ],
+    "forbidden_claims": ["增强免疫力", "预防贫血", "长高", "治疗缺钙"],
+    "scenario_copy": [
+      "每包含300mg钙+1.2mg铁+2mg锌，有机离子态小分子，更好吸收",
+      "开袋即饮，不冲泡、不抗拒，孩子主动喝"
+    ],
+    "target_audience": "儿童成长补给派",
+    "target_audience_identity": "二三线城市宝妈",
+    "target_audience_age_range": "31-40岁",
+    "pain_points": [
+      "传统钙片孩子抗拒、吞咽困难",
+      "冲泡类营养品麻烦、容易忘记",
+      "担心孩子缺钙影响身高发育"
+    ],
+    "content_opportunities": [
+      "「开袋即饮，孩子主动喝」vs「追着喂钙片」",
+      "成分可视化：300mg钙+1.2mg铁+2mg锌",
+      "场景化：早餐后一支、放学后一支"
+    ],
+    "published_at": "2026-07-10T09:00:00.000Z",
+    "deadline": "2026-07-25",
+    "video_briefing": {
+      "aspect_ratio": "9:16 竖屏",
+      "target_duration_sec": 45,
+      "hook_window": "0-3s",
+      "recommended_format": "宝妈口播 + 孩子试喝场景",
+      "benchmark": {
+        "label": "儿童营养品类 · 近 30 天爆款",
+        "completion_rate": "44%",
+        "avg_watch_sec": 19,
+        "like_rate": "5.1%",
+        "share_rate": "1.3%",
+        "sample_count": 86
+      },
+      "scene_shots": [
+        {
+          "scene_index": 1,
+          "shot_type": "特写 · 追喂钙片失败",
+          "duration_hint": "3s",
+          "note": "痛点钩子：孩子扭头、吐掉钙片"
+        },
+        {
+          "scene_index": 2,
+          "shot_type": "中景 · 开袋即饮",
+          "duration_hint": "8s",
+          "note": "展示直饮包撕开、孩子主动喝"
+        },
+        {
+          "scene_index": 3,
+          "shot_type": "成分表特写 + 口播",
+          "duration_hint": "10s",
+          "note": "仅念白名单卖点，禁止「长高」类表述"
+        },
+        {
+          "scene_index": 4,
+          "shot_type": "场景 · 早餐后一支",
+          "duration_hint": "8s",
+          "note": "生活化场景，强调方便"
+        },
+        {
+          "scene_index": 5,
+          "shot_type": "产品堆叠 + CTA",
+          "duration_hint": "6s",
+          "note": "合规底条花字 + 关注引导"
+        }
+      ],
+      "delivery_checklist": []
+    }
+  },
+  {
+    "session_id": "demo-session-oxy",
+    "brief_id": "BRIEF-OXY-ENERGY-ARGININE",
+    "product_id": "oxy-energy-arginine",
+    "product_name": "氧气能量精氨酸胶囊",
+    "category": "运动营养",
+    "primary_kol_id": "kol-demo-002",
+    "primary_kol_name": "健身博主 Leo",
+    "platform": "抖音",
+    "darren_brief": "【合作 Brief · 氧气能量精氨酸胶囊】\n目标人群：健身进阶人群\n可表述：补充精氨酸、运动营养支持\n严禁：治疗、增肌特效、替代药物",
+    "compliant_claims": ["补充 L-精氨酸", "运动营养支持", "健身人群营养补充"],
+    "forbidden_claims": ["快速增肌", "治疗疲劳", "替代药物"],
+    "scenario_copy": ["训练前 30 分钟补充", "配合力量训练场景"],
+    "target_audience": "健身进阶人群",
+    "target_audience_identity": "一线城市健身爱好者",
+    "target_audience_age_range": "25-35岁",
+    "pain_points": ["训练后恢复慢", "补剂选择难、担心违规宣传"],
+    "content_opportunities": ["训练前后对比", "成分科普不夸大"],
+    "published_at": "2026-07-12T14:00:00.000Z",
+    "deadline": "2026-07-28",
+    "video_briefing": {
+      "aspect_ratio": "9:16 竖屏",
+      "target_duration_sec": 60,
+      "hook_window": "0-3s",
+      "recommended_format": "健身房口播 + 训练 B-roll",
+      "benchmark": {
+        "label": "运动营养品类 · 近 30 天",
+        "completion_rate": "39%",
+        "avg_watch_sec": 22,
+        "like_rate": "3.8%",
+        "share_rate": "0.9%",
+        "sample_count": 54
+      },
+      "scene_shots": [
+        {
+          "scene_index": 1,
+          "shot_type": "训练特写 · 力竭",
+          "duration_hint": "3s",
+          "note": "钩子：最后一组力竭画面"
+        },
+        {
+          "scene_index": 2,
+          "shot_type": "产品 + 训练前补充",
+          "duration_hint": "12s",
+          "note": "口播仅使用白名单表述"
+        },
+        {
+          "scene_index": 3,
+          "shot_type": "成分科普字幕",
+          "duration_hint": "15s",
+          "note": "禁止「快速增肌」等词"
+        }
+      ],
+      "delivery_checklist": []
+    }
+  },
+  {
+    "session_id": "demo-session-ntl-xhs",
+    "brief_id": "BRIEF-NTL-XHS-03",
+    "product_id": "ntl-calcium-iron-zinc",
+    "product_name": "诺特兰德钙铁锌直饮包",
+    "category": "儿童营养",
+    "primary_kol_id": "kol-demo-003",
+    "primary_kol_name": "小红书宝妈 Lisa",
+    "platform": "小红书",
+    "darren_brief": "【小红书合作 Brief · 钙铁锌直饮包】\n笔记体 + 15s 视频切片\n强调开袋即饮、成分透明",
+    "compliant_claims": ["补充钙、铁、锌", "有助于骨骼健康"],
+    "forbidden_claims": ["增强免疫力", "长高"],
+    "scenario_copy": ["早餐桌一支", "成分表实拍"],
+    "target_audience": "精细化育儿人群",
+    "target_audience_identity": "小红书宝妈",
+    "target_audience_age_range": "28-38岁",
+    "pain_points": ["孩子不爱吃传统钙片"],
+    "content_opportunities": ["清单体笔记", "对比图"],
+    "published_at": "2026-07-14T10:00:00.000Z",
+    "deadline": "2026-07-30",
+    "video_briefing": {
+      "aspect_ratio": "3:4 封面 + 9:16 视频",
+      "target_duration_sec": 15,
+      "hook_window": "0-2s",
+      "recommended_format": "图文笔记 + 15s 切片",
+      "benchmark": {
+        "label": "母婴笔记 · 近 30 天",
+        "completion_rate": "36%",
+        "avg_watch_sec": 11,
+        "like_rate": "6.2%",
+        "share_rate": "2.4%",
+        "sample_count": 210
+      },
+      "scene_shots": [
+        {
+          "scene_index": 1,
+          "shot_type": "封面 · 产品摆拍",
+          "duration_hint": "—",
+          "note": "清单体标题：钙铁锌一支搞定"
+        },
+        {
+          "scene_index": 2,
+          "shot_type": "15s 试喝切片",
+          "duration_hint": "15s",
+          "note": "孩子试喝真实反应"
+        }
+      ],
+      "delivery_checklist": []
+    }
+  }
+]

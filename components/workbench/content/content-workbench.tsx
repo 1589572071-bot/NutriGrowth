@@ -397,6 +397,11 @@ export function ContentWorkbench({
           <h2 className="text-sm font-semibold text-slate-900">
             {auditMode ? "内容创意 · 合规审核" : "内容创意"}
           </h2>
+          {!auditMode && (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">
+              参考脚本
+            </span>
+          )}
           <span className="text-xs text-slate-500">· {ctx.product_name}</span>
           {auditMode && (
             <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
@@ -713,7 +718,7 @@ export function ContentWorkbench({
                     onClick={onGoToDarren}
                     className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700"
                   >
-                    进入达人匹配 →
+                    进入合作分发 →
                   </button>
                 ) : (
                   <>

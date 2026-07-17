@@ -1,0 +1,55 @@
+{
+  "ntl-calcium-iron-zinc": {
+    "product_id": "ntl-calcium-iron-zinc",
+    "segments": [
+      {
+        "audience_id": "aud_mom_25_35",
+        "segment_label": "25-35岁宝妈",
+        "video_completion": "46.2%",
+        "engagement_rate": "5.4%",
+        "conversion_rate": "3.2%",
+        "best_responding_hook": "追着喂钙片 vs 开袋即饮",
+        "drop_off_segment": "8-15s 成分科普段",
+        "reaction_insight": "对「省心省力」场景反应最强，对纯成分罗列耐心低",
+        "insight_iteration_hints": [
+          "人群画像增加「时间稀缺型宝妈」权重",
+          "痛点库补充「喂养 battle / 追着喂」场景",
+          "钩子 A/B 默认优先「对比式痛点」而非「科普式」"
+        ]
+      },
+      {
+        "audience_id": "aud_dad_30_40",
+        "segment_label": "30-40岁爸爸",
+        "video_completion": "38.1%",
+        "engagement_rate": "4.2%",
+        "conversion_rate": "2.4%",
+        "best_responding_hook": "成分表可视化 + 科学配比",
+        "drop_off_segment": "0-3s 情绪化痛点",
+        "reaction_insight": "更吃「数据/成分」论证，对情绪化开头略无感",
+        "insight_iteration_hints": [
+          "扩展副人群「成分决策型爸爸」",
+          "为爸爸人群准备 B 版脚本：先成分后场景"
+        ]
+      },
+      {
+        "audience_id": "aud_grandma_55",
+        "segment_label": "55+ 祖辈",
+        "video_completion": "41.5%",
+        "engagement_rate": "3.8%",
+        "conversion_rate": "1.9%",
+        "best_responding_hook": "孙辈试喝真实反应",
+        "drop_off_segment": "快节奏切镜段",
+        "reaction_insight": "偏好慢节奏、真实试喝，快切导致流失",
+        "insight_iteration_hints": [
+          "直播/切片渠道单独标记「银发友好版」节奏",
+          "洞察侧补充「祖辈送礼」场景标签"
+        ]
+      }
+    ],
+    "cross_segment_summary": [
+      "宝妈人群贡献 62% 转化，是核心归因对象",
+      "同一视频对不同人群最优钩子不同，建议洞察侧支持「分人群钩子策略」",
+      "完播拐点集中在 3s（钩子）与 8-12s（信息密度）"
+    ]
+  }
+}

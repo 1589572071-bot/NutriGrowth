@@ -1,29 +1,14 @@
-import complianceSamples from "@/mock/compliance-samples.json";
-import ntlInsightV2 from "@/mock/insight/ntl-calcium-iron-zinc-v2.json";
-import oxyInsightV2 from "@/mock/insight/oxy-energy-arginine-v2.json";
-import ntlCompliance from "@/mock/agent-outputs/ntl-calcium-iron-zinc/compliance.json";
-import ntlContent from "@/mock/agent-outputs/ntl-calcium-iron-zinc/content.json";
-import ntlDarren from "@/mock/agent-outputs/ntl-calcium-iron-zinc/darren-match.json";
-import ntlNutritionV2 from "@/mock/nutrition/ntl-calcium-iron-zinc-v2.json";
-import oxyNutritionV2 from "@/mock/nutrition/oxy-energy-arginine-v2.json";
-import ntlContentV2 from "@/mock/content/ntl-calcium-iron-zinc-v2.json";
-import oxyContentV2 from "@/mock/content/oxy-energy-arginine-v2.json";
-import oxyCompliance from "@/mock/agent-outputs/oxy-energy-arginine/compliance.json";
-import oxyContent from "@/mock/agent-outputs/oxy-energy-arginine/content.json";
-import oxyDarren from "@/mock/agent-outputs/oxy-energy-arginine/darren-match.json";
-import targetBaselineJson from "@/mock/darren/target-baseline.json";
-import historicalPoolJson from "@/mock/darren/historical-pool.json";
-import brandGateJson from "@/mock/darren/brand-gate.json";
-import externalPoolJson from "@/mock/darren/external-pool.json";
+import { getAgentDbComplianceSamples, getAgentDbDarrenAssets, getAgentDbProduct, getAgentDbProductOutputs, getAgentDbInsight, getAgentDbNutrition, getAgentDbContent } from "@/lib/agent-db";
 import { runDarrenMatchEngine } from "@/lib/darren/match-engine";
-import { initDarrenDraft, mapDarrenToLegacy } from "@/lib/darren/utils";
+import { initDarrenDraft, getPrimaryKol, mapDarrenToLegacy } from "@/lib/darren/utils";
 import { DEFAULT_DARREN_FILTER } from "@/lib/types/darren";
-import type { BrandGate, ExternalPool, HistoricalPool, SptTargetBaseline } from "@/lib/types/darren";
 import { initNutritionDraft, mapNutritionToLegacy } from "@/lib/nutrition/utils";
 import { buildUpstreamTags, initContentDraft, mapContentToLegacy } from "@/lib/content/utils";
 import { initInsightDraft, mapInsightToLegacy, productToTags } from "@/lib/insight/utils";
 import { hasViolationKeywords } from "@/lib/compliance/keyword-matcher";
-import { flattenScriptsForAudit, getProductById } from "@/lib/utils";
+import { flattenScriptsForAudit } from "@/lib/utils";
+import { assembleAgentPrompt, formatPromptDocument, tracePrompt } from "@/lib/prompts";
+import { runReviewAttributionEngine } from "@/lib/review/attribution-engine";
 import type { AgentService } from "@/lib/services/agent-service";
 import type {
   CampaignData,
@@ -35,65 +20,7 @@ import type {
   ReviewOutput,
   WorkflowContext,
 } from "@/lib/types";
-import type { InsightData } from "@/lib/types/insight";
-import type { NutritionData } from "@/lib/types/nutrition";
 import type { ContentData } from "@/lib/types/content";
-
-const INSIGHT_V2: Record<string, InsightData> = {
-  "ntl-calcium-iron-zinc": ntlInsightV2 as InsightData,
-  "oxy-energy-arginine": oxyInsightV2 as InsightData,
-};
-
-const NUTRITION_V2: Record<string, NutritionData> = {
-  "ntl-calcium-iron-zinc": ntlNutritionV2 as NutritionData,
-  "oxy-energy-arginine": oxyNutritionV2 as NutritionData,
-};
-
-const CONTENT_V2: Record<string, ContentData> = {
-  "ntl-calcium-iron-zinc": ntlContentV2 as ContentData,
-  "oxy-energy-arginine": oxyContentV2 as ContentData,
-};
-
-const PRODUCT_OUTPUTS: Record<
-  string,
-  {
-    nutrition: NutritionOutput;
-    compliance: ComplianceReport;
-    content: ContentOutput;
-    darren: DarrenMatchOutput;
-  }
-> = {
-  "ntl-calcium-iron-zinc": {
-    nutrition: ntlNutritionV2 as unknown as NutritionOutput,
-    compliance: ntlCompliance as ComplianceReport,
-    content: ntlContent as ContentOutput,
-    darren: ntlDarren as DarrenMatchOutput,
-  },
-  "oxy-energy-arginine": {
-    nutrition: oxyNutritionV2 as unknown as NutritionOutput,
-    compliance: oxyCompliance as ComplianceReport,
-    content: oxyContent as ContentOutput,
-    darren: oxyDarren as DarrenMatchOutput,
-  },
-};
-
-const REVIEW_OUTPUT: ReviewOutput = {
-  top_performers: [
-    "开头3秒直接展示痛点（「孩子不喝钙片」）",
-    "使用真实用户场景（家庭早餐/睡前场景）",
-    "成分可视化展示（产品成分表特写）",
-  ],
-  optimization_suggestions: [
-    "所有脚本强制「3秒痛点开场」",
-    "增加家庭场景拍摄比例",
-    "优化合规话术表达（「经科学配比」替代夸大表述）",
-  ],
-  problem_diagnosis: {
-    低效内容: ["开头铺垫过长（>5秒无核心信息）", "缺乏场景代入感"],
-    合规问题: ["合规话术过于生硬", "缺少强制标注"],
-  },
-  asset_tags: ["#痛点开场", "#成分可视化", "#家庭场景"],
-};
 
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -103,15 +30,19 @@ function randomDelay() {
   return delay(800 + Math.random() * 700);
 }
 
-function getProductOutputs(productId: string) {
-  return PRODUCT_OUTPUTS[productId] ?? PRODUCT_OUTPUTS["ntl-calcium-iron-zinc"];
-}
-
 function buildInsightOutput(ctx: WorkflowContext): InsightOutput {
-  const data = INSIGHT_V2[ctx.product_id] ?? INSIGHT_V2["ntl-calcium-iron-zinc"];
+  const prompt = assembleAgentPrompt("insight", {
+    product_id: ctx.product_id,
+    product_name: ctx.product_name,
+    category: ctx.category,
+    upstream_summary: { session_id: ctx.session_id },
+  });
+  tracePrompt(prompt);
+
+  const data = getAgentDbInsight(ctx.product_id);
   const draft = initInsightDraft(data);
   const legacy = mapInsightToLegacy(data, draft);
-  const product = getProductById(ctx.product_id);
+  const product = getAgentDbProduct(ctx.product_id);
   const product_tags = product ? productToTags(product) : ctx.product_tags;
 
   return {
@@ -122,13 +53,47 @@ function buildInsightOutput(ctx: WorkflowContext): InsightOutput {
 }
 
 function buildNutritionOutput(ctx: WorkflowContext): NutritionOutput {
-  const data = NUTRITION_V2[ctx.product_id] ?? NUTRITION_V2["ntl-calcium-iron-zinc"];
+  const prompt = assembleAgentPrompt("nutrition", {
+    product_id: ctx.product_id,
+    product_name: ctx.product_name,
+    category: ctx.category,
+    upstream_summary: {
+      audience_tags: ctx.audience_tags,
+      pain_points: ctx.pain_points?.slice(0, 3),
+    },
+  });
+  tracePrompt(prompt);
+
+  const data = getAgentDbNutrition(ctx.product_id);
   const draft = initNutritionDraft(data);
   return { ...mapNutritionToLegacy(data, draft), data };
 }
 
 function buildContentOutput(ctx: WorkflowContext): ContentOutput {
-  const base = CONTENT_V2[ctx.product_id] ?? CONTENT_V2["ntl-calcium-iron-zinc"];
+  const upstream = buildUpstreamTags(ctx);
+  const kolTags: string[] = [];
+  if (ctx.darren_data && ctx.darren_draft) {
+    const primary = getPrimaryKol(ctx.darren_data, ctx.darren_draft);
+    if (primary) {
+      kolTags.push(primary.kol_name, primary.platform);
+      if (primary.match_scores.tier_label) {
+        kolTags.push(`${primary.match_scores.tier_label}级达人`);
+      }
+    }
+  }
+
+  const prompt = assembleAgentPrompt("content", {
+    product_id: ctx.product_id,
+    platform: ctx.platform,
+    upstream_summary: {
+      upstream_tags: [...upstream, ...kolTags],
+      darren_style: ctx.darren_style,
+      optimization_feedback: ctx.optimization_feedback?.kol_script_attribution?.content_generation_bias,
+    },
+  });
+  tracePrompt(prompt);
+
+  const base = getAgentDbContent(ctx.product_id);
   const data: ContentData = {
     ...base,
     platform:
@@ -136,7 +101,7 @@ function buildContentOutput(ctx: WorkflowContext): ContentOutput {
         ? ctx.platform
         : base.platform,
     darren_style: (ctx.darren_style as ContentData["darren_style"]) ?? base.darren_style,
-    upstream_tags: buildUpstreamTags(ctx),
+    upstream_tags: [...upstream, ...kolTags.filter((t) => !upstream.includes(t))],
     legal_notice:
       ctx.nutrition_data?.compliant_claims[0]?.text
         ? "保健食品不是药物，不能代替药物治疗疾病。"
@@ -170,20 +135,28 @@ export class MockAgentService implements AgentService {
   ): Promise<ComplianceReport> {
     await randomDelay();
 
+    const prompt = assembleAgentPrompt("compliance", {
+      product_id: ctx.product_id,
+      upstream_summary: { audit_text_length: text.length },
+    });
+    tracePrompt(prompt);
+
     const auditText =
       text.trim().length > 0
         ? text
         : flattenScriptsForAudit(ctx.generated_scripts);
 
+    const samples = getAgentDbComplianceSamples();
+
     if (await hasViolationKeywords(auditText)) {
-      return complianceSamples.violation_sample as ComplianceReport;
+      return samples.violation_sample as ComplianceReport;
     }
 
     if (auditText.trim().length === 0) {
-      return getProductOutputs(ctx.product_id).compliance;
+      return getAgentDbProductOutputs(ctx.product_id).compliance;
     }
 
-    return complianceSamples.pass_sample as ComplianceReport;
+    return samples.pass_sample as ComplianceReport;
   }
 
   async runContent(ctx: WorkflowContext): Promise<ContentOutput> {
@@ -193,20 +166,24 @@ export class MockAgentService implements AgentService {
 
   async runDarrenMatch(ctx: WorkflowContext): Promise<DarrenMatchOutput> {
     await randomDelay();
-    const baseline = (targetBaselineJson as { mock_spt_target_baseline: SptTargetBaseline })
-      .mock_spt_target_baseline;
-    const historical = (historicalPoolJson as { mock_historical_pool: HistoricalPool })
-      .mock_historical_pool;
-    const brandGate = (brandGateJson as { mock_spt_brand_gate: BrandGate }).mock_spt_brand_gate;
-    const external = (externalPoolJson as unknown as { mock_external_pool: ExternalPool })
-      .mock_external_pool;
+
+    const darrenAssets = getAgentDbDarrenAssets();
+    const prompt = assembleAgentPrompt("darren", {
+      product_id: ctx.product_id,
+      platform: ctx.platform,
+      upstream_summary: {
+        content_tags: ctx.content_tags,
+        optimization_feedback: ctx.optimization_feedback?.kol_script_attribution?.darren_selection_hints,
+      },
+    });
+    tracePrompt(prompt);
 
     const data = runDarrenMatchEngine({
       ctx,
-      baseline,
-      historical,
-      external,
-      brandGate,
+      baseline: darrenAssets.baseline,
+      historical: darrenAssets.historical,
+      external: darrenAssets.external,
+      brandGate: darrenAssets.brandGate,
       filter: { ...DEFAULT_DARREN_FILTER },
     });
     const draft = initDarrenDraft(data);
@@ -215,10 +192,23 @@ export class MockAgentService implements AgentService {
   }
 
   async runReview(
-    _data: CampaignData,
-    _ctx: WorkflowContext
+    data: CampaignData,
+    ctx: WorkflowContext
   ): Promise<ReviewOutput> {
     await randomDelay();
-    return REVIEW_OUTPUT;
+
+    const prompt = assembleAgentPrompt("review", {
+      product_id: ctx.product_id,
+      product_name: ctx.product_name,
+      category: ctx.category,
+      campaign_data: data as unknown as Record<string, unknown>,
+    });
+    tracePrompt(prompt);
+
+    const result = runReviewAttributionEngine(ctx.product_id);
+    return {
+      ...result,
+      prompt_document: formatPromptDocument(prompt),
+    };
   }
 }

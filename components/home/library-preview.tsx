@@ -20,9 +20,6 @@ export function LibraryPreview() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-900">知识库中枢</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            维护产品库、合规词库、内容资产库、违规案例库，供 Agent 与工作流调用
-          </p>
         </div>
         <Link
           href="/library"
@@ -45,10 +42,6 @@ export function LibraryPreview() {
           </div>
         ))}
       </div>
-
-      <p className="mt-3 text-xs text-slate-400">
-        四个子库均可新增、编辑、删除，数据持久化至 localStorage（后续可切换后端 API）
-      </p>
     </section>
   );
 }

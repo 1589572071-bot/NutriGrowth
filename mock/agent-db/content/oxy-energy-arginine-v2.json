@@ -1,0 +1,390 @@
+{
+  "platform": "douyin",
+  "darren_style": "seeding",
+  "confidence_overall": 84,
+  "legal_notice": "本品为运动营养食品，按标签标示食用。",
+  "upstream_tags": [
+    "健身人群",
+    "训练补给",
+    "P0卖点"
+  ],
+  "generated_at": "2026-07-16T14:42:00Z",
+  "tags_summary": {
+    "platform": "抖音",
+    "styles_generated": [
+      "直击痛点型",
+      "功效陈述型",
+      "情感共鸣型"
+    ],
+    "total_versions": 3,
+    "template_matches": 1
+  },
+  "alternative_platforms_preview": {
+    "xiaohongshu": {
+      "title": "训练前后精准补充 L-精氨酸",
+      "body_preview": "健身场景引入…成分解读…训练体验…"
+    },
+    "live": {
+      "title": "运动营养直播讲品：氧气能量精氨酸",
+      "body_preview": "开场留人…训练窗口期讲品…逼单…"
+    }
+  },
+  "versions": [
+    {
+      "version_id": "v_douyin_01",
+      "version_name": "训练窗口种草版",
+      "confidence": 84,
+      "is_recommended": true,
+      "platform": "douyin",
+      "tags": {
+        "hook_style": "直击痛点型",
+        "platform": [
+          "抖音"
+        ],
+        "content_type": "短视频",
+        "intensity": "强",
+        "related_selling_point": [
+          "sp_01"
+        ],
+        "template_source": "氧气能量精氨酸训练模板_v2"
+      },
+      "content": {
+        "title": "练完力竭还补不对？试试这粒 1000mg 精氨酸",
+        "duration_seconds": 15,
+        "scenes": [
+          {
+            "scene_id": 1,
+            "time_range": "0-3s",
+            "camera": "快切 + 浅景深",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "训练刚结束，他扶着器械喘了口气——力竭来得比预期更早，今天的状态显然不对。",
+            "voice_type": "画外音",
+            "dialogue": "练完力竭，补剂吃不对等于白练？",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "练完还白练？",
+            "tags": {
+              "scene_type": "痛点钩子"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "3-8s",
+            "camera": "中景推镜 + 跟拍",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "教练递过来一粒 L-精氨酸：「训练窗口期，别空着补。」",
+            "voice_type": "画外音",
+            "dialogue": "氧气能量 L-精氨酸，每粒 1000mg，训练窗口期精准补充！",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "产品展示",
+              "selling_point_id": "sp_01"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "8-12s",
+            "camera": "特写 + 微距",
+            "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+            "narrative": "1000mg 的剂量写在标签上，运动营养食品的合规标注，让他少了些犹豫。",
+            "voice_type": "画外音",
+            "dialogue": "配合维生素 B6，支持运动表现，运动营养食品合规透明。",
+            "sfx": "",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "科学背书"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "12-15s",
+            "camera": "中景稳定 + 产品露出",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "他扣上水壶，知道下一组开始前，身体终于等到了该等的那一粒。",
+            "voice_type": "画外音",
+            "dialogue": "健身党必备，链接在小黄车，训练前后安排上！",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "点击小黄车",
+            "tags": {
+              "scene_type": "行动号召"
+            }
+          }
+        ],
+        "legal_notice": "本品为运动营养食品，按标签标示食用。",
+        "ai_tag": "本文案由 AI 辅助生成",
+        "hashtags": [
+          "#运动营养",
+          "#L精氨酸",
+          "#健身",
+          "#氧气能量"
+        ]
+      }
+    },
+    {
+      "version_id": "v_douyin_02",
+      "version_name": "成分硬核科普版",
+      "confidence": 78,
+      "platform": "douyin",
+      "tags": {
+        "hook_style": "功效陈述型",
+        "platform": [
+          "抖音"
+        ],
+        "content_type": "短视频",
+        "intensity": "中",
+        "related_selling_point": [
+          "sp_01",
+          "sp_02"
+        ]
+      },
+      "content": {
+        "title": "运动人群为什么需要额外补充精氨酸？",
+        "duration_seconds": 15,
+        "scenes": [
+          {
+            "scene_id": 1,
+            "time_range": "0-3s",
+            "camera": "快切 + 浅景深",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "健身房里，他常听人讨论补剂，却很少有人把「为什么需要精氨酸」讲清楚。",
+            "voice_type": "画外音",
+            "dialogue": "高强度训练人群，对精氨酸的需求远超普通人，你知道吗？",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "练完还白练？",
+            "tags": {
+              "scene_type": "痛点钩子"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "3-8s",
+            "camera": "中景推镜 + 跟拍",
+            "scene_setting": "运动场景，简洁背景",
+            "narrative": "高强度训练会拉高身体对精氨酸的需求——这不是噱头，而是运动营养的基本逻辑。",
+            "voice_type": "画外音",
+            "dialogue": "氧气能量每粒 1000mg L-精氨酸，运动营养食品定位，训练前后精准补给。",
+            "sfx": "",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "产品展示",
+              "selling_point_id": "sp_01"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "8-12s",
+            "camera": "特写 + 微距",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "配合维生素 B6 的协同配方，让这一次补充不再只是「吃一粒图心理安慰」。",
+            "voice_type": "画外音",
+            "dialogue": "配合维生素 B6 辅助氨基酸代谢，配方协同更完整。",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "",
+            "tags": {
+              "scene_type": "科学背书"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "12-15s",
+            "camera": "中景稳定 + 产品露出",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "他把胶囊收进健身包，像收进一份对训练更认真的承诺。",
+            "voice_type": "画外音",
+            "dialogue": "成分党健身人必备，小黄车链接在这！",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "行动号召"
+            }
+          }
+        ],
+        "legal_notice": "本品为运动营养食品，按标签标示食用。",
+        "ai_tag": "本文案由 AI 辅助生成",
+        "hashtags": [
+          "#成分党",
+          "#运动营养",
+          "#氧气能量"
+        ]
+      }
+    },
+    {
+      "version_id": "v_douyin_03",
+      "version_name": "健身房剧情版",
+      "confidence": 71,
+      "platform": "douyin",
+      "tags": {
+        "hook_style": "情感共鸣型",
+        "platform": [
+          "抖音"
+        ],
+        "content_type": "短视频",
+        "intensity": "中",
+        "related_selling_point": [
+          "sp_01"
+        ]
+      },
+      "content": {
+        "title": "健身房尴尬瞬间，还好有这粒精氨酸",
+        "duration_seconds": 15,
+        "scenes": [
+          {
+            "scene_id": 1,
+            "time_range": "0-3s",
+            "camera": "快切 + 浅景深",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "新手期的健身房总有些尴尬瞬间——练到一半力竭，周围目光仿佛都聚了过来。",
+            "voice_type": "画外音",
+            "dialogue": "健身新手最怕什么？练到一半力竭，尴尬到想逃离健身房！",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "练完还白练？",
+            "tags": {
+              "scene_type": "痛点钩子"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "3-8s",
+            "camera": "中景推镜 + 跟拍",
+            "scene_setting": "运动场景，简洁背景",
+            "narrative": "教练拍拍肩：「先补再练，别硬扛。」氧气能量的胶囊在掌心滚了一圈。",
+            "voice_type": "画外音",
+            "dialogue": "教练递来氧气能量 L-精氨酸，训练前后吃一粒，状态完全不一样！",
+            "sfx": "",
+            "on_screen_text": "",
+            "tags": {
+              "scene_type": "产品展示",
+              "selling_point_id": "sp_01"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "8-12s",
+            "camera": "特写 + 微距",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "再次回到器械前，他感觉呼吸顺了一些，状态终于回到了训练该有的轨道。",
+            "voice_type": "画外音",
+            "dialogue": "1000mg 精准补充，运动营养食品，合规透明放心吃。",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "情感共鸣"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "12-15s",
+            "camera": "中景稳定 + 产品露出",
+            "scene_setting": "现代健身房，冷色调灯光，器械区背景",
+            "narrative": "收工离场时，他第一次觉得：补剂选对了，尴尬也能变成转折点。",
+            "voice_type": "画外音",
+            "dialogue": "健身党看过来，小黄车链接安排上！",
+            "sfx": "器械声、呼吸声",
+            "on_screen_text": "点击小黄车",
+            "tags": {
+              "scene_type": "行动号召"
+            }
+          }
+        ],
+        "legal_notice": "本品为运动营养食品，按标签标示食用。",
+        "ai_tag": "本文案由 AI 辅助生成",
+        "hashtags": [
+          "#健身日常",
+          "#运动营养",
+          "#氧气能量"
+        ]
+      }
+    },
+    {
+      "version_id": "v_xhs_01",
+      "version_name": "小红书种草版",
+      "confidence": 79,
+      "is_recommended": true,
+      "platform": "xiaohongshu",
+      "tags": {
+        "hook_style": "场景代入型",
+        "platform": [
+          "小红书"
+        ],
+        "content_type": "图文",
+        "intensity": "中"
+      },
+      "content": {
+        "title": "训练前后精准补充｜氧气能量 L-精氨酸 1000mg",
+        "body": "健身党都懂，训练窗口期补剂选不对，练了也白练。\n氧气能量 L-精氨酸胶囊，每粒 1000mg，配合维生素 B6，运动营养食品合规标注。\n训练前后来一粒，状态拉满！\n\n你们训练前后都吃什么补剂？评论区交流～",
+        "image_suggestions": [
+          "健身房训练实拍",
+          "成分表特写",
+          "胶囊细节"
+        ],
+        "hashtags": [
+          "#运动营养",
+          "#健身补剂",
+          "#L精氨酸",
+          "#氧气能量"
+        ],
+        "legal_notice": "本品为运动营养食品，按标签标示食用。",
+        "ai_tag": "本文案由 AI 辅助生成"
+      }
+    },
+    {
+      "version_id": "v_live_01",
+      "version_name": "直播讲品版",
+      "confidence": 77,
+      "is_recommended": true,
+      "platform": "live",
+      "tags": {
+        "hook_style": "场景代入型",
+        "platform": [
+          "直播"
+        ],
+        "content_type": "口播",
+        "intensity": "中"
+      },
+      "content": {
+        "title": "运动营养直播讲品：氧气能量 L-精氨酸",
+        "duration_seconds": 180,
+        "segments": [
+          {
+            "scene_id": 1,
+            "time_range": "0:00-0:30",
+            "content": "开场：健身的家人们，训练窗口期补剂你们选对了吗？",
+            "interaction": "扣1练腿日",
+            "tags": {
+              "section_type": "开场"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "0:30-1:30",
+            "content": "讲品：氧气能量 L-精氨酸，每粒 1000mg，运动营养食品",
+            "interaction": "展示成分表",
+            "tags": {
+              "section_type": "讲品"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "1:30-2:30",
+            "content": "场景：训练前后服用演示",
+            "interaction": "现场互动问答",
+            "tags": {
+              "section_type": "讲品"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "2:30-3:00",
+            "content": "逼单 + 合规：按标签标示食用，限时优惠上车",
+            "interaction": "挂车链接",
+            "tags": {
+              "section_type": "逼单"
+            }
+          }
+        ],
+        "legal_notice": "本品为运动营养食品，按标签标示食用。",
+        "ai_tag": "本口播稿由 AI 辅助生成"
+      }
+    }
+  ]
+}

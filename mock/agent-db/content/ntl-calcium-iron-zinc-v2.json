@@ -1,0 +1,408 @@
+{
+  "platform": "douyin",
+  "darren_style": "seeding",
+  "confidence_overall": 88,
+  "legal_notice": "保健食品不是药物，不能代替药物治疗疾病。",
+  "upstream_tags": [
+    "精致中产宝妈",
+    "使用痛点",
+    "P0卖点"
+  ],
+  "generated_at": "2026-07-16T14:40:00Z",
+  "tags_summary": {
+    "platform": "抖音",
+    "styles_generated": [
+      "直击痛点型",
+      "功效陈述型",
+      "情感共鸣型"
+    ],
+    "total_versions": 3,
+    "template_matches": 2
+  },
+  "alternative_platforms_preview": {
+    "xiaohongshu": {
+      "title": "撕开即喝！告别粉末惊魂的儿童补钙神器",
+      "body_preview": "场景引入…使用体验…引导互动…"
+    },
+    "live": {
+      "title": "3 分钟直播讲品话术：钙铁锌直饮包",
+      "body_preview": "开场留人…讲品展示…逼单转化…"
+    }
+  },
+  "versions": [
+    {
+      "version_id": "v_douyin_01",
+      "version_name": "痛点反转种草版",
+      "confidence": 88,
+      "is_recommended": true,
+      "platform": "douyin",
+      "tags": {
+        "hook_style": "直击痛点型",
+        "platform": [
+          "抖音"
+        ],
+        "content_type": "短视频",
+        "intensity": "强",
+        "related_pain": [
+          "pain_01"
+        ],
+        "related_selling_point": [
+          "sp_01"
+        ],
+        "template_source": "诺特兰德钙铁锌高转化模板_v3"
+      },
+      "content": {
+        "title": "你家孩子吃钙片也在「上刑」吗？试试这个！",
+        "duration_seconds": 15,
+        "scenes": [
+          {
+            "scene_id": 1,
+            "time_range": "0-3s",
+            "camera": "快切 + 浅景深",
+            "scene_setting": "明亮家庭餐厅，暖色晨光，木质餐桌",
+            "narrative": "清晨的餐厅里，妈妈又一次把钙片递到孩子嘴边，孩子却把头扭向一边，拒绝来得比往常更快。",
+            "voice_type": "画外音",
+            "dialogue": "你家孩子吃钙片也在「上刑」吗？每天喂药像打仗，当妈的太心碎了！",
+            "sfx": "宝宝哭闹声、物品碰撞",
+            "on_screen_text": "喂钙像打仗？",
+            "tags": {
+              "scene_type": "痛点钩子",
+              "hook_id": "hook_01"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "3-8s",
+            "camera": "中景推镜 + 跟拍",
+            "scene_setting": "厨房岛台，大理石台面，干净简洁",
+            "narrative": "直到她换了一种方式——撕开一条直饮包，亮橙色的液体在杯口轻轻一晃，像果汁一样诱人。",
+            "voice_type": "同期声",
+            "voice_character": "妈妈",
+            "dialogue": "赶紧停下！试试诺特兰德直饮包，撕开直接喝！开袋即饮，温和果冻态，宝宝空腹也能喝，能改善宝宝挑食，为骨骼发育提供强劲动力！",
+            "sfx": "包装撕开声、液体晃动声",
+            "on_screen_text": "撕开即喝！",
+            "tags": {
+              "scene_type": "产品展示",
+              "selling_point_id": "sp_01"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "8-12s",
+            "camera": "特写 + 微距",
+            "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+            "narrative": "原来补钙不必硬碰硬，钙铁锌科学配比悄悄把「安心」递到了妈妈手里。",
+            "voice_type": "画外音",
+            "dialogue": "每包含300mg钙+1.2mg铁+2mg锌，有机离子态小分子，营养补充更安心！",
+            "sfx": "",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "科学背书",
+              "backup_id": "sb_01"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "12-15s",
+            "camera": "中景稳定 + 产品露出",
+            "scene_setting": "温馨儿童房，浅色墙面，自然光侧窗",
+            "narrative": "孩子终于主动接过了那一袋，妈妈忽然觉得，这场拉锯战也许就要结束了。",
+            "voice_type": "画外音",
+            "dialogue": "诺特兰德钙铁锌直饮包，孩子主动喝的营养！赶紧点击左下角小黄车安排上！",
+            "sfx": "轻快节奏 BGM 起",
+            "on_screen_text": "点击小黄车",
+            "tags": {
+              "scene_type": "行动号召"
+            }
+          }
+        ],
+        "legal_notice": "保健食品不是药物，不能代替药物治疗疾病。",
+        "ai_tag": "本文案由 AI 辅助生成",
+        "hashtags": [
+          "#儿童营养",
+          "#钙铁锌",
+          "#精致宝妈",
+          "#诺特兰德"
+        ]
+      }
+    },
+    {
+      "version_id": "v_douyin_02",
+      "version_name": "科学成分科普版",
+      "confidence": 76,
+      "platform": "douyin",
+      "tags": {
+        "hook_style": "功效陈述型",
+        "platform": [
+          "抖音"
+        ],
+        "content_type": "短视频",
+        "intensity": "中",
+        "related_pain": [
+          "pain_03"
+        ],
+        "related_selling_point": [
+          "sp_01",
+          "sp_02"
+        ]
+      },
+      "content": {
+        "title": "儿童补钙，成分党宝妈只看这三点",
+        "duration_seconds": 15,
+        "scenes": [
+          {
+            "scene_id": 1,
+            "time_range": "0-3s",
+            "camera": "快切 + 浅景深",
+            "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+            "narrative": "作为成分党宝妈，她早已习惯在货架前停住脚步，把两款钙产品的配料表并排比较。",
+            "voice_type": "画外音",
+            "dialogue": "给孩子补钙，成分党宝妈只看这三点，别花冤枉钱！",
+            "sfx": "",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "痛点钩子"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "3-8s",
+            "camera": "中景推镜 + 跟拍",
+            "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+            "narrative": "诺特兰德直饮包的三元配方在她眼前展开——钙、铁、锌，有机离子态，一条就能补齐。",
+            "voice_type": "画外音",
+            "dialogue": "诺特兰德钙铁锌直饮包，钙铁锌三合一，有机离子态小分子更好吸收。",
+            "sfx": "",
+            "on_screen_text": "成分党必看",
+            "tags": {
+              "scene_type": "产品展示",
+              "selling_point_id": "sp_01"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "8-12s",
+            "camera": "特写 + 微距",
+            "scene_setting": "运动场景，简洁背景",
+            "narrative": "SGS 报告上的「未检出」四个字，比任何广告语都更能让她放下心来。",
+            "voice_type": "画外音",
+            "dialogue": "经SGS权威检测，开袋即饮不冲调，早餐后备一支超省心。",
+            "sfx": "",
+            "on_screen_text": "",
+            "tags": {
+              "scene_type": "科学背书",
+              "backup_id": "sb_02"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "12-15s",
+            "camera": "中景稳定 + 产品露出",
+            "scene_setting": "运动场景，简洁背景",
+            "narrative": "她把直饮包放进早餐篮，心里清楚：这一次，选的不只是产品，而是更省心的育儿方式。",
+            "voice_type": "画外音",
+            "dialogue": "支持儿童成长营养补充，链接在左下角，宝妈赶紧囤！",
+            "sfx": "轻快节奏 BGM 起",
+            "on_screen_text": "点击小黄车",
+            "tags": {
+              "scene_type": "行动号召"
+            }
+          }
+        ],
+        "legal_notice": "保健食品不是药物，不能代替药物治疗疾病。",
+        "ai_tag": "本文案由 AI 辅助生成",
+        "hashtags": [
+          "#成分党",
+          "#儿童补钙",
+          "#诺特兰德"
+        ]
+      }
+    },
+    {
+      "version_id": "v_douyin_03",
+      "version_name": "亲子剧情拆解版",
+      "confidence": 72,
+      "platform": "douyin",
+      "tags": {
+        "hook_style": "情感共鸣型",
+        "platform": [
+          "抖音"
+        ],
+        "content_type": "短视频",
+        "intensity": "中",
+        "related_pain": [
+          "pain_01",
+          "pain_02"
+        ],
+        "related_selling_point": [
+          "sp_01"
+        ]
+      },
+      "content": {
+        "title": "从追着喂到抢着喝，只差这一袋",
+        "duration_seconds": 15,
+        "scenes": [
+          {
+            "scene_id": 1,
+            "time_range": "0-3s",
+            "camera": "快切 + 浅景深",
+            "scene_setting": "明亮家庭餐厅，暖色晨光，木质餐桌",
+            "narrative": "闺蜜来访那天，妈妈还在餐桌旁追着喂钙片，孩子哭闹，场面一度有些尴尬。",
+            "voice_type": "画外音",
+            "dialogue": "每天早上喂钙片，像打仗一样，有没有同款宝妈？",
+            "sfx": "",
+            "on_screen_text": "喂钙像打仗？",
+            "tags": {
+              "scene_type": "痛点钩子",
+              "hook_id": "hook_02"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "3-8s",
+            "camera": "中景推镜 + 跟拍",
+            "scene_setting": "温馨儿童房，浅色墙面，自然光侧窗",
+            "narrative": "闺蜜从包里掏出一袋直饮包：「试试这个，我家娃抢着喝。」",
+            "voice_type": "画外音",
+            "dialogue": "直到闺蜜安利了诺特兰德钙铁锌直饮包，撕开即饮，孩子居然抢着喝！",
+            "sfx": "",
+            "on_screen_text": "",
+            "tags": {
+              "scene_type": "产品展示",
+              "selling_point_id": "sp_01"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "8-12s",
+            "camera": "特写 + 微距",
+            "scene_setting": "明亮家庭餐厅，暖色晨光，木质餐桌",
+            "narrative": "香橙味在空气里散开，孩子第一次没有躲，而是伸手接了过去。",
+            "voice_type": "画外音",
+            "dialogue": "香橙口味像果汁，早餐后备一支，当妈的终于不焦虑了。",
+            "sfx": "",
+            "on_screen_text": "",
+            "tags": {
+              "scene_type": "情感共鸣"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "12-15s",
+            "camera": "中景稳定 + 产品露出",
+            "scene_setting": "纯色背景台，柔光箱打光，产品居中",
+            "narrative": "妈妈看着空袋，忽然明白——有时候，换一条路，比硬撑更有效。",
+            "voice_type": "画外音",
+            "dialogue": "诺特兰德钙铁锌直饮包，链接在小黄车，赶紧给宝宝安排！",
+            "sfx": "轻快节奏 BGM 起",
+            "on_screen_text": "点击小黄车",
+            "tags": {
+              "scene_type": "行动号召"
+            }
+          }
+        ],
+        "legal_notice": "保健食品不是药物，不能代替药物治疗疾病。",
+        "ai_tag": "本文案由 AI 辅助生成",
+        "hashtags": [
+          "#亲子日常",
+          "#补钙神器",
+          "#诺特兰德"
+        ]
+      }
+    },
+    {
+      "version_id": "v_xhs_01",
+      "version_name": "种草笔记版",
+      "confidence": 82,
+      "is_recommended": true,
+      "platform": "xiaohongshu",
+      "tags": {
+        "hook_style": "场景代入型",
+        "platform": [
+          "小红书"
+        ],
+        "content_type": "图文",
+        "intensity": "强",
+        "related_selling_point": [
+          "sp_01"
+        ]
+      },
+      "content": {
+        "title": "追着喂钙片像打仗？这支直饮包孩子主动喝！",
+        "body": "当妈的都懂，钙片难喂、冲泡太麻烦…\n诺特兰德钙铁锌直饮包，开袋即饮，300mg钙+1.2mg铁+2mg锌，有机离子态小分子。\n支持儿童成长营养补充，经SGS检测认证。\n\n姐妹们有同款烦恼吗？评论区聊聊～",
+        "image_suggestions": [
+          "早餐场景实拍",
+          "成分表特写",
+          "孩子主动喝特写"
+        ],
+        "hashtags": [
+          "#儿童营养",
+          "#钙铁锌",
+          "#精细化育儿",
+          "#诺特兰德"
+        ],
+        "legal_notice": "保健食品不是药物，不能代替药物治疗疾病。",
+        "ai_tag": "本文案由 AI 辅助生成"
+      }
+    },
+    {
+      "version_id": "v_live_01",
+      "version_name": "直播讲品版",
+      "confidence": 80,
+      "is_recommended": true,
+      "platform": "live",
+      "tags": {
+        "hook_style": "场景代入型",
+        "platform": [
+          "直播"
+        ],
+        "content_type": "口播",
+        "intensity": "强"
+      },
+      "content": {
+        "title": "3 分钟直播讲品：诺特兰德钙铁锌直饮包",
+        "duration_seconds": 180,
+        "segments": [
+          {
+            "scene_id": 1,
+            "time_range": "0:00-0:30",
+            "content": "开场痛点：宝妈们，有没有觉得给孩子补钙太费劲？",
+            "interaction": "评论区扣1有同感的",
+            "tags": {
+              "section_type": "开场"
+            }
+          },
+          {
+            "scene_id": 2,
+            "time_range": "0:30-1:30",
+            "content": "产品介绍：诺特兰德钙铁锌直饮包，开袋即饮，300mg钙+1.2mg铁+2mg锌",
+            "interaction": "展示产品包装和成分表",
+            "tags": {
+              "section_type": "讲品"
+            }
+          },
+          {
+            "scene_id": 3,
+            "time_range": "1:30-2:30",
+            "content": "场景演示：早餐后一支，孩子主动喝",
+            "interaction": "现场试喝环节",
+            "tags": {
+              "section_type": "讲品"
+            }
+          },
+          {
+            "scene_id": 4,
+            "time_range": "2:30-3:00",
+            "content": "转化话术 + 合规标注：保健食品不是药物，不能代替药物治疗疾病。",
+            "interaction": "限时优惠链接",
+            "tags": {
+              "section_type": "逼单"
+            }
+          }
+        ],
+        "legal_notice": "保健食品不是药物，不能代替药物治疗疾病。",
+        "ai_tag": "本口播稿由 AI 辅助生成"
+      }
+    }
+  ]
+}

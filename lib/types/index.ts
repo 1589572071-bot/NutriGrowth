@@ -140,6 +140,44 @@ export interface ReviewOutput {
   optimization_suggestions: string[];
   problem_diagnosis: Record<string, string[]>;
   asset_tags: string[];
+  /** 归因：达人剧本对比 → 达人匹配 / 剧本生成 */
+  kol_script_attribution?: {
+    best_kol: string;
+    primary_driver: string;
+    comparison: Array<{
+      kol_name: string;
+      rank: number;
+      attributed_gmv: string;
+      conversion_rate: string;
+      hook_type: string;
+      narrative_logic: string;
+      cut_pace: string;
+      gap_or_win: string;
+    }>;
+    winning_factors: string[];
+    darren_selection_hints: string[];
+    content_generation_bias: string[];
+  };
+  /** 归因：人群视频反应 → 用户洞察迭代 */
+  audience_reaction_attribution?: {
+    segments: Array<{
+      segment: string;
+      completion: string;
+      conversion: string;
+      best_hook: string;
+      drop_off: string;
+      insight_iteration_hints: string[];
+    }>;
+    cross_segment_summary: string[];
+    insight_patches: string[];
+  };
+  /** 跨模块联动建议 */
+  cross_link_actions?: Array<{
+    target: "insight" | "darren" | "content" | "nutrition";
+    action: string;
+  }>;
+  /** 本次拼装使用的 Prompt（Demo 追溯） */
+  prompt_document?: string;
 }
 
 export interface WorkflowContext {
@@ -225,7 +263,8 @@ export type WorkflowStep =
   | "nutrition"
   | "compliance"
   | "content"
-  | "darren";
+  | "darren"
+  | "darren_confirm";
 
 export const WORKFLOW_STEPS: Array<{
   id: WorkflowStep;
@@ -236,13 +275,28 @@ export const WORKFLOW_STEPS: Array<{
   { id: "select", label: "选择产品", agent: "系统", owner: "内容运营" },
   { id: "insight", label: "用户洞察", agent: "用户洞察 Agent", owner: "内容运营 / 品牌增长" },
   { id: "nutrition", label: "营养知识", agent: "营养知识 Agent", owner: "品牌 / 产品运营" },
+  { id: "darren", label: "达人初选", agent: "达人匹配 Agent", owner: "媒介运营" },
   {
     id: "content",
     label: "内容创意",
     agent: "内容创意 + 合规审核 Agent",
     owner: "内容运营 / 合规审核",
   },
-  { id: "darren", label: "达人匹配与分发", agent: "达人匹配 Agent", owner: "媒介运营" },
+  { id: "darren_confirm", label: "合作分发", agent: "媒介协同", owner: "媒介运营" },
+];
+
+/** Path 1 · 内部协同（无品牌侧内容创意步） */
+export const INTERNAL_WORKFLOW_STEPS: Array<{
+  id: WorkflowStep;
+  label: string;
+  agent: string;
+  owner: string;
+}> = [
+  { id: "select", label: "选择产品", agent: "系统", owner: "内容运营" },
+  { id: "insight", label: "用户洞察", agent: "用户洞察 Agent", owner: "内容运营 / 品牌增长" },
+  { id: "nutrition", label: "营养知识", agent: "营养知识 Agent", owner: "品牌 / 产品运营" },
+  { id: "darren", label: "达人初选", agent: "达人匹配 Agent", owner: "媒介运营" },
+  { id: "darren_confirm", label: "交付审核", agent: "媒介协同", owner: "媒介运营" },
 ];
 
 export interface StepState {

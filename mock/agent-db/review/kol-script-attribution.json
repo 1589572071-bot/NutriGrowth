@@ -1,0 +1,78 @@
+{
+  "ntl-calcium-iron-zinc": {
+    "product_id": "ntl-calcium-iron-zinc",
+    "product_name": "诺特兰德钙铁锌直饮包",
+    "campaign_window": "2026-04-15 ~ 2026-06-30",
+    "kol_scripts": [
+      {
+        "kol_id": "dy_mock_88271",
+        "kol_name": "育儿配方师_Lily",
+        "rank": 1,
+        "attributed_gmv": "24.1万",
+        "conversion_rate": "3.2%",
+        "script_profile": {
+          "hook_type": "痛点对比开场",
+          "hook_sec": 3,
+          "narrative_logic": "问题→试喝→成分→CTA，因果链完整",
+          "cut_pace": "快切（均镜 1.8s）",
+          "scene_ratio": { "家庭": 0.55, "成分特写": 0.25, "口播": 0.2 },
+          "compliance_style": "口播+字幕双轨标注"
+        },
+        "script_excerpt": "开头3秒：追着喂钙片 vs 开袋即饮；第8秒成分表特写；第15秒试喝反应",
+        "winning_factors": [
+          "3秒内完成痛点可视化对比",
+          "切镜节奏快，信息密度高但不跳戏",
+          "试喝镜头与口播同步，信任感强"
+        ]
+      },
+      {
+        "kol_id": "dy_mock_77345",
+        "kol_name": "萌娃配方严选",
+        "rank": 2,
+        "attributed_gmv": "14.8万",
+        "conversion_rate": "2.9%",
+        "script_profile": {
+          "hook_type": "成分党直入",
+          "hook_sec": 5,
+          "narrative_logic": "成分→功效→场景，逻辑清晰但痛点后置",
+          "cut_pace": "中切（均镜 2.6s）",
+          "scene_ratio": { "成分特写": 0.45, "家庭": 0.35, "口播": 0.2 },
+          "compliance_style": "字幕标注为主"
+        },
+        "script_excerpt": "开头5秒成分表滚动；第12秒才引入挑食场景",
+        "gap_vs_best": "痛点出现晚2秒，前5秒完播率低 18%"
+      },
+      {
+        "kol_id": "dy_mock_66412",
+        "kol_name": "科学育儿张博士",
+        "rank": 3,
+        "attributed_gmv": "21.3万",
+        "conversion_rate": "2.1%",
+        "script_profile": {
+          "hook_type": "权威科普开场",
+          "hook_sec": 8,
+          "narrative_logic": "科普铺垫→产品→建议，偏长",
+          "cut_pace": "慢切（均镜 3.4s）",
+          "scene_ratio": { "口播": 0.5, "家庭": 0.3, "成分特写": 0.2 },
+          "compliance_style": "学术化表述，合规冗余"
+        },
+        "script_excerpt": "前8秒钙铁锌科普；第20秒才出现产品",
+        "gap_vs_best": "铺垫过长，互动率低于 Top1 达 1.3pp"
+      }
+    ],
+    "attribution_summary": {
+      "best_kol": "育儿配方师_Lily",
+      "primary_driver": "叙事因果链 + 快切节奏",
+      "darren_selection_hints": [
+        "优先选择历史完播率>44% 且擅长「痛点可视化」的达人",
+        "降低纯科普型开头达人权重（铺垫>5s）",
+        "匹配时增加「切镜节奏」标签权重"
+      ],
+      "content_generation_bias": [
+        "剧本模板强制 0-3s 痛点对比镜头",
+        "均镜时长目标 ≤2.0s",
+        "成分特写不早于第6秒、不晚于第10秒"
+      ]
+    }
+  }
+}

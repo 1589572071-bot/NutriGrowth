@@ -206,6 +206,39 @@ export function AgentSettingsPanel({
 
       {activeStep === "darren" && (
         <div className={s.body}>
+          <Field label="匹配阶段" styles={s}>
+            <p className={s.value}>初选</p>
+          </Field>
+          <Field label="预算区间" styles={s}>
+            <select
+              value={ctx.budget_range ?? ""}
+              onChange={(e) => onUpdate({ budget_range: e.target.value || undefined })}
+              className={s.field}
+            >
+              <option value="">不限</option>
+              <option value="1-5万">1-5 万</option>
+              <option value="5-20万">5-20 万</option>
+              <option value="20万+">20 万+</option>
+            </select>
+          </Field>
+
+          <Field label="优先达人类型" styles={s}>
+            <input
+              type="text"
+              value={ctx.priority_darren_type ?? ""}
+              onChange={(e) => onUpdate({ priority_darren_type: e.target.value || undefined })}
+              placeholder="如：母婴博主"
+              className={s.field}
+            />
+          </Field>
+        </div>
+      )}
+
+      {activeStep === "darren_confirm" && (
+        <div className={s.body}>
+          <Field label="协同阶段" styles={s}>
+            <p className={s.value}>分发</p>
+          </Field>
           <Field label="预算区间" styles={s}>
             <select
               value={ctx.budget_range ?? ""}

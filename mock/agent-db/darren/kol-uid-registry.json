@@ -1,0 +1,206 @@
+{
+  "mock_kol_uid_registry": {
+    "registry_id": "mock_uid_reg_20260716_002",
+    "last_synced": "2026-07-16T08:00:00Z",
+    "description": "Mock 达人 UID 映射表 · 生产环境由飞书《达人媒介库》同步",
+    "mappings": [
+      {
+        "mock_kol_id": "ext_dy_001",
+        "mock_uid": "dy_mock_88271",
+        "production_uid": "7123456789012345678",
+        "platform": "抖音",
+        "kol_name": "育儿配方师_Lily",
+        "profile_url": "https://www.douyin.com/user/mock_lily",
+        "media_contact": "media.lily@sport-mock.com",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_002",
+        "mock_uid": "dy_mock_77345",
+        "production_uid": "7234567890123456789",
+        "platform": "抖音",
+        "kol_name": "萌娃配方严选",
+        "profile_url": "https://www.douyin.com/user/mock_mengwa",
+        "media_contact": "bd.mengwa@sport-mock.com",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_003",
+        "mock_uid": "dy_mock_66412",
+        "production_uid": "7345678901234567890",
+        "platform": "抖音",
+        "kol_name": "科学育儿张博士",
+        "profile_url": "https://www.douyin.com/user/mock_zhang",
+        "media_contact": "zhang.media@sport-mock.com",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_004",
+        "mock_uid": "dy_mock_55102",
+        "production_uid": "7567890123456789012",
+        "platform": "抖音",
+        "kol_name": "宝妈营养师小陈",
+        "profile_url": "https://www.douyin.com/user/mock_chen",
+        "media_contact": "chen.nutri@sport-mock.com",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_005",
+        "mock_uid": "dy_mock_44891",
+        "production_uid": "7678901234567890123",
+        "platform": "抖音",
+        "kol_name": "二胎妈妈补钙日记",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_006",
+        "mock_uid": "dy_mock_33780",
+        "production_uid": "7789012345678901234",
+        "platform": "抖音",
+        "kol_name": "儿童健康观察室",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_007",
+        "mock_uid": "dy_mock_22669",
+        "production_uid": "7890123456789012345",
+        "platform": "抖音",
+        "kol_name": "辅食搭配研究所",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_008",
+        "mock_uid": "dy_mock_11558",
+        "production_uid": "7901234567890123456",
+        "platform": "抖音",
+        "kol_name": "妈妈选购指南",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_009",
+        "mock_uid": "dy_mock_99447",
+        "production_uid": "7012345678901234567",
+        "platform": "抖音",
+        "kol_name": "儿科护士说营养",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_010",
+        "mock_uid": "dy_mock_88336",
+        "production_uid": "7123456789012345679",
+        "platform": "抖音",
+        "kol_name": "成长记录簿",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_011",
+        "mock_uid": "dy_mock_77225",
+        "production_uid": "7234567890123456790",
+        "platform": "抖音",
+        "kol_name": "理性消费妈咪",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_012",
+        "mock_uid": "dy_mock_66114",
+        "production_uid": "7345678901234567891",
+        "platform": "抖音",
+        "kol_name": "进口母婴探店",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_013",
+        "mock_uid": "dy_mock_55003",
+        "production_uid": "7456789012345678902",
+        "platform": "抖音",
+        "kol_name": "早教育儿笔记",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_xhs_001",
+        "mock_uid": "xhs_mock_33281",
+        "production_uid": "5f8a2b3c4d5e6f7890123456",
+        "platform": "小红书",
+        "kol_name": "精致宝妈小课堂",
+        "profile_url": "https://www.xiaohongshu.com/user/mock_mom",
+        "media_contact": "xhs.mom@sport-mock.com",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_xhs_002",
+        "mock_uid": "xhs_mock_44192",
+        "production_uid": "6a9b3c4d5e6f789012345678",
+        "platform": "小红书",
+        "kol_name": "成分党妈咪笔记",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_xhs_003",
+        "mock_uid": "xhs_mock_55003",
+        "production_uid": "7b0c4d5e6f78901234567890",
+        "platform": "小红书",
+        "kol_name": "育儿好物清单",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_live_001",
+        "mock_uid": "live_mock_11223",
+        "production_uid": "8c1d5e6f7890123456789012",
+        "platform": "直播",
+        "kol_name": "母婴直播严选官",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_live_002",
+        "mock_uid": "live_mock_22334",
+        "production_uid": "9d2e6f789012345678901234",
+        "platform": "直播",
+        "kol_name": "营养师直播间",
+        "verified": false,
+        "source": "MOCK_DATA"
+      },
+      {
+        "mock_kol_id": "ext_dy_blacklist",
+        "mock_uid": "dy_mock_99245",
+        "production_uid": "7456789012345678901",
+        "platform": "抖音",
+        "kol_name": "泛娱乐搞笑萌娃",
+        "profile_url": "https://www.douyin.com/user/mock_blacklist",
+        "media_contact": null,
+        "verified": false,
+        "source": "MOCK_DATA",
+        "blacklist_flag": true
+      },
+      {
+        "mock_kol_id": "spt_hist_001",
+        "mock_uid": "mock_uid_88271",
+        "production_uid": "7123456789012345678",
+        "platform": "抖音",
+        "kol_name": "配方党妈妈（历史库别名）",
+        "profile_url": "https://www.douyin.com/user/mock_lily",
+        "media_contact": "media.lily@sport-mock.com",
+        "verified": false,
+        "source": "MOCK_DATA"
+      }
+    ],
+    "source": "MOCK_DATA",
+    "data_ready": false
+  }
+}

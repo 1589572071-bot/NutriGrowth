@@ -98,13 +98,41 @@ export interface DarrenData {
   runtime_data_source: DarrenDataSource;
 }
 
+export type KolDeliveryReviewStatus = "empty" | "submitted" | "approved" | "rejected";
+
+export type KolDeliveryKind = "shooting_script" | "xiaohongshu_copy" | "video";
+
+export interface KolDeliverySlot {
+  text: string;
+  video_url?: string;
+  review_status: KolDeliveryReviewStatus;
+  compliance_score?: number;
+  blocked_flag?: boolean;
+  submitted_at?: string;
+  reviewed_at?: string;
+}
+
+export interface KolDeliveries {
+  shooting_script: KolDeliverySlot;
+  xiaohongshu_copy: KolDeliverySlot;
+  video: KolDeliverySlot;
+}
+
+export const DEFAULT_KOL_DELIVERIES: KolDeliveries = {
+  shooting_script: { text: "", review_status: "empty" },
+  xiaohongshu_copy: { text: "", review_status: "empty" },
+  video: { text: "", video_url: "", review_status: "empty" },
+};
+
 export interface DarrenDraftState {
   primary_kol_id: string | null;
   standby_kol_ids: string[];
   filter_config: DarrenFilterConfig;
   data_source: DarrenDataSource;
   quotation_sent: boolean;
+  brief_package_sent: boolean;
   distribution_confirmed: boolean;
+  kol_deliveries: KolDeliveries;
 }
 
 export const DEFAULT_DARREN_FILTER: DarrenFilterConfig = {
@@ -121,7 +149,13 @@ export const DEFAULT_DARREN_DRAFT: DarrenDraftState = {
   filter_config: { ...DEFAULT_DARREN_FILTER },
   data_source: "MOCK_MODE",
   quotation_sent: false,
+  brief_package_sent: false,
   distribution_confirmed: false,
+  kol_deliveries: {
+    shooting_script: { text: "", review_status: "empty" },
+    xiaohongshu_copy: { text: "", review_status: "empty" },
+    video: { text: "", video_url: "", review_status: "empty" },
+  },
 };
 
 /** Mock Schema：品牌人群 Baseline */

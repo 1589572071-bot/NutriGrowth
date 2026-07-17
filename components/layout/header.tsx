@@ -4,17 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/workflow/new": "新品内容生产",
-  "/compliance": "合规快审",
+  "/workflow/internal": "内部协同工作台",
+  "/workflow/new": "内部协同工作台",
+  "/creator": "达人创作台",
+  "/analytics": "效果数据看盘",
   "/library": "知识库",
-  "/demo/closed-loop": "增长闭环",
+  "/demo/closed-loop": "效果数据看盘",
 };
 
 const NAV_LINKS = [
-  { href: "/workflow/new", label: "新品内容生产" },
-  { href: "/compliance", label: "合规快审" },
+  { href: "/workflow/internal", label: "内部协同" },
+  { href: "/creator", label: "达人创作台" },
+  { href: "/analytics", label: "数据看盘" },
   { href: "/library", label: "知识库" },
-  { href: "/demo/closed-loop", label: "增长闭环" },
 ] as const;
 
 function BackArrowIcon() {
@@ -37,10 +39,15 @@ function BackArrowIcon() {
 
 function NavLinks({ className = "" }: { className?: string }) {
   const pathname = usePathname();
+  const isCreator = pathname.startsWith("/creator");
+  const links = NAV_LINKS.filter((link) => {
+    if (isCreator && link.href === "/workflow/internal") return false;
+    return true;
+  });
 
   return (
     <nav className={`flex shrink-0 items-center gap-4 text-sm ${className}`}>
-      {NAV_LINKS.map((link) => (
+      {links.map((link) => (
         <Link
           key={link.href}
           href={link.href}
@@ -81,7 +88,6 @@ function BrandBlock({
           <p className="truncate text-sm font-semibold text-slate-900">
             {pageTitle ?? "NutriGrowth AI"}
           </p>
-          <p className="truncate text-xs text-slate-500">斯伯特集团 · AI 内容增长中枢</p>
         </div>
       </Link>
     </div>
@@ -92,9 +98,11 @@ export function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isWorkflow = pathname.startsWith("/workflow");
+  const isCreator = pathname.startsWith("/creator");
+  const isFullWidthShell = isWorkflow || isCreator;
   const pageTitle = PAGE_TITLES[pathname];
 
-  if (isWorkflow) {
+  if (isFullWidthShell) {
     return (
       <header className="border-b border-slate-200 bg-white">
         <div className="flex w-full items-center py-3">

@@ -1,7 +1,4 @@
-import seedProducts from "@/mock/library/products.json";
-import seedRules from "@/mock/library/compliance-rules.json";
-import seedAssets from "@/mock/library/content-assets.json";
-import seedCases from "@/mock/library/violation-cases.json";
+import { getAgentDbLibrary } from "@/lib/agent-db";
 import type { Product } from "@/lib/types";
 import type {
   ComplianceRule,
@@ -19,24 +16,24 @@ interface LibraryData {
   violationCases: ViolationCase[];
 }
 
+function seedFromAgentDb(): LibraryData {
+  const lib = getAgentDbLibrary();
+  return {
+    products: lib.products,
+    complianceRules: lib.complianceRules as ComplianceRule[],
+    contentAssets: lib.contentAssets as ContentAsset[],
+    violationCases: lib.violationCases as ViolationCase[],
+  };
+}
+
 function loadData(): LibraryData {
   if (typeof window === "undefined") {
-    return {
-      products: seedProducts as Product[],
-      complianceRules: seedRules as ComplianceRule[],
-      contentAssets: seedAssets as ContentAsset[],
-      violationCases: seedCases as ViolationCase[],
-    };
+    return seedFromAgentDb();
   }
 
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) {
-    const initial: LibraryData = {
-      products: seedProducts as Product[],
-      complianceRules: seedRules as ComplianceRule[],
-      contentAssets: seedAssets as ContentAsset[],
-      violationCases: seedCases as ViolationCase[],
-    };
+    const initial = seedFromAgentDb();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
     return initial;
   }

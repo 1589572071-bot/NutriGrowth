@@ -1,13 +1,13 @@
-import productsSeed from "@/mock/library/products.json";
+import { getAgentDbProducts, getAgentDbProduct } from "@/lib/agent-db";
 import type { Product } from "@/lib/types";
 
 /** @deprecated 请使用 getLibraryService().listProducts() */
 export function getProducts(): Product[] {
-  return productsSeed as Product[];
+  return getAgentDbProducts();
 }
 
 export function getProductById(productId: string): Product | undefined {
-  return getProducts().find((p) => p.product_id === productId);
+  return getAgentDbProduct(productId);
 }
 
 import type { GeneratedScripts } from "@/lib/types";

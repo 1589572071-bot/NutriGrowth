@@ -1,0 +1,20 @@
+{
+  "compliance_score": 85,
+  "blocked_flag": false,
+  "risk_items": [
+    {
+      "level": "medium",
+      "original": "提升运动表现",
+      "position": "卖点话术",
+      "rule": "运动营养食品不得暗示保健功效"
+    }
+  ],
+  "modification_suggestions": [
+    {
+      "risk_index": 0,
+      "suggestion": "改为「训练前后能量支持」"
+    }
+  ],
+  "compliant_version": "氧气能量精氨酸胶囊，每粒含1000mg L-精氨酸，训练前后精准补充运动所需营养。运动营养食品，非保健食品。",
+  "ai_label_required": true
+}

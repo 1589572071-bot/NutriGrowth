@@ -1,0 +1,63 @@
+{
+  "ntl-calcium-iron-zinc": {
+    "metrics": [
+      { "label": "播放量", "value": "18.6万", "target": "15万+", "delta": "+24%", "status": "above" },
+      { "label": "完播率", "value": "46.2%", "target": "44%", "delta": "+2.2pp", "status": "above" },
+      { "label": "均播时长", "value": "21s", "target": "19s", "delta": "+2s", "status": "above" },
+      { "label": "互动率", "value": "5.4%", "target": "5.1%", "delta": "+0.3pp", "status": "above" },
+      { "label": "种草转化", "value": "3.2%", "target": "2.8%", "delta": "+0.4pp", "status": "above" }
+    ],
+    "content_rows": [
+      {
+        "title": "你的成片 · 开袋即饮孩子主动喝",
+        "views": "18.6万",
+        "completion_rate": "46.2%",
+        "engagement_rate": "5.4%",
+        "conversion_rate": "3.2%"
+      },
+      {
+        "title": "品类均值 · 儿童营养直饮包",
+        "views": "12.1万",
+        "completion_rate": "38.5%",
+        "engagement_rate": "4.1%",
+        "conversion_rate": "2.1%"
+      }
+    ],
+    "insights": [
+      "前 3 秒「追着喂钙片」痛点钩子完播显著高于品类均值",
+      "成分表特写镜头停留时长 +18%，建议下条保留该结构",
+      "口播中「开袋即饮」与画面试喝同步，互动率最佳"
+    ],
+    "next_actions": [
+      "可复用「痛点对比 + 试喝」结构做 15s 切片二次分发",
+      "评论区高频问「适用年龄」，下条可在 10s 处补充说明",
+      "品牌侧已将高转化片段沉淀至素材库，可申请投流加热"
+    ]
+  },
+  "oxy-energy-arginine": {
+    "metrics": [
+      { "label": "播放量", "value": "9.2万", "target": "8万+", "delta": "+15%", "status": "above" },
+      { "label": "完播率", "value": "36.8%", "target": "35%", "delta": "+1.8pp", "status": "above" },
+      { "label": "均播时长", "value": "14s", "target": "12s", "delta": "+2s", "status": "above" },
+      { "label": "互动率", "value": "4.9%", "target": "4.5%", "delta": "+0.4pp", "status": "above" },
+      { "label": "种草转化", "value": "2.4%", "target": "2.0%", "delta": "+0.4pp", "status": "above" }
+    ],
+    "content_rows": [
+      {
+        "title": "你的成片 · 训练前后精准补充",
+        "views": "9.2万",
+        "completion_rate": "36.8%",
+        "engagement_rate": "4.9%",
+        "conversion_rate": "2.4%"
+      }
+    ],
+    "insights": [
+      "健身房场景真实感强，男性受众完播高于均值",
+      "成分表口播合规表述清晰，无违规预警"
+    ],
+    "next_actions": [
+      "建议追加一条「训练后 30min 补充」场景切片",
+      "品牌复盘后可申请复投同结构素材"
+    ]
+  }
+}

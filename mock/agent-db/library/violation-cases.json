@@ -1,0 +1,62 @@
+[
+  {
+    "id": "case-001",
+    "title": "「增强免疫力」超出备案范围",
+    "product_id": "ntl-calcium-iron-zinc",
+    "original_text": "诺特兰德钙铁锌直饮包，增强免疫力，让孩子身体棒棒的。",
+    "risk_items": [
+      {
+        "level": "high",
+        "original": "增强免疫力",
+        "rule": "超出产品备案允许的功效声称范围"
+      }
+    ],
+    "compliant_version": "诺特兰德钙铁锌直饮包，支持儿童成长营养补充，补充钙、铁、锌。",
+    "lesson": "保健食品只能使用备案凭证允许的功效表述，「增强免疫力」不在钙铁锌产品备案范围内。"
+  },
+  {
+    "id": "case-002",
+    "title": "「孩子长高不愁」暗示治疗效果",
+    "product_id": "ntl-calcium-iron-zinc",
+    "original_text": "孩子长高不愁，诺特兰德钙铁锌直饮包，预防缺铁性贫血。",
+    "risk_items": [
+      {
+        "level": "high",
+        "original": "预防缺铁性贫血",
+        "rule": "涉及疾病预防功能，违反《广告法》"
+      },
+      {
+        "level": "medium",
+        "original": "孩子长高不愁",
+        "rule": "暗示治疗效果，建议改为支持骨骼健康发育"
+      }
+    ],
+    "compliant_version": "诺特兰德钙铁锌直饮包，支持儿童骨骼健康发育，补充钙、铁、锌。",
+    "lesson": "不得使用「长高」「预防疾病」等暗示治疗效果的表述，应使用备案范围内的骨骼健康表述。"
+  },
+  {
+    "id": "case-003",
+    "title": "「最好喝的钙」绝对化用语",
+    "product_id": "ntl-calcium-iron-zinc",
+    "original_text": "这是最好喝的钙，国家级品质，100%有效！",
+    "risk_items": [
+      {
+        "level": "high",
+        "original": "最好喝的钙",
+        "rule": "绝对化用语"
+      },
+      {
+        "level": "high",
+        "original": "国家级",
+        "rule": "绝对化用语"
+      },
+      {
+        "level": "medium",
+        "original": "100%",
+        "rule": "绝对化数据表述"
+      }
+    ],
+    "compliant_version": "诺特兰德钙铁锌直饮包，孩子爱喝的钙铁锌营养，经SGS检测认证。",
+    "lesson": "禁止使用「最好」「国家级」「100%」等绝对化用语，改用客观、可验证的表述。"
+  }
+]
