@@ -20,7 +20,24 @@ interface InsightWorkbenchProps {
   onRunInsight: () => void;
   onUpdateDraft: (patch: Partial<InsightDraftState>) => void;
   onUpdateData: (updater: (data: InsightData) => InsightData) => void;
-  onConfirm: () => void;
+  /** 发送飞书卡片给选定联系人（含审核链接） */
+  onSendCard: (args: {
+    receiveId: string;
+    receiveIdType?: string;
+    contactName?: string;
+    reviewUrl?: string;
+  }) => Promise<boolean>;
+  /** 系统内确认（审核通过 → 进入下一步） */
+  onApprove: () => void | Promise<void>;
+  /** 系统内驳回（审核未通过 → 流程停止） */
+  onReject: () => void;
+}
+
+interface FeishuContact {
+  openId: string;
+  name: string;
+  email?: string;
+  avatar?: string;
 }
 
 function ConfidenceDot({ score }: { score: number | null }) {
@@ -210,6 +227,138 @@ function PanelAddButton({ label, onClick }: { label: string; onClick: () => void
   );
 }
 
+const INSIGHT_PROGRESS_STAGES = [
+  "标签驱动检索：品类 / 成分 / 人群…",
+  "DeepSeek 语义分析中…",
+  "规则引擎计分与排序…",
+  "组装洞察报告…",
+] as const;
+
+function SkeletonCard({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="animate-pulse rounded-lg border border-slate-100 bg-slate-50/80 p-2.5">
+      <div className="mb-2 h-3 w-1/3 rounded bg-slate-200" />
+      {Array.from({ length: lines }).map((_, i) => (
+        <div
+          key={i}
+          className="mt-1.5 h-2.5 rounded bg-slate-200"
+          style={{ width: `${88 - i * 12}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** 方案 A：流式骨架 + 阶段进度叙事（等待 DeepSeek 整包返回） */
+function InsightLoadingSkeleton({
+  productName,
+  isRunning,
+  agentRunBlocked,
+  onRetry,
+}: {
+  productName: string;
+  isRunning: boolean;
+  agentRunBlocked?: boolean;
+  onRetry?: () => void;
+}) {
+  const [stageIdx, setStageIdx] = useState(0);
+
+  useEffect(() => {
+    if (!isRunning || agentRunBlocked) return;
+    setStageIdx(0);
+    const id = window.setInterval(() => {
+      setStageIdx((i) => Math.min(i + 1, INSIGHT_PROGRESS_STAGES.length - 1));
+    }, 2800);
+    return () => window.clearInterval(id);
+  }, [isRunning, agentRunBlocked, productName]);
+
+  const statusTitle = agentRunBlocked
+    ? "无法启动洞察分析"
+    : isRunning
+      ? `正在分析「${productName}」…`
+      : "洞察分析未完成";
+
+  const statusDetail = agentRunBlocked
+    ? "请配置 LLM API Key，或使用顶栏「一键跑通 Demo」"
+    : isRunning
+      ? INSIGHT_PROGRESS_STAGES[stageIdx]
+      : "可点击下方重试，或返回选品后再次「继续流程」";
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2">
+      <div
+        className={`shrink-0 rounded-lg border px-3 py-2.5 ${
+          agentRunBlocked
+            ? "border-amber-200 bg-amber-50/80"
+            : "border-brand-100 bg-brand-50/60"
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-2 w-2">
+            {isRunning && !agentRunBlocked && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-60" />
+            )}
+            <span
+              className={`relative inline-flex h-2 w-2 rounded-full ${
+                agentRunBlocked
+                  ? "bg-amber-500"
+                  : isRunning
+                    ? "bg-brand-500"
+                    : "bg-slate-400"
+              }`}
+            />
+          </span>
+          <p className="text-xs font-medium text-slate-800">{statusTitle}</p>
+        </div>
+        <p className="mt-1 text-[11px] text-slate-600">{statusDetail}</p>
+        {isRunning && !agentRunBlocked && (
+          <div className="mt-2 flex gap-1">
+            {INSIGHT_PROGRESS_STAGES.map((_, i) => (
+              <div
+                key={i}
+                className={`h-1 flex-1 rounded-full transition-colors ${
+                  i <= stageIdx ? "bg-brand-400" : "bg-slate-200"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+        {!isRunning && onRetry && !agentRunBlocked && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 rounded-md bg-brand-600 px-2.5 py-1 text-[11px] text-white hover:bg-brand-700"
+          >
+            重试分析
+          </button>
+        )}
+      </div>
+
+      <div className="grid min-h-0 flex-1 grid-cols-3 gap-2">
+        <Panel title="目标人群" subtitle={isRunning ? "生成中" : "等待中"}>
+          <div className="space-y-2">
+            <SkeletonCard lines={3} />
+            <SkeletonCard lines={2} />
+          </div>
+        </Panel>
+        <Panel title="场景痛点" subtitle={isRunning ? "生成中" : "等待中"}>
+          <div className="space-y-2">
+            <SkeletonCard lines={2} />
+            <SkeletonCard lines={2} />
+            <SkeletonCard lines={2} />
+          </div>
+        </Panel>
+        <Panel title="内容钩子" subtitle={isRunning ? "生成中" : "等待中"}>
+          <div className="space-y-2">
+            <SkeletonCard lines={3} />
+            <SkeletonCard lines={3} />
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
 export function InsightWorkbench({
   ctx,
   isRunning,
@@ -217,12 +366,102 @@ export function InsightWorkbench({
   onRunInsight,
   onUpdateDraft,
   onUpdateData,
-  onConfirm,
+  onSendCard,
+  onApprove,
+  onReject,
 }: InsightWorkbenchProps) {
   const data = ctx.insight_data;
   const draft = ctx.insight_draft;
   const [copied, setCopied] = useState(false);
   const synced = !!ctx.insight_confirmed;
+
+  const reviewStatus = ctx.insight_review?.status ?? "idle";
+  const reviewContactName = ctx.insight_review?.contact_name;
+
+  // ── 飞书联系人选择器 ──────────────────────────────────────
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [contacts, setContacts] = useState<FeishuContact[]>([]);
+  const [contactQuery, setContactQuery] = useState("");
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [contactsError, setContactsError] = useState<string | null>(null);
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
+  /** 通讯录权限未开通时，可手动填写 open_id / chat_id */
+  const [manualReceiveId, setManualReceiveId] = useState("");
+  const [manualReceiveType, setManualReceiveType] = useState<"open_id" | "chat_id">("open_id");
+  const [sending, setSending] = useState(false);
+  const [approving, setApproving] = useState(false);
+
+  const fetchContacts = async (query?: string) => {
+    setContactsLoading(true);
+    setContactsError(null);
+    try {
+      const res = await fetch(
+        `/api/feishu/contacts${query ? `?query=${encodeURIComponent(query)}` : ""}`
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setContactsError(json?.error || "拉取联系人失败");
+        setContacts([]);
+        return;
+      }
+      setContacts((json.contacts as FeishuContact[]) ?? []);
+    } catch {
+      setContactsError("网络错误，拉取联系人失败");
+      setContacts([]);
+    } finally {
+      setContactsLoading(false);
+    }
+  };
+
+  const openPicker = () => {
+    setPickerOpen(true);
+    setSelectedContactId(null);
+    void fetchContacts();
+  };
+
+  const filteredContacts = contactQuery.trim()
+    ? contacts.filter(
+        (c) =>
+          c.name.toLowerCase().includes(contactQuery.trim().toLowerCase()) ||
+          (c.email?.toLowerCase().includes(contactQuery.trim().toLowerCase()) ?? false)
+      )
+    : contacts;
+
+  const handleSendCard = async () => {
+    if (sending) return;
+    const contact = contacts.find((c) => c.openId === selectedContactId);
+    const manualId = manualReceiveId.trim();
+    const receiveId = contact?.openId || manualId;
+    if (!receiveId) return;
+    setSending(true);
+    try {
+      const reviewUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}${window.location.pathname}`
+          : undefined;
+      const ok = await onSendCard({
+        receiveId,
+        receiveIdType: contact ? "open_id" : manualReceiveType,
+        contactName: contact?.name || (manualReceiveType === "chat_id" ? "飞书群" : "手动联系人"),
+        reviewUrl,
+      });
+      if (ok) setPickerOpen(false);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const canSendCard = Boolean(selectedContactId || manualReceiveId.trim());
+
+  const handleApprove = async () => {
+    if (approving) return;
+    setApproving(true);
+    try {
+      await onApprove();
+    } finally {
+      setApproving(false);
+    }
+  };
 
   const toggleAudience = (id: string) => {
     if (!draft) return;
@@ -376,10 +615,6 @@ export function InsightWorkbench({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleFeishuSync = () => {
-    onConfirm();
-  };
-
   const canConfirm = (draft?.selected_audience_ids.length ?? 0) > 0 && !!data;
   const orderedPains = data && draft ? getOrderedPains(data, draft) : [];
   const isManuallyEdited = data?.generation_mode === "manual";
@@ -425,21 +660,24 @@ export function InsightWorkbench({
             置信度过低
           </div>
         )}
+        {reviewStatus === "rejected" && (
+          <div className="mt-2 flex items-center gap-1.5 rounded border border-red-300 bg-red-50 px-2 py-1.5 text-[11px] font-medium text-red-700">
+            <span>⛔ 审核未通过，流程已停止</span>
+            {reviewContactName && (
+              <span className="font-normal text-red-500">· 审核人 @{reviewContactName}</span>
+            )}
+          </div>
+        )}
       </header>
 
       <div className="min-h-0 flex-1 p-2">
         {!data && (
-          <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-200">
-            <button
-              type="button"
-              disabled={isRunning || agentRunBlocked}
-              title={agentRunBlocked ? "请配置 OPENAI_API_KEY，或使用顶栏「一键跑通 Demo」" : undefined}
-              onClick={onRunInsight}
-              className="mt-3 rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              {isRunning ? "分析中…" : "运行洞察 Agent"}
-            </button>
-          </div>
+          <InsightLoadingSkeleton
+            productName={ctx.product_name || "当前产品"}
+            isRunning={isRunning}
+            agentRunBlocked={agentRunBlocked}
+            onRetry={() => onRunInsight()}
+          />
         )}
 
         {data && draft && (
@@ -641,20 +879,214 @@ export function InsightWorkbench({
             >
               {copied ? "已复制 ✓" : "复制 JSON"}
             </button>
-            <button
-              type="button"
-              disabled={!canConfirm || synced}
-              onClick={handleFeishuSync}
-              className={`rounded-md px-3 py-1.5 text-xs disabled:opacity-50 ${
-                synced
-                  ? "cursor-default bg-emerald-600 text-white"
-                  : "bg-brand-600 text-white hover:bg-brand-700"
-              }`}
-            >
-              {synced ? "已同步" : "确认并同步飞书"}
-            </button>
+            {synced || reviewStatus === "approved" ? (
+              <span className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs text-white">
+                已确认
+              </span>
+            ) : reviewStatus === "sent" ? (
+              <>
+                <span className="self-center text-[10px] text-slate-500">
+                  已发送给{reviewContactName ? ` @${reviewContactName}` : ""} · 待审核
+                </span>
+                <button
+                  type="button"
+                  onClick={openPicker}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50"
+                >
+                  重新发送
+                </button>
+                <button
+                  type="button"
+                  onClick={onReject}
+                  className="rounded-md border border-red-300 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50"
+                >
+                  驳回
+                </button>
+                <button
+                  type="button"
+                  disabled={approving}
+                  onClick={handleApprove}
+                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {approving ? "确认中…" : "确认"}
+                </button>
+              </>
+            ) : reviewStatus === "rejected" ? (
+              <button
+                type="button"
+                disabled={!canConfirm}
+                onClick={openPicker}
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                重新发起审核
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!canConfirm}
+                onClick={openPicker}
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                确认并同步飞书
+              </button>
+            )}
           </div>
         </footer>
+      )}
+
+      {pickerOpen && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 p-4"
+          onMouseDown={() => setPickerOpen(false)}
+        >
+          <div
+            className="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">选择飞书联系人</h3>
+                <p className="text-[10px] text-slate-500">
+                  发送用户洞察卡片，附系统审核链接
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="关闭"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="border-b border-slate-100 px-4 py-2.5">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={contactQuery}
+                  onChange={(e) => setContactQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void fetchContacts(contactQuery.trim() || undefined);
+                  }}
+                  placeholder="搜索姓名或邮箱"
+                  className="flex-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => void fetchContacts(contactQuery.trim() || undefined)}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50"
+                >
+                  搜索
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+              {contactsLoading && (
+                <p className="px-2 py-6 text-center text-xs text-slate-400">加载中…</p>
+              )}
+              {!contactsLoading && contactsError && (
+                <div className="mx-2 my-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                  <p className="font-medium">通讯录拉取失败</p>
+                  <p className="mt-1 break-all opacity-90">{contactsError}</p>
+                  <p className="mt-2">
+                    请在飞书开放平台开通通讯录权限，或下方手动填写 open_id / chat_id。
+                  </p>
+                </div>
+              )}
+              {!contactsLoading && !contactsError && filteredContacts.length === 0 && (
+                <p className="px-2 py-6 text-center text-xs text-slate-400">未找到联系人</p>
+              )}
+              {!contactsLoading &&
+                !contactsError &&
+                filteredContacts.map((c) => {
+                  const active = selectedContactId === c.openId;
+                  return (
+                    <button
+                      key={c.openId}
+                      type="button"
+                      onClick={() => {
+                        setSelectedContactId(c.openId);
+                        setManualReceiveId("");
+                      }}
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
+                        active ? "bg-brand-50 ring-1 ring-brand-200" : "hover:bg-slate-50"
+                      }`}
+                    >
+                      {c.avatar ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={c.avatar}
+                          alt={c.name}
+                          className="h-7 w-7 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] text-slate-600">
+                          {c.name.slice(0, 1)}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-medium text-slate-900">
+                          {c.name}
+                        </span>
+                        {c.email && (
+                          <span className="block truncate text-[10px] text-slate-400">
+                            {c.email}
+                          </span>
+                        )}
+                      </span>
+                      {active && <span className="text-xs text-brand-600">✓</span>}
+                    </button>
+                  );
+                })}
+
+              <div className="mx-2 mt-2 rounded-lg border border-dashed border-slate-200 p-2.5">
+                <p className="text-[10px] font-medium text-slate-600">手动填写接收方（兜底）</p>
+                <div className="mt-1.5 flex gap-1.5">
+                  <select
+                    value={manualReceiveType}
+                    onChange={(e) =>
+                      setManualReceiveType(e.target.value as "open_id" | "chat_id")
+                    }
+                    className="rounded border border-slate-300 bg-white px-1.5 py-1 text-[10px]"
+                  >
+                    <option value="open_id">open_id</option>
+                    <option value="chat_id">chat_id</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={manualReceiveId}
+                    onChange={(e) => {
+                      setManualReceiveId(e.target.value);
+                      if (e.target.value.trim()) setSelectedContactId(null);
+                    }}
+                    placeholder={manualReceiveType === "chat_id" ? "oc_xxx" : "ou_xxx"}
+                    className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-[11px] outline-none focus:border-brand-400"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={!canSendCard || sending}
+                onClick={handleSendCard}
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                {sending ? "发送中…" : "发送卡片"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

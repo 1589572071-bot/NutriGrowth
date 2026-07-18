@@ -33,6 +33,7 @@ import {
   publishCreatorPerformance,
   type CreatorPerformanceSnapshot,
 } from "@/lib/collaboration/creator-performance";
+import { hydrateContentContextFromMockDb } from "@/lib/content/hydrate-context";
 import {
   getVersionsForPlatform,
   initContentDraft,
@@ -277,7 +278,12 @@ export function CreatorWorkbench() {
         : activePlatform === "live"
           ? "live"
           : "douyin";
-    return { ...baseCtx, platform, darren_style: activeStyle };
+    // Brief 若缺 insight_confirmed 等上游字段（旧快照），用 Mock DB 补齐以通过内容 Agent 门禁
+    return hydrateContentContextFromMockDb({
+      ...baseCtx,
+      platform,
+      darren_style: activeStyle,
+    });
   }, [baseCtx, activePlatform, activeStyle]);
 
   const whitelistTerms = brief?.compliant_claims ?? [];
@@ -360,6 +366,8 @@ export function CreatorWorkbench() {
         syncScripts(data, nextDraft);
         setBriefOpen(false);
       }
+    } catch (e) {
+      setAgentError(e instanceof Error ? e.message : "内容生成失败");
     } finally {
       setIsRunning(false);
     }

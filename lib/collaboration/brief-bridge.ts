@@ -277,6 +277,18 @@ export function buildBriefSnapshotFromCtx(ctx: WorkflowContext): BriefPackageSna
     published_at: new Date().toISOString(),
     deadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
     video_briefing: buildDefaultVideoBriefing(platform, sceneCount),
+    upstream_context: {
+      product_tags: ctx.product_tags,
+      insight_data: ctx.insight_data,
+      insight_draft: ctx.insight_draft,
+      insight_confirmed: ctx.insight_confirmed,
+      nutrition_data: ctx.nutrition_data,
+      nutrition_draft: ctx.nutrition_draft,
+      darren_data: ctx.darren_data,
+      darren_draft: ctx.darren_draft,
+      target_audience: ctx.target_audience,
+      marketing_goal: ctx.marketing_goal,
+    },
   };
 }
 
@@ -535,6 +547,7 @@ export function saveCreatorWorkspace(state: CreatorWorkspaceState): void {
 export function briefSnapshotToWorkflowContext(
   brief: BriefPackageSnapshot
 ): WorkflowContext {
+  const upstream = brief.upstream_context;
   return {
     session_id: brief.session_id,
     product_id: brief.product_id,
@@ -546,15 +559,27 @@ export function briefSnapshotToWorkflowContext(
     scenario_copy: brief.scenario_copy,
     pain_points: brief.pain_points,
     content_opportunities: brief.content_opportunities,
-    target_audience: brief.target_audience
-      ? {
-          segment: brief.target_audience,
-          identity: brief.target_audience_identity ?? "",
-          age_range: brief.target_audience_age_range ?? "",
-          traits: [],
-          core_needs: [],
-        }
-      : undefined,
+    target_audience:
+      upstream?.target_audience ??
+      (brief.target_audience
+        ? {
+            segment: brief.target_audience,
+            identity: brief.target_audience_identity ?? "",
+            age_range: brief.target_audience_age_range ?? "",
+            traits: [],
+            core_needs: [],
+          }
+        : undefined),
+    // Agent 1–3 已确认上下文（若 Brief 携带）：供生产内容 Agent 门禁
+    product_tags: upstream?.product_tags,
+    insight_data: upstream?.insight_data,
+    insight_draft: upstream?.insight_draft,
+    insight_confirmed: upstream?.insight_confirmed,
+    nutrition_data: upstream?.nutrition_data,
+    nutrition_draft: upstream?.nutrition_draft,
+    darren_data: upstream?.darren_data,
+    darren_draft: upstream?.darren_draft,
+    marketing_goal: upstream?.marketing_goal,
     darren_brief: brief.darren_brief,
     brief_id: brief.brief_id,
     platform: brief.platform.includes("小红书") ? "xiaohongshu" : "douyin",

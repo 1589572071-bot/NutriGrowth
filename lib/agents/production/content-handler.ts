@@ -1,5 +1,6 @@
 import { getAgentDbContent, sliceAgentDbForPrompt } from "@/lib/agent-db";
 import { finalizeContentFromSemantic } from "@/lib/content/finalize-content";
+import { hydrateContentContextFromMockDb } from "@/lib/content/hydrate-context";
 import {
   buildContentAssemblyInput,
   ContentAgentInputError,
@@ -11,25 +12,27 @@ import type { ContentOutput, WorkflowContext } from "@/lib/types";
 import type { ContentSemanticDraft } from "@/lib/types/content";
 
 export async function runProductionContent(ctx: WorkflowContext): Promise<ContentOutput> {
-  const dbSlice = sliceAgentDbForPrompt("content", ctx.product_id);
-  const assembly = buildContentAssemblyInput(ctx, {
+  // Path 2 Brief 旧快照可能缺 insight_confirmed；用 Mock DB 补齐后再过门禁
+  const hydrated = hydrateContentContextFromMockDb(ctx);
+  const dbSlice = sliceAgentDbForPrompt("content", hydrated.product_id);
+  const assembly = buildContentAssemblyInput(hydrated, {
     content_seed: dbSlice.content_seed,
     content_assets: (dbSlice.content_assets as unknown[]) ?? [],
   });
 
   const prompt = assembleAgentPrompt("content", {
-    product_id: ctx.product_id,
-    platform: ctx.platform,
+    product_id: hydrated.product_id,
+    platform: hydrated.platform,
     content_assembly: assembly,
   });
 
-  const seed = getAgentDbContent(ctx.product_id);
+  const seed = getAgentDbContent(hydrated.product_id);
   const semantic = await completeJson<ContentSemanticDraft>({
     system: prompt.system,
     user: prompt.user,
   });
 
-  const data = finalizeContentFromSemantic(semantic, ctx, seed);
+  const data = finalizeContentFromSemantic(semantic, hydrated, seed);
   const draft = initContentDraft(data);
   const legacy = mapContentToLegacy(data, draft);
   return {

@@ -1,5 +1,30 @@
-import type { KolDeliveries } from "@/lib/types/darren";
+import type { DarrenData, DarrenDraftState, KolDeliveries } from "@/lib/types/darren";
 import type { ContentData } from "@/lib/types/content";
+import type {
+  InsightConfirmedPayload,
+  InsightData,
+  InsightDraftState,
+  ProductTags,
+} from "@/lib/types/insight";
+import type { NutritionData, NutritionDraftState } from "@/lib/types/nutrition";
+import type { TargetAudience } from "@/lib/types";
+
+/**
+ * Agent 1–3 已确认的上游上下文，随 Brief 一起下发给达人创作台（Path 2），
+ * 供生产内容 Agent 通过 assertContentUpstream() 门禁。
+ */
+export interface BriefUpstreamContext {
+  product_tags?: ProductTags;
+  insight_data?: InsightData;
+  insight_draft?: InsightDraftState;
+  insight_confirmed?: InsightConfirmedPayload;
+  nutrition_data?: NutritionData;
+  nutrition_draft?: NutritionDraftState;
+  darren_data?: DarrenData;
+  darren_draft?: DarrenDraftState;
+  target_audience?: TargetAudience;
+  marketing_goal?: import("@/lib/types").MarketingGoal;
+}
 
 /** 达人侧成片拍摄与对标数据（Mock · 来自品牌/媒介） */
 export interface VideoShootBriefing {
@@ -49,6 +74,8 @@ export interface BriefPackageSnapshot {
   /** 合作截止（展示用） */
   deadline?: string;
   video_briefing?: VideoShootBriefing;
+  /** Agent 1–3 已确认上下文，供生产内容 Agent 门禁 */
+  upstream_context?: BriefUpstreamContext;
 }
 
 export type CreatorBriefStatus = "pending" | "in_progress" | "submitted";

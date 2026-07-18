@@ -214,6 +214,8 @@ export interface WorkflowContext {
   insight_data?: import("@/lib/types/insight").InsightData;
   insight_draft?: import("@/lib/types/insight").InsightDraftState;
   insight_confirmed?: import("@/lib/types/insight").InsightConfirmedPayload;
+  /** 飞书审核态（发送卡片 → 系统内确认/驳回） */
+  insight_review?: import("@/lib/types/insight").InsightReviewState;
 
   /** Agent 2 V2 */
   nutrition_data?: import("@/lib/types/nutrition").NutritionData;

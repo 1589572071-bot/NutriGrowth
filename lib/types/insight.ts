@@ -160,6 +160,17 @@ export interface InsightData {
   scoring_trace?: InsightScoringTrace;
 }
 
+export type InsightReviewStatus = "idle" | "sent" | "approved" | "rejected";
+
+/** 飞书审核态：发送卡片 → 系统内确认 / 驳回 */
+export interface InsightReviewState {
+  status: InsightReviewStatus;
+  contact_id?: string;
+  contact_name?: string;
+  sent_at?: string;
+  decided_at?: string;
+}
+
 export interface InsightConfirmedPayload {
   confirmed_audience_ids: string[];
   confirmed_pain_point_ids: string[];

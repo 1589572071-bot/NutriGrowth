@@ -13,12 +13,21 @@ export interface FeishuTableConfig {
   violation_cases?: string;
 }
 
+/** 飞书 IM 消息接收方（联系人 / 群） */
+export interface FeishuMessagingConfig {
+  /** 洞察报告默认发送的接收方 ID（open_id / user_id / email / chat_id 等） */
+  insightReceiveId: string | null;
+  /** receive_id 类型，默认 open_id */
+  receiveIdType: string;
+}
+
 export interface FeishuRuntimeConfig {
   configured: boolean;
   appId: string | null;
   appSecret: string | null;
   bitableAppToken: string | null;
   tables: FeishuTableConfig;
+  messaging: FeishuMessagingConfig;
   useAsPrimary: boolean;
   apiBase: string;
 }
@@ -43,12 +52,21 @@ export function getFeishuConfig(): FeishuRuntimeConfig {
 
   const configured = Boolean(appId && appSecret && bitableAppToken);
 
+  const messaging: FeishuMessagingConfig = {
+    // 洞察 Agent 完成后自动通知的默认联系人（可被 FEISHU_INSIGHT_RECEIVE_ID 覆盖）
+    insightReceiveId:
+      process.env.FEISHU_INSIGHT_RECEIVE_ID?.trim() ||
+      "ou_a18e990e7eb651a581d3a00bf7514c73",
+    receiveIdType: process.env.FEISHU_RECEIVE_ID_TYPE?.trim() || "open_id",
+  };
+
   return {
     configured,
     appId,
     appSecret,
     bitableAppToken,
     tables,
+    messaging,
     useAsPrimary: process.env.FEISHU_USE_AS_PRIMARY?.trim().toLowerCase() !== "false",
     apiBase: (process.env.FEISHU_API_BASE?.trim() || "https://open.feishu.cn").replace(/\/$/, ""),
   };

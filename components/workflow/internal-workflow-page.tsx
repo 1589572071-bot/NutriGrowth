@@ -51,7 +51,9 @@ export function InternalWorkflowPage() {
     updateContext,
     updateInsightDraft,
     updateInsightData,
-    confirmInsight,
+    sendInsightCardToContact,
+    approveInsightReview,
+    rejectInsightReview,
     updateNutritionDraft,
     updateNutritionData,
     runNutritionCopilotAction,
@@ -167,7 +169,23 @@ export function InternalWorkflowPage() {
 
   const handleStart = () => {
     const product = products.find((p) => p.product_id === selectedId);
-    if (product) selectProduct(product);
+    if (!product) return;
+    selectProduct(product);
+
+    // 选品「继续流程」即预跑洞察 Agent，进入洞察页时结果可能已在路上/就绪
+    const next = useWorkflowStore.getState();
+    const alreadyHasInsight = !!next.ctx?.insight_data;
+    const alreadyRunning =
+      next.stepStates.insight?.status === "running" || next.isRunning;
+    if (alreadyHasInsight || alreadyRunning) return;
+
+    if (manualAgentBlocked) {
+      useWorkflowStore.setState({
+        error: "请配置 LLM API Key 后再继续，或使用顶栏「一键跑通 Demo」",
+      });
+      return;
+    }
+    void runStep("insight");
   };
 
   const progressByProductId = useMemo(() => {
@@ -293,13 +311,15 @@ export function InternalWorkflowPage() {
                     onRunInsight={() => runStep("insight")}
                     onUpdateDraft={updateInsightDraft}
                     onUpdateData={updateInsightData}
-                    onConfirm={() => {
-                      if (confirmInsight()) {
+                    onSendCard={sendInsightCardToContact}
+                    onApprove={() => {
+                      if (approveInsightReview()) {
                         const next = useWorkflowStore.getState().stepStates;
                         if (next.nutrition?.confirmed) setActiveStep("darren");
                         else setActiveStep("nutrition");
                       }
                     }}
+                    onReject={rejectInsightReview}
                   />
                   </div>
                 )}

@@ -2,7 +2,13 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { getAgentService, withAgentExecutionMode, assertManualAgentExecutionAllowed, ManualAgentRequiresLlmError } from "@/lib/services";
+import {
+  getAgentService,
+  withAgentExecutionMode,
+  assertManualAgentExecutionAllowed,
+  ManualAgentRequiresLlmError,
+  isPipelineForcedDemo,
+} from "@/lib/services";
 import {
   flattenScriptsForAudit,
   getActiveScripts,
@@ -35,6 +41,10 @@ import { DEFAULT_CONTENT_DRAFT } from "@/lib/types/content";
 import { DEFAULT_DARREN_DRAFT } from "@/lib/types/darren";
 import { publishBriefPackage, buildBriefSnapshotFromCtx } from "@/lib/collaboration/brief-bridge";
 import { runDemoCrossPathChain } from "@/lib/demo/full-chain-demo";
+import {
+  INSIGHT_AUTO_NOTIFY_OPEN_ID,
+  INSIGHT_AUTO_NOTIFY_RECEIVE_ID_TYPE,
+} from "@/lib/feishu/insight-notify";
 import {
   initDarrenDraft,
   mapDarrenToLegacy,
@@ -101,6 +111,16 @@ interface WorkflowStore {
   updateInsightDraft: (patch: Partial<InsightDraftState>) => void;
   updateInsightData: (updater: (data: InsightData) => InsightData) => void;
   confirmInsight: () => boolean;
+  sendInsightCardToContact: (args: {
+    receiveId: string;
+    receiveIdType?: string;
+    contactName?: string;
+    reviewUrl?: string;
+  }) => Promise<boolean>;
+  /** 洞察 Agent 完成后自动通知默认飞书联系人 */
+  notifyInsightResultToFeishu: () => Promise<boolean>;
+  approveInsightReview: () => boolean;
+  rejectInsightReview: () => void;
   updateNutritionDraft: (patch: Partial<NutritionDraftState>) => void;
   updateNutritionData: (updater: (data: NutritionData) => NutritionData) => void;
   runNutritionCopilotAction: (
@@ -299,8 +319,192 @@ export const useWorkflowStore = create<WorkflowStore>()(
         });
         get().confirmStep("insight");
         get().addLog("用户洞察", "已确认洞察并同步至工作流上下文", "success");
-        get().addLog("飞书 Mock", "已模拟同步洞察报告至云文档（Demo）", "info");
         return true;
+      },
+
+      sendInsightCardToContact: async ({ receiveId, receiveIdType, contactName, reviewUrl }) => {
+        const ctx = get().ctx;
+        if (!ctx?.insight_data) {
+          set({ error: "请先生成用户洞察" });
+          return false;
+        }
+        if (!receiveId) {
+          set({ error: "请选择飞书联系人" });
+          return false;
+        }
+        const draft = ctx.insight_draft ?? initInsightDraft(ctx.insight_data);
+        if (draft.selected_audience_ids.length === 0) {
+          set({ error: "请至少勾选 1 个目标人群画像" });
+          return false;
+        }
+        get().addLog(
+          "飞书同步",
+          `正在将用户洞察报告发送至飞书联系人${contactName ? ` @${contactName}` : ""}…`,
+          "info"
+        );
+        try {
+          const res = await fetch("/api/feishu/insight-sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ctx,
+              receive_id: receiveId,
+              receive_id_type: receiveIdType,
+              review_url: reviewUrl,
+            }),
+          });
+          const json = await res.json().catch(() => ({} as Record<string, unknown>));
+          if (!res.ok) {
+            const msg = (json?.error as string) || "飞书同步失败";
+            const notConfigured =
+              json?.code === "FEISHU_MESSAGING_NOT_CONFIGURED" ||
+              json?.code === "CONTACT_NOT_CONFIGURED";
+            get().addLog("飞书同步", msg, notConfigured ? "warning" : "error");
+            set({ error: msg });
+            return false;
+          }
+          const current = get().ctx;
+          if (current) {
+            set({
+              ctx: {
+                ...current,
+                insight_review: {
+                  status: "sent",
+                  contact_id: receiveId,
+                  contact_name: contactName,
+                  sent_at: new Date().toISOString(),
+                },
+                updated_at: new Date().toISOString(),
+              },
+              error: null,
+            });
+          }
+          get().addLog(
+            "飞书同步",
+            `已发送用户洞察报告至飞书联系人${contactName ? ` @${contactName}` : ""}，等待系统内确认`,
+            "success"
+          );
+          return true;
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : "飞书同步失败";
+          get().addLog("飞书同步", msg, "error");
+          set({ error: msg });
+          return false;
+        }
+      },
+
+      /**
+       * 洞察 Agent（DeepSeek）返回完整结果后触发：
+       * 自动调用飞书发送 API，通知默认联系人。
+       * 发送失败只记日志，不阻断洞察结果展示。
+       */
+      notifyInsightResultToFeishu: async () => {
+        // 一键 Demo（Mock）不打真实飞书，避免误发
+        if (isPipelineForcedDemo()) return false;
+
+        const ctx = get().ctx;
+        if (!ctx?.insight_data) return false;
+
+        const receiveId = INSIGHT_AUTO_NOTIFY_OPEN_ID;
+        const reviewUrl =
+          typeof window !== "undefined"
+            ? `${window.location.origin}${window.location.pathname}`
+            : undefined;
+
+        get().addLog(
+          "飞书通知",
+          `洞察完成事件：正在发送结果至飞书联系人 ${receiveId.slice(0, 12)}…`,
+          "info"
+        );
+
+        try {
+          const res = await fetch("/api/feishu/insight-sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              ctx,
+              receive_id: receiveId,
+              receive_id_type: INSIGHT_AUTO_NOTIFY_RECEIVE_ID_TYPE,
+              review_url: reviewUrl,
+            }),
+          });
+          const json = await res.json().catch(() => ({} as Record<string, unknown>));
+          if (!res.ok) {
+            get().addLog(
+              "飞书通知",
+              (json?.error as string) || "自动发送飞书消息失败",
+              "warning"
+            );
+            return false;
+          }
+          const current = get().ctx;
+          if (current) {
+            set({
+              ctx: {
+                ...current,
+                insight_review: {
+                  status: "sent",
+                  contact_id: receiveId,
+                  contact_name: "用户484939",
+                  sent_at: new Date().toISOString(),
+                },
+                updated_at: new Date().toISOString(),
+              },
+            });
+          }
+          get().addLog(
+            "飞书通知",
+            "已将用户洞察完整结果发送至飞书联系人（用户484939）",
+            "success"
+          );
+          return true;
+        } catch (e) {
+          get().addLog(
+            "飞书通知",
+            e instanceof Error ? e.message : "自动发送飞书消息失败",
+            "warning"
+          );
+          return false;
+        }
+      },
+
+      approveInsightReview: () => {
+        const ok = get().confirmInsight();
+        if (!ok) return false;
+        const ctx = get().ctx;
+        if (ctx) {
+          set({
+            ctx: {
+              ...ctx,
+              insight_review: {
+                ...(ctx.insight_review ?? { status: "sent" }),
+                status: "approved",
+                decided_at: new Date().toISOString(),
+              },
+              updated_at: new Date().toISOString(),
+            },
+          });
+        }
+        get().addLog("飞书审核", "审核通过，继续下一步", "success");
+        return true;
+      },
+
+      rejectInsightReview: () => {
+        const ctx = get().ctx;
+        if (!ctx) return;
+        set({
+          ctx: {
+            ...ctx,
+            insight_review: {
+              ...(ctx.insight_review ?? { status: "sent" }),
+              status: "rejected",
+              decided_at: new Date().toISOString(),
+            },
+            updated_at: new Date().toISOString(),
+          },
+          error: "审核未通过",
+        });
+        get().addLog("飞书审核", "审核未通过，流程已停止", "error");
       },
 
       updateNutritionDraft: (patch) => {
@@ -961,6 +1165,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
             insight_data: insightOut.data,
             insight_draft: insightDraft,
             insight_confirmed: undefined,
+            insight_review: undefined,
             current_step: 2,
           };
 
@@ -979,6 +1184,10 @@ export const useWorkflowStore = create<WorkflowStore>()(
             },
             isRunning: false,
           });
+          // DeepSeek 洞察完整结果返回后：触发飞书通知事件
+          if (updated.insight_data) {
+            void get().notifyInsightResultToFeishu();
+          }
         } catch (e) {
           const msg = e instanceof Error ? e.message : "Agent 执行失败";
           get().addLog("系统", msg, "error");
@@ -1092,6 +1301,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
               insight_data: out.data,
               insight_draft: draft,
               insight_confirmed: undefined,
+              insight_review: undefined,
               current_step: 2,
             };
             get().addLog(
@@ -1267,6 +1477,10 @@ export const useWorkflowStore = create<WorkflowStore>()(
             },
             isRunning: false,
           });
+          // DeepSeek 洞察完整结果返回后：触发飞书通知事件
+          if (step === "insight" && updated.insight_data) {
+            void get().notifyInsightResultToFeishu();
+          }
         } catch (e) {
           const msg =
             e instanceof NutritionAgentInputError
