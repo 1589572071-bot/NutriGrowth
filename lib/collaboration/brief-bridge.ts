@@ -12,6 +12,7 @@ import { DEFAULT_KOL_DELIVERIES } from "@/lib/types/darren";
 import type { KolDeliveries } from "@/lib/types/darren";
 import type { WorkflowContext } from "@/lib/types";
 
+const ACTIVE_BRIEF_SESSION_KEY = "nutrigrowth-creator-active-brief";
 const LEGACY_BRIEF_KEY = "nutrigrowth-brief-package";
 const BRIEF_INBOX_KEY = "nutrigrowth-brief-inbox";
 const SUBMISSIONS_KEY = "nutrigrowth-creator-submissions";
@@ -58,6 +59,19 @@ export function normalizeCreatorPhase(
     return phase as CreatorWorkspaceState["phase"];
   }
   return "create";
+}
+
+/** 记住当前 Brief，便于从 Path 1 返回后恢复创作台会话 */
+export function rememberActiveCreatorBrief(briefId: string): void {
+  if (typeof window === "undefined" || !briefId) return;
+  sessionStorage.setItem(ACTIVE_BRIEF_SESSION_KEY, briefId);
+}
+
+export function getRememberedCreatorBriefId(): string | null {
+  if (typeof window === "undefined") return null;
+  const id = sessionStorage.getItem(ACTIVE_BRIEF_SESSION_KEY);
+  if (id && getBriefFromInbox(id)) return id;
+  return null;
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -373,6 +387,22 @@ export function isVideoApprovedByOps(briefId: string, productId?: string | null)
   const d = getEffectiveCreatorDeliveries(briefId, productId);
   if (!d) return false;
   return d.video.review_status === "approved";
+}
+
+/** 结合 Path 1 运营审核镜像，解析达人创作台应处阶段 */
+export function resolveCreatorPhaseForBrief(
+  briefId: string,
+  productId: string | undefined,
+  savedPhase: string
+): CreatorWorkspaceState["phase"] {
+  const phase = normalizeCreatorPhase(savedPhase);
+  const scriptApproved = isScriptApprovedByOps(briefId, productId);
+  const videoApproved = isVideoApprovedByOps(briefId, productId);
+
+  if (phase === "analytics" && !videoApproved) return "video";
+  if (scriptApproved && !videoApproved && phase === "create") return "video";
+  if (videoApproved && phase === "create") return "video";
+  return phase;
 }
 
 export function hasVideoDelivery(briefId: string, productId?: string | null): boolean {

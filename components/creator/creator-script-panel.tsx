@@ -99,6 +99,7 @@ interface CreatorScriptPanelProps {
   activePlatform: ContentPlatformKey;
   activeStyle: ContentStyleKey;
   whitelistTerms: string[];
+  forbiddenTerms: string[];
   isRunning: boolean;
   agentRunBlocked?: boolean;
   agentScore?: number;
@@ -120,6 +121,7 @@ export function CreatorScriptPanel({
   activePlatform,
   activeStyle,
   whitelistTerms,
+  forbiddenTerms,
   isRunning,
   agentRunBlocked = false,
   agentScore,
@@ -153,8 +155,8 @@ export function CreatorScriptPanel({
   }, [selectedVersion]);
 
   const complianceHits = useMemo(
-    () => scanAllScenesCompliance(douyinScenes, whitelistTerms),
-    [douyinScenes, whitelistTerms]
+    () => scanAllScenesCompliance(douyinScenes, whitelistTerms, forbiddenTerms),
+    [douyinScenes, whitelistTerms, forbiddenTerms]
   );
 
   const complianceScore = useMemo(
@@ -172,11 +174,9 @@ export function CreatorScriptPanel({
     }
     if (expandedInitVersionRef.current !== versionId) {
       expandedInitVersionRef.current = versionId;
-      setExpandedIds(
-        embedded ? douyinScenes.map((s) => s.scene_id) : [douyinScenes[0].scene_id]
-      );
+      setExpandedIds([douyinScenes[0].scene_id]);
     }
-  }, [embedded, selectedVersion?.version_id, douyinScenes]);
+  }, [selectedVersion?.version_id, douyinScenes]);
 
   const totalSpeechSeconds = useMemo(() => {
     if (!selectedVersion || !isDouyin(selectedVersion.content)) return 0;
@@ -376,7 +376,7 @@ export function CreatorScriptPanel({
     <>
       {isDouyin(selectedVersion.content) &&
         douyinScenes.map((scene, index) => {
-          const sceneHits = scanSceneCompliance(scene, whitelistTerms);
+          const sceneHits = scanSceneCompliance(scene, whitelistTerms, forbiddenTerms);
           const level = getSceneComplianceLevel(sceneHits);
           return (
             <SceneCard
@@ -528,7 +528,7 @@ export function CreatorScriptPanel({
               onClick={onRunSelfCheck}
               className="mt-3 w-full rounded-md border border-slate-300 py-1.5 text-[10px] hover:bg-white disabled:opacity-40"
             >
-              Agent 合规自检
+            合规检查
             </button>
           </div>
         ))}

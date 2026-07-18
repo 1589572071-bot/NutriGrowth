@@ -72,9 +72,35 @@ function findTermHits(
   return hits;
 }
 
+function scanTextForForbiddenTerms(
+  text: string,
+  sceneId: number,
+  field: FieldComplianceHit["field"],
+  forbiddenTerms: string[]
+): FieldComplianceHit[] {
+  const hits: FieldComplianceHit[] = [];
+  for (const term of forbiddenTerms) {
+    const trimmed = term.trim();
+    if (!trimmed || !text.includes(trimmed)) continue;
+    hits.push({
+      id: `${sceneId}-${field}-forbidden-${trimmed}`,
+      scene_id: sceneId,
+      field,
+      term: trimmed,
+      status: "blocked",
+      severity: "P0",
+      message: `🔴 严禁词：「${trimmed}」`,
+      suggestion: "删除或改为备案允许表述",
+      source: "营养助手 · 严禁表述",
+    });
+  }
+  return hits;
+}
+
 export function scanSceneCompliance(
   scene: DouyinScene,
-  whitelistTerms: string[] = []
+  whitelistTerms: string[] = [],
+  forbiddenTerms: string[] = []
 ): FieldComplianceHit[] {
   const hits: FieldComplianceHit[] = [];
   const id = scene.scene_id;
@@ -145,14 +171,29 @@ export function scanSceneCompliance(
     )
   );
 
+  hits.push(
+    ...scanTextForForbiddenTerms(scene.dialogue ?? "", id, "dialogue", forbiddenTerms),
+    ...scanTextForForbiddenTerms(scene.narrative ?? "", id, "narrative", forbiddenTerms),
+    ...scanTextForForbiddenTerms(scene.on_screen_text ?? "", id, "on_screen_text", forbiddenTerms)
+  );
+
   return hits;
 }
 
 export function scanAllScenesCompliance(
   scenes: DouyinScene[],
-  whitelistTerms: string[] = []
+  whitelistTerms: string[] = [],
+  forbiddenTerms: string[] = []
 ): FieldComplianceHit[] {
-  return scenes.flatMap((s) => scanSceneCompliance(s, whitelistTerms));
+  return scenes.flatMap((s) => scanSceneCompliance(s, whitelistTerms, forbiddenTerms));
+}
+
+export function scanPlainTextForbiddenTerms(
+  text: string,
+  forbiddenTerms: string[],
+  sceneId = 0
+): FieldComplianceHit[] {
+  return scanTextForForbiddenTerms(text, sceneId, "dialogue", forbiddenTerms);
 }
 
 export function computeComplianceScore(hits: FieldComplianceHit[]): number {

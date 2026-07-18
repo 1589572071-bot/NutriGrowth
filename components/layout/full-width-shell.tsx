@@ -1,8 +1,4 @@
-/** 突破根 layout max-w-7xl，工作台类页面占满视口宽 */
+/** 工作台占满 main 剩余区域，内容在内部滚动 */
 export function FullWidthShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative left-1/2 -my-8 -ml-[50vw] flex h-[calc(100vh-4.5rem)] w-screen max-w-none overflow-hidden">
-      {children}
-    </div>
-  );
+  return <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">{children}</div>;
 }

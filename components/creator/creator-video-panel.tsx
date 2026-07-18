@@ -143,7 +143,7 @@ export function CreatorVideoPanel({
               }`}
             >
               {selfCheckRunning ? (
-                "Agent 合规检测中…"
+                "合规扫描中…"
               ) : (
                 <>
                   成片合规 · {complianceScore}/100

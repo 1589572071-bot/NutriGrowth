@@ -98,6 +98,75 @@ interface ContactListResponse {
   };
 }
 
+interface ContactScopesResponse {
+  code: number;
+  msg: string;
+  data?: {
+    user_ids?: string[];
+    department_ids?: string[];
+  };
+}
+
+interface ContactBatchResponse {
+  code: number;
+  msg: string;
+  data?: {
+    items?: Array<{
+      open_id?: string;
+      name?: string;
+      email?: string;
+      mobile?: string;
+      avatar?: { avatar_72?: string; avatar_240?: string };
+    }>;
+  };
+}
+
+/** 应用通讯录可用范围较窄时，从 scopes + batch 拉取联系人 */
+async function listFeishuContactsFromScope(token: string, query?: string): Promise<FeishuContact[]> {
+  const cfg = getFeishuConfig();
+  const scopes = await fetchJson<ContactScopesResponse>(
+    `${cfg.apiBase}/open-apis/contact/v3/scopes`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (scopes.code !== 0) {
+    throw new Error(`飞书通讯录范围读取失败: ${scopes.msg || scopes.code}`);
+  }
+
+  const openIds = scopes.data?.user_ids ?? [];
+  if (openIds.length === 0) return [];
+
+  const batch = await fetchJson<ContactBatchResponse>(
+    `${cfg.apiBase}/open-apis/contact/v3/users/batch?user_id_type=open_id&${openIds
+      .map((id) => `user_ids=${encodeURIComponent(id)}`)
+      .join("&")}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  if (batch.code !== 0) {
+    throw new Error(`飞书通讯录读取失败: ${batch.msg || batch.code}`);
+  }
+
+  const contacts: FeishuContact[] = [];
+  for (const u of batch.data?.items ?? []) {
+    if (!u.open_id || !u.name) continue;
+    contacts.push({
+      openId: u.open_id,
+      name: u.name,
+      email: u.email,
+      mobile: u.mobile,
+      avatar: u.avatar?.avatar_72,
+    });
+  }
+
+  const q = query?.trim().toLowerCase();
+  return q
+    ? contacts.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          (c.email?.toLowerCase().includes(q) ?? false)
+      )
+    : contacts;
+}
+
 /**
  * 通过通讯录部门拉取联系人（tenant_access_token）。
  * 需应用开通「以应用身份读取通讯录 contact:user.base:readonly」等权限。
@@ -128,6 +197,10 @@ export async function listFeishuContacts(
     });
 
     if (payload.code !== 0) {
+      // 应用通讯录范围未含部门时，回退到 scopes 内可见用户
+      if (payload.msg?.includes("no dept authority") || payload.code === 40004) {
+        return listFeishuContactsFromScope(token, query);
+      }
       throw new Error(`飞书通讯录读取失败: ${payload.msg || payload.code}`);
     }
 

@@ -21,12 +21,12 @@ import { DarrenWorkbench } from "@/components/workbench/darren/darren-workbench"
 import { ProductSelectPanel } from "@/components/workbench/product-select-panel";
 import { Stepper } from "@/components/workbench/stepper";
 import { normalizeDarrenDraft } from "@/lib/darren/utils";
-import { AgentModeBadge } from "@/components/workflow/agent-mode-badge";
 import { useAgentRuntimeStatus } from "@/lib/hooks/use-agent-runtime-status";
 import { setClientLlmConfigured } from "@/lib/services";
 import { getLibraryService } from "@/lib/services/library-index";
 import { useWorkflowStore } from "@/lib/store/workflow-store";
 import { INTERNAL_WORKFLOW_STEPS, type Product, type WorkflowStep } from "@/lib/types";
+import { DEMO_PRIMARY_PRODUCT_ID } from "@/lib/analytics/company-analytics";
 
 export function InternalWorkflowPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -63,6 +63,7 @@ export function InternalWorkflowPage() {
     confirmDarren,
     confirmDarrenDispatch,
     prepareDarrenDispatchStep,
+    advanceInternalPipelineAfterConfirm,
     runStep,
     runFullPipeline,
     setActiveStep,
@@ -79,14 +80,29 @@ export function InternalWorkflowPage() {
   useEffect(() => {
     fetch("/api/catalog/products")
       .then((r) => r.json())
-      .then((data: { products: Product[] }) => setProducts(data.products ?? []))
+      .then((data: { products: Product[] }) => {
+        const list = data.products ?? [];
+        setProducts(list);
+        if (!ctx?.product_id) {
+          const demo =
+            list.find((p) => p.product_id === DEMO_PRIMARY_PRODUCT_ID) ?? list[0];
+          if (demo) setSelectedId(demo.product_id);
+        }
+      })
       .catch(() => {
         getLibraryService()
           .listProducts()
-          .then(setProducts)
+          .then((list) => {
+            setProducts(list);
+            if (!ctx?.product_id) {
+              const demo =
+                list.find((p) => p.product_id === DEMO_PRIMARY_PRODUCT_ID) ?? list[0];
+              if (demo) setSelectedId(demo.product_id);
+            }
+          })
           .catch(() => {});
       });
-  }, []);
+  }, [ctx?.product_id]);
 
   useEffect(() => {
     if (activeStep === "darren_confirm" && ctx?.darren_data && !ctx.darren_brief && !isRunning) {
@@ -163,8 +179,19 @@ export function InternalWorkflowPage() {
     }
     resetAll();
     resetGlobalPlatformState();
-    setSelectedId("");
+    setSelectedId(DEMO_PRIMARY_PRODUCT_ID);
     setSubmissionTick((t) => t + 1);
+  };
+
+  const handleRunFullPipeline = () => {
+    const product =
+      products.find((p) => p.product_id === DEMO_PRIMARY_PRODUCT_ID) ??
+      products.find((p) => p.product_id === selectedId) ??
+      products[0];
+    if (!product) return;
+    selectProduct(product);
+    setSelectedId(product.product_id);
+    void runFullPipeline();
   };
 
   const handleStart = () => {
@@ -181,7 +208,7 @@ export function InternalWorkflowPage() {
 
     if (manualAgentBlocked) {
       useWorkflowStore.setState({
-        error: "请配置 LLM API Key 后再继续，或使用顶栏「一键跑通 Demo」",
+        error: "请配置 LLM API Key 后再继续，或使用选品页「一键跑通全链路 Demo」",
       });
       return;
     }
@@ -225,8 +252,8 @@ export function InternalWorkflowPage() {
   const nutritionBusy = nutritionRunning || (isRunning && isNutritionStep);
 
   return (
-    <div className="flex h-full w-full">
-      <aside className="flex h-full w-52 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
+    <div className="flex h-full min-h-0 w-full overflow-hidden">
+      <aside className="flex h-full min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
         <div className="shrink-0 border-b border-slate-100 px-3 py-2.5">
           <p className="text-[10px] font-medium text-brand-600">内部协同</p>
           <h1 className="text-sm font-bold text-slate-900">品牌媒介工作台</h1>
@@ -261,28 +288,6 @@ export function InternalWorkflowPage() {
           </div>
         )}
 
-        {ctx && activeStep !== "select" && (
-          <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-slate-50/80 px-4 py-2">
-            <span className="rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold text-brand-800">
-              Path 1
-            </span>
-            <AgentModeBadge />
-            {manualAgentBlocked && (
-              <span className="text-[10px] text-amber-800">
-                单步 Agent 需 API Key · 全链路 Mock 请点「一键跑通全链路 Demo」
-              </span>
-            )}
-            <button
-              type="button"
-              disabled={isRunning}
-              onClick={() => runFullPipeline()}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-50"
-            >
-              {isRunning ? "运行中…" : "一键跑通全链路 Demo（Mock）"}
-            </button>
-          </div>
-        )}
-
         <div className="flex min-h-0 flex-1">
           <div
             className={`min-h-0 flex-1 ${
@@ -297,6 +302,8 @@ export function InternalWorkflowPage() {
                 onSelect={setSelectedId}
                 onStart={handleStart}
                 onResetGlobal={handleGlobalReset}
+                onRunFullPipeline={handleRunFullPipeline}
+                pipelineRunning={isRunning}
               />
             )}
 
@@ -314,9 +321,7 @@ export function InternalWorkflowPage() {
                     onSendCard={sendInsightCardToContact}
                     onApprove={() => {
                       if (approveInsightReview()) {
-                        const next = useWorkflowStore.getState().stepStates;
-                        if (next.nutrition?.confirmed) setActiveStep("darren");
-                        else setActiveStep("nutrition");
+                        void advanceInternalPipelineAfterConfirm("insight");
                       }
                     }}
                     onReject={rejectInsightReview}
@@ -342,7 +347,7 @@ export function InternalWorkflowPage() {
                     onUpdateData={updateNutritionData}
                     onConfirm={() => {
                       if (confirmNutrition()) {
-                        setActiveStep("darren");
+                        void advanceInternalPipelineAfterConfirm("nutrition");
                       }
                     }}
                   />
@@ -362,8 +367,7 @@ export function InternalWorkflowPage() {
                     onConfirm={() => {
                       const ok = confirmDarren();
                       if (ok) {
-                        prepareDarrenDispatchStep();
-                        setActiveStep("darren_confirm");
+                        void advanceInternalPipelineAfterConfirm("darren");
                       }
                       return ok;
                     }}
@@ -380,7 +384,7 @@ export function InternalWorkflowPage() {
                     onRunDarren={() => prepareDarrenDispatchStep()}
                     onUpdateDraft={updateDarrenDraft}
                     onUpdateContext={updateContext}
-                    onConfirm={confirmDarrenDispatch}
+                    onConfirm={() => confirmDarrenDispatch()}
                   />
                 )}
               </div>

@@ -311,18 +311,6 @@ function InsightLoadingSkeleton({
           <p className="text-xs font-medium text-slate-800">{statusTitle}</p>
         </div>
         <p className="mt-1 text-[11px] text-slate-600">{statusDetail}</p>
-        {isRunning && !agentRunBlocked && (
-          <div className="mt-2 flex gap-1">
-            {INSIGHT_PROGRESS_STAGES.map((_, i) => (
-              <div
-                key={i}
-                className={`h-1 flex-1 rounded-full transition-colors ${
-                  i <= stageIdx ? "bg-brand-400" : "bg-slate-200"
-                }`}
-              />
-            ))}
-          </div>
-        )}
         {!isRunning && onRetry && !agentRunBlocked && (
           <button
             type="button"
@@ -885,9 +873,6 @@ export function InsightWorkbench({
               </span>
             ) : reviewStatus === "sent" ? (
               <>
-                <span className="self-center text-[10px] text-slate-500">
-                  已发送给{reviewContactName ? ` @${reviewContactName}` : ""} · 待审核
-                </span>
                 <button
                   type="button"
                   onClick={openPicker}

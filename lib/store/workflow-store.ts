@@ -42,10 +42,6 @@ import { DEFAULT_DARREN_DRAFT } from "@/lib/types/darren";
 import { publishBriefPackage, buildBriefSnapshotFromCtx } from "@/lib/collaboration/brief-bridge";
 import { runDemoCrossPathChain } from "@/lib/demo/full-chain-demo";
 import {
-  INSIGHT_AUTO_NOTIFY_OPEN_ID,
-  INSIGHT_AUTO_NOTIFY_RECEIVE_ID_TYPE,
-} from "@/lib/feishu/insight-notify";
-import {
   initDarrenDraft,
   mapDarrenToLegacy,
   prepareDarrenDispatch,
@@ -65,6 +61,7 @@ import type {
   WorkflowContext,
   WorkflowStep,
 } from "@/lib/types";
+import { INTERNAL_WORKFLOW_STEPS } from "@/lib/types";
 import {
   mergeProductWorkspaces,
   snapshotFromStore,
@@ -119,6 +116,16 @@ interface WorkflowStore {
   }) => Promise<boolean>;
   /** 洞察 Agent 完成后自动通知默认飞书联系人 */
   notifyInsightResultToFeishu: () => Promise<boolean>;
+  /** 本 Tab Agent 分析完成后通知该步负责人（摘要 + 链接） */
+  notifyStepAgentCompleteToFeishu: (step: WorkflowStep, reviewUrl?: string) => Promise<boolean>;
+  /** @deprecated 使用 notifyStepAgentCompleteToFeishu */
+  notifyStepHandoffToFeishu: (
+    completedStep: WorkflowStep,
+    targetStep: WorkflowStep,
+    reviewUrl?: string
+  ) => Promise<boolean>;
+  /** Path 1：确认后自动进入下一步并运行 Agent */
+  advanceInternalPipelineAfterConfirm: (completedStep: WorkflowStep) => Promise<void>;
   approveInsightReview: () => boolean;
   rejectInsightReview: () => void;
   updateNutritionDraft: (patch: Partial<NutritionDraftState>) => void;
@@ -405,7 +412,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
         const ctx = get().ctx;
         if (!ctx?.insight_data) return false;
 
-        const receiveId = INSIGHT_AUTO_NOTIFY_OPEN_ID;
         const reviewUrl =
           typeof window !== "undefined"
             ? `${window.location.origin}${window.location.pathname}`
@@ -413,7 +419,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
 
         get().addLog(
           "飞书通知",
-          `洞察完成事件：正在发送结果至飞书联系人 ${receiveId.slice(0, 12)}…`,
+          "洞察完成事件：正在发送至 .env.local 配置的默认飞书收件人…",
           "info"
         );
 
@@ -423,8 +429,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               ctx,
-              receive_id: receiveId,
-              receive_id_type: INSIGHT_AUTO_NOTIFY_RECEIVE_ID_TYPE,
               review_url: reviewUrl,
             }),
           });
@@ -437,6 +441,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
             );
             return false;
           }
+          const receiveId = (json?.receive_id as string) || undefined;
           const current = get().ctx;
           if (current) {
             set({
@@ -445,7 +450,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
                 insight_review: {
                   status: "sent",
                   contact_id: receiveId,
-                  contact_name: "用户484939",
+                  contact_name: "默认收件人",
                   sent_at: new Date().toISOString(),
                 },
                 updated_at: new Date().toISOString(),
@@ -454,7 +459,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
           }
           get().addLog(
             "飞书通知",
-            "已将用户洞察完整结果发送至飞书联系人（用户484939）",
+            "已将用户洞察完整结果发送至默认飞书收件人（FEISHU_INSIGHT_RECEIVE_ID）",
             "success"
           );
           return true;
@@ -465,6 +470,98 @@ export const useWorkflowStore = create<WorkflowStore>()(
             "warning"
           );
           return false;
+        }
+      },
+
+      notifyStepAgentCompleteToFeishu: async (step, reviewUrl) => {
+        if (isPipelineForcedDemo()) return false;
+
+        const ctx = get().ctx;
+        if (!ctx) return false;
+
+        const meta = INTERNAL_WORKFLOW_STEPS.find((s) => s.id === step);
+        get().addLog(
+          "飞书通知",
+          `${meta?.label ?? step} Agent 已完成，正在通知负责人 ${meta?.owner ?? ""}…`,
+          "info"
+        );
+
+        try {
+          const url =
+            reviewUrl ??
+            (typeof window !== "undefined"
+              ? `${window.location.origin}${window.location.pathname}`
+              : undefined);
+
+          const res = await fetch("/api/feishu/step-notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ step, ctx, review_url: url }),
+          });
+          const json = await res.json().catch(() => ({} as Record<string, unknown>));
+          if (!res.ok) {
+            get().addLog(
+              "飞书通知",
+              (json?.error as string) || "Agent 完成飞书通知失败",
+              "warning"
+            );
+            return false;
+          }
+          get().addLog(
+            "飞书通知",
+            (json?.message as string) || "已发送 Agent 完成通知",
+            "success"
+          );
+          return true;
+        } catch (e) {
+          get().addLog(
+            "飞书通知",
+            e instanceof Error ? e.message : "Agent 完成飞书通知失败",
+            "warning"
+          );
+          return false;
+        }
+      },
+
+      notifyStepHandoffToFeishu: async (completedStep, targetStep, reviewUrl) =>
+        get().notifyStepAgentCompleteToFeishu(targetStep, reviewUrl),
+
+      advanceInternalPipelineAfterConfirm: async (completedStep) => {
+        if (get().workflowMode !== "internal") return;
+
+        const NEXT: Partial<Record<WorkflowStep, WorkflowStep>> = {
+          insight: "nutrition",
+          nutrition: "darren",
+          darren: "darren_confirm",
+        };
+        const targetStep = NEXT[completedStep];
+        if (!targetStep) return;
+
+        if (targetStep === "darren_confirm") {
+          set({ activeStep: targetStep, error: null });
+          get().prepareDarrenDispatchStep();
+          get().addLog("内部协同", "已进入交付审核，Brief 已就绪", "success");
+          return;
+        }
+
+        try {
+          assertManualAgentExecutionAllowed();
+        } catch (e) {
+          const message =
+            e instanceof ManualAgentRequiresLlmError
+              ? e.message
+              : e instanceof Error
+                ? e.message
+                : "需要配置 LLM API";
+          set({ activeStep: targetStep, error: message });
+          return;
+        }
+
+        await get().runStep(targetStep);
+        if (get().error) return;
+
+        if (targetStep === "nutrition") {
+          await get().runNutritionComplianceCheck();
         }
       },
 
@@ -644,6 +741,9 @@ export const useWorkflowStore = create<WorkflowStore>()(
             set({ error: "宣称合规审核未通过，请修改后重新审核" });
             return false;
           }
+          if (get().workflowMode === "internal") {
+            void get().notifyStepAgentCompleteToFeishu("nutrition");
+          }
           return true;
         } catch (e) {
           const message = e instanceof Error ? e.message : "合规审核失败";
@@ -684,7 +784,6 @@ export const useWorkflowStore = create<WorkflowStore>()(
         });
         get().confirmStep("nutrition");
         get().addLog("营养知识", "已确认卖点并同步至工作流上下文", "success");
-        get().addLog("飞书 Mock", "已模拟沉淀至企业百科（Demo）", "info");
         return true;
       },
 
@@ -1035,6 +1134,7 @@ export const useWorkflowStore = create<WorkflowStore>()(
           set({ error: "请先完成达人初选" });
           return false;
         }
+        const hadBrief = !!ctx.darren_brief;
         const prepared = prepareDarrenDispatch(ctx);
         if (!prepared) {
           set({ error: "无法生成合作 Brief" });
@@ -1063,6 +1163,9 @@ export const useWorkflowStore = create<WorkflowStore>()(
           `合作 Brief 已就绪 · 待发往 ${primary?.kol_name ?? "主推达人"} 进入拍摄`,
           "success"
         );
+        if (!hadBrief && get().workflowMode === "internal") {
+          void get().notifyStepAgentCompleteToFeishu("darren_confirm");
+        }
         return true;
       },
 
@@ -1477,9 +1580,12 @@ export const useWorkflowStore = create<WorkflowStore>()(
             },
             isRunning: false,
           });
-          // DeepSeek 洞察完整结果返回后：触发飞书通知事件
+          // 洞察 Agent 完成后通知负责人（内容运营 / 品牌增长）
           if (step === "insight" && updated.insight_data) {
             void get().notifyInsightResultToFeishu();
+          }
+          if (step === "darren" && get().workflowMode === "internal") {
+            void get().notifyStepAgentCompleteToFeishu("darren");
           }
         } catch (e) {
           const msg =

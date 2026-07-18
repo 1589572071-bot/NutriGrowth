@@ -47,7 +47,7 @@ const paths = [
 
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-8 py-2">
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
       <section className="text-center">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
           NutriGrowth AI

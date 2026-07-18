@@ -14,11 +14,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN">
-      <body className="min-h-screen antialiased">
+      <body className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] overflow-hidden antialiased">
         <Header />
-        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          {children}
-        </main>
+        <main className="relative min-h-0 overflow-x-hidden overflow-y-auto">{children}</main>
       </body>
     </html>
   );

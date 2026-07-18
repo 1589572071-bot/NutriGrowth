@@ -242,20 +242,27 @@ export function NutritionWorkbench({
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {!data && (
             <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center">
-              <p className="text-xs text-slate-600">
-                {insightReady
-                  ? "确认洞察后可运行 · 靶向生成痛点—依据映射"
-                  : "请先确认用户洞察（≥1 痛点）"}
-              </p>
-              <button
-                type="button"
-                disabled={isRunning || !insightReady || agentRunBlocked}
-                title={agentRunBlocked ? "请配置 OPENAI_API_KEY，或使用顶栏「一键跑通 Demo」" : undefined}
-                onClick={onRunNutrition}
-                className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
-              >
-                {isRunning ? "运行中…" : "运行营养 Agent"}
-              </button>
+              {isRunning ? (
+                <>
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-60" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
+                  </span>
+                  <p className="text-xs font-medium text-slate-700">营养知识 Agent 运行中…</p>
+                  <p className="text-[10px] text-slate-500">确认洞察后将自动进入本步</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-slate-600">
+                    {insightReady
+                      ? "等待上一步确认后自动运行"
+                      : "请先确认用户洞察（≥1 痛点）"}
+                  </p>
+                  {insightReady && agentRunBlocked && (
+                    <p className="text-[10px] text-amber-700">请配置 LLM API Key</p>
+                  )}
+                </>
+              )}
             </div>
           )}
 
@@ -344,14 +351,14 @@ export function NutritionWorkbench({
                 onClick={onRunNutrition}
                 className="rounded-md border border-slate-300 px-2.5 py-1 text-[10px] hover:bg-slate-50 disabled:opacity-50"
               >
-                重跑
+                重新生成
               </button>
               <button
                 type="button"
                 onClick={handleCopyJson}
                 className="rounded-md border border-slate-300 px-2.5 py-1 text-[10px] hover:bg-slate-50"
               >
-                {copied ? "已复制" : "JSON"}
+                {copied ? "已复制 ✓" : "复制 JSON"}
               </button>
               <button
                 type="button"
@@ -372,7 +379,7 @@ export function NutritionWorkbench({
                       : "border border-brand-300 bg-brand-600 text-white hover:bg-brand-700"
                 }`}
               >
-                {isRunning ? "门禁扫描中…" : "宣称合规门禁"}
+                {isRunning ? "检查中…" : "合规检查"}
               </button>
               <button
                 type="button"

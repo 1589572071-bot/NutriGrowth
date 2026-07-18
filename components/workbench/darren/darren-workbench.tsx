@@ -1201,21 +1201,25 @@ export function DarrenWorkbench({
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+      <div
+        className={`min-h-0 flex-1 p-3 ${
+          !data ? "flex flex-col overflow-hidden" : "space-y-3 overflow-y-auto"
+        }`}
+      >
         {!data ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             {isDispatch ? (
               <p className="text-sm text-slate-500">未选定达人</p>
+            ) : isRunning ? (
+              <>
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
+                </span>
+                <p className="text-sm text-slate-600">达人初选 Agent 匹配中…</p>
+              </>
             ) : (
-              <button
-                type="button"
-                disabled={isRunning || agentRunBlocked}
-                title={runBlockedTitle}
-                onClick={onRunDarren}
-                className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
-              >
-                {isRunning ? "匹配中…" : "运行达人初选 Agent"}
-              </button>
+              <p className="text-sm text-slate-500">等待上一步确认后自动运行</p>
             )}
           </div>
         ) : isDispatch && primary ? (

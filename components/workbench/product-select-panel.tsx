@@ -6,7 +6,6 @@ import {
   resolveInternalProductProgress,
   type InternalProductProgress,
 } from "@/lib/workflow/internal-product-progress";
-import { getProductStatusLabel } from "@/lib/catalog/product-labels";
 import type { Product } from "@/lib/types";
 
 interface ProductSelectPanelProps {
@@ -16,6 +15,8 @@ interface ProductSelectPanelProps {
   onSelect: (id: string) => void;
   onStart: () => void;
   onResetGlobal?: () => void;
+  onRunFullPipeline?: () => void;
+  pipelineRunning?: boolean;
 }
 
 export function ProductSelectPanel({
@@ -25,10 +26,11 @@ export function ProductSelectPanel({
   onSelect,
   onStart,
   onResetGlobal,
+  onRunFullPipeline,
+  pipelineRunning = false,
 }: ProductSelectPanelProps) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("全部");
-  const [pipelineOnly, setPipelineOnly] = useState(false);
 
   const categories = useMemo(() => {
     const set = new Set(products.map((p) => p.category));
@@ -39,7 +41,6 @@ export function ProductSelectPanel({
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       const matchCategory = category === "全部" || p.category === category;
-      const matchPipeline = !pipelineOnly || p.agent_pipeline_ready;
       const matchSearch =
         !q ||
         p.product_name.toLowerCase().includes(q) ||
@@ -47,9 +48,9 @@ export function ProductSelectPanel({
         p.category.toLowerCase().includes(q) ||
         p.sku_code.toLowerCase().includes(q) ||
         p.product_id.toLowerCase().includes(q);
-      return matchCategory && matchPipeline && matchSearch;
+      return matchCategory && matchSearch;
     });
-  }, [products, search, category, pipelineOnly]);
+  }, [products, search, category]);
 
   const selected = products.find((p) => p.product_id === selectedId);
   const selectedProgress = selectedId ? progressByProductId[selectedId] : undefined;
@@ -64,11 +65,19 @@ export function ProductSelectPanel({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="shrink-0 border-b border-slate-100 px-4 py-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-medium text-brand-700">内部协同 · 产品主数据</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-slate-900">选择产品</h2>
-            <p className="mt-1 text-[10px] text-slate-500">共 {products.length} 款 SKU</p>
+            {onRunFullPipeline && (
+              <button
+                type="button"
+                disabled={pipelineRunning}
+                onClick={onRunFullPipeline}
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                {pipelineRunning ? "运行中…" : "一键跑通全链路 Demo（Mock）"}
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -78,15 +87,6 @@ export function ProductSelectPanel({
               placeholder="搜索产品 / 品牌 / SKU"
               className="w-52 rounded-md border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-200 sm:w-60"
             />
-            <label className="flex items-center gap-1.5 text-xs text-slate-600">
-              <input
-                type="checkbox"
-                checked={pipelineOnly}
-                onChange={(e) => setPipelineOnly(e.target.checked)}
-                className="rounded border-slate-300"
-              />
-              仅 Demo 就绪
-            </label>
             {onResetGlobal && (
               <button
                 type="button"
@@ -154,32 +154,6 @@ export function ProductSelectPanel({
                     </span>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] ${
-                        p.status === "active"
-                          ? "bg-emerald-50 text-emerald-800"
-                          : p.status === "draft"
-                            ? "bg-amber-50 text-amber-800"
-                            : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {getProductStatusLabel(p.status)}
-                    </span>
-                    {p.agent_pipeline_ready ? (
-                      <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] text-violet-800">
-                        Demo 就绪
-                      </span>
-                    ) : (
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-                        元数据
-                      </span>
-                    )}
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
-                      {p.product_type}
-                    </span>
-                  </div>
-
                   <div className="mt-auto flex items-end justify-between gap-2 pt-3">
                     <div className="min-w-0">
                       <p className="font-mono text-[10px] text-slate-400">{p.sku_code}</p>
@@ -206,22 +180,16 @@ export function ProductSelectPanel({
       </div>
 
       <footer className="shrink-0 space-y-2 border-t border-slate-100 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>
-            显示 {filtered.length} / {products.length} 款
-            {selected && (
-              <span className="ml-2 text-brand-700">已选：{selected.product_name}</span>
+        {selected && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="text-brand-700">已选：{selected.product_name}</span>
+            {!selected.agent_pipeline_ready && (
+              <span className="text-amber-700">
+                提示：该产品 Agent 种子未配置，Demo 将 fallback 至钙铁锌
+              </span>
             )}
-          </span>
-          {selected && !selected.agent_pipeline_ready && (
-            <span className="text-amber-700">
-              提示：该产品 Agent 种子未配置，Demo 将 fallback 至钙铁锌
-            </span>
-          )}
-        </div>
-        <p className="text-[10px] leading-relaxed text-slate-500">
-          Path 1：选品 → 洞察 → 营养 → 达人初选 → 交付审核 → Path 3 复盘回写
-        </p>
+          </div>
+        )}
         <div className="flex justify-end">
           <button
             type="button"

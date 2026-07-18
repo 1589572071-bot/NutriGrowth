@@ -14,6 +14,7 @@ import {
   briefSnapshotToWorkflowContext,
   getBriefFromInbox,
   getCreatorSubmission,
+  getRememberedCreatorBriefId,
   getScriptReviewStatus,
   hasVideoDelivery,
   isScriptApprovedByOps,
@@ -21,12 +22,15 @@ import {
   listBriefInbox,
   loadCreatorWorkspace,
   normalizeCreatorPhase,
+  rememberActiveCreatorBrief,
+  resolveCreatorPhaseForBrief,
   CREATOR_SUBMISSION_EVENT,
   REVIEW_MIRROR_EVENT,
   saveCreatorWorkspace,
   submitCreatorScript,
   submitCreatorVideo,
 } from "@/lib/collaboration/brief-bridge";
+import { notifyCreatorSubmissionToFeishu } from "@/lib/feishu/notify-creator-submission";
 import {
   getCreatorPerformance,
   hasCreatorPerformance,
@@ -43,6 +47,11 @@ import { patchDeliverySlot } from "@/lib/darren/utils";
 import { buildCreatorDeliveryScript } from "@/lib/darren/delivery-script";
 import { getAgentService, setClientLlmConfigured, assertManualAgentExecutionAllowed, ManualAgentRequiresLlmError } from "@/lib/services";
 import { useAgentRuntimeStatus } from "@/lib/hooks/use-agent-runtime-status";
+import {
+  resolveScriptForbiddenTerms,
+  runScriptForbiddenWordCheck,
+} from "@/lib/content/script-forbidden-check";
+import { computeComplianceScore, scanPlainTextForbiddenTerms } from "@/lib/content/scene-compliance";
 import { flattenScriptsForAudit } from "@/lib/utils";
 import type {
   BriefInboxItem,
@@ -162,7 +171,6 @@ export function CreatorWorkbench() {
   );
 
   useEffect(() => {
-    if (!activeBriefId) return;
     const poll = () => setReviewTick((t) => t + 1);
     const id = setInterval(poll, 2500);
     const onStorage = (e: StorageEvent) => {
@@ -181,7 +189,7 @@ export function CreatorWorkbench() {
       window.removeEventListener(REVIEW_MIRROR_EVENT, onReviewMirror);
       window.removeEventListener("storage", onStorage);
     };
-  }, [activeBriefId]);
+  }, []);
 
   useEffect(() => {
     if (!activeBriefId || !brief) return;
@@ -195,11 +203,13 @@ export function CreatorWorkbench() {
   const applyWorkspace = useCallback(
     (ws: CreatorWorkspaceState, snapshot: BriefPackageSnapshot) => {
       skipSaveRef.current = true;
-      const normalizedPhase = normalizeCreatorPhase(ws.phase);
-      const approved = isVideoApprovedByOps(snapshot.brief_id, snapshot.product_id);
-      setPhase(
-        normalizedPhase === "analytics" && !approved ? "video" : normalizedPhase
+      const nextPhase = resolveCreatorPhaseForBrief(
+        snapshot.brief_id,
+        snapshot.product_id,
+        ws.phase
       );
+      const videoApproved = isVideoApprovedByOps(snapshot.brief_id, snapshot.product_id);
+      setPhase(nextPhase);
       setActivePlatform(ws.active_platform);
       setActiveStyle(ws.active_style);
       setDraft(ws.draft ?? DEFAULT_CONTENT_DRAFT);
@@ -214,7 +224,7 @@ export function CreatorWorkbench() {
           sub.kol_deliveries.shooting_script.review_status !== "empty"
       );
       setVideoSubmitted(hasVideoDelivery(snapshot.brief_id, snapshot.product_id));
-      if (approved && !getCreatorPerformance(snapshot.brief_id)) {
+      if (videoApproved && !getCreatorPerformance(snapshot.brief_id)) {
         publishCreatorPerformance(snapshot);
       }
       setPerformanceData(getCreatorPerformance(snapshot.brief_id));
@@ -236,18 +246,31 @@ export function CreatorWorkbench() {
     []
   );
 
-  const enterBrief = (briefId: string) => {
-    const snapshot = getBriefFromInbox(briefId);
-    if (!snapshot) return;
-    const ws = loadCreatorWorkspace(briefId) ?? {
-      ...workspaceFromBrief(briefId),
-      active_platform: defaultPlatform(snapshot),
-    };
-    setPickId(briefId);
-    setActiveBriefId(briefId);
-    setBrief(snapshot);
-    applyWorkspace(ws, snapshot);
-  };
+  const enterBrief = useCallback(
+    (briefId: string) => {
+      const snapshot = getBriefFromInbox(briefId);
+      if (!snapshot) return;
+      const ws = loadCreatorWorkspace(briefId) ?? {
+        ...workspaceFromBrief(briefId),
+        active_platform: defaultPlatform(snapshot),
+      };
+      rememberActiveCreatorBrief(briefId);
+      setPickId(briefId);
+      setActiveBriefId(briefId);
+      setBrief(snapshot);
+      applyWorkspace(ws, snapshot);
+    },
+    [applyWorkspace]
+  );
+
+  const restoredSessionRef = useRef(false);
+  useEffect(() => {
+    if (restoredSessionRef.current) return;
+    const remembered = getRememberedCreatorBriefId();
+    if (!remembered) return;
+    restoredSessionRef.current = true;
+    enterBrief(remembered);
+  }, [enterBrief]);
 
   const handleEnterBrief = () => {
     if (!pickId) return;
@@ -287,6 +310,16 @@ export function CreatorWorkbench() {
   }, [baseCtx, activePlatform, activeStyle]);
 
   const whitelistTerms = brief?.compliant_claims ?? [];
+
+  const forbiddenTerms = useMemo(
+    () =>
+      resolveScriptForbiddenTerms({
+        briefForbidden: brief?.forbidden_claims,
+        ctxForbidden: runCtx?.forbidden_claims,
+        nutritionRedlines: runCtx?.nutrition_data?.redline_claims,
+      }),
+    [brief?.forbidden_claims, runCtx?.forbidden_claims, runCtx?.nutrition_data?.redline_claims]
+  );
 
   const syncScripts = useCallback((data: ContentData, d: ContentDraftState) => {
     const legacy = mapContentToLegacy(data, d);
@@ -373,30 +406,54 @@ export function CreatorWorkbench() {
     }
   };
 
-  const handleSelfCheck = async () => {
-    if (!runCtx) return;
-    try {
-      assertManualAgentExecutionAllowed();
-    } catch (e) {
-      setAgentError(e instanceof ManualAgentRequiresLlmError ? e.message : "需要配置 LLM API");
+  const applyForbiddenWordCheck = useCallback(
+    (extraText = "") => {
+      if (extraText.trim()) {
+        const hits = scanPlainTextForbiddenTerms(extraText, forbiddenTerms);
+        const score = computeComplianceScore(hits);
+        setComplianceScore(score);
+        setBlocked(hits.some((h) => h.status === "blocked" && !h.confirmed));
+        setRiskItems([]);
+        return;
+      }
+      const result = runScriptForbiddenWordCheck({
+        contentData,
+        draft,
+        scripts,
+        activePlatform,
+        whitelistTerms,
+        forbiddenTerms,
+      });
+      setComplianceScore(result.score);
+      setBlocked(result.blocked);
+      setRiskItems([]);
+    },
+    [contentData, draft, scripts, activePlatform, whitelistTerms, forbiddenTerms]
+  );
+
+  useEffect(() => {
+    if (phase !== "create" || !contentData) {
+      if (phase === "create" && !contentData) {
+        setComplianceScore(null);
+        setBlocked(false);
+        setRiskItems([]);
+      }
       return;
     }
-    setAgentError(null);
-    const auditText =
-      phase === "video"
-        ? [videoUrl, flattenScriptsForAudit(scripts ?? undefined)].filter(Boolean).join("\n")
-        : flattenScriptsForAudit(scripts ?? undefined);
-    if (!auditText.trim()) return;
-    setIsRunning(true);
-    try {
-      const service = getAgentService();
-      const report = await service.runCompliance(auditText, runCtx);
-      setComplianceScore(report.compliance_score);
-      setBlocked(report.blocked_flag);
-      setRiskItems(report.risk_items ?? []);
-    } finally {
-      setIsRunning(false);
+    applyForbiddenWordCheck();
+  }, [phase, contentData, draft, scripts, activePlatform, forbiddenTerms, whitelistTerms, applyForbiddenWordCheck]);
+
+  const handleSelfCheck = () => {
+    if (phase === "video") {
+      const auditText = [videoUrl, flattenScriptsForAudit(scripts ?? undefined)]
+        .filter(Boolean)
+        .join("\n");
+      if (!auditText.trim()) return;
+      applyForbiddenWordCheck(auditText);
+      return;
     }
+    if (!contentData && !scripts) return;
+    applyForbiddenWordCheck();
   };
 
   const handleSubmitScript = () => {
@@ -421,6 +478,18 @@ export function CreatorWorkbench() {
       kol_deliveries: deliveries,
       creator_self_check_score: complianceScore ?? undefined,
     });
+    void notifyCreatorSubmissionToFeishu(
+      "script",
+      brief,
+      {
+        brief_id: brief.brief_id,
+        product_id: brief.product_id,
+        session_id: brief.session_id,
+        submitted_at: now,
+        kol_deliveries: deliveries,
+        creator_self_check_score: complianceScore ?? undefined,
+      }
+    );
     setScriptSubmitted(true);
     setReviewTick((t) => t + 1);
     reloadInbox();
@@ -454,6 +523,24 @@ export function CreatorWorkbench() {
       },
       complianceScore ?? undefined
     );
+    void notifyCreatorSubmissionToFeishu("video", brief, {
+      brief_id: brief.brief_id,
+      product_id: brief.product_id,
+      session_id: brief.session_id,
+      submitted_at: now,
+      kol_deliveries: {
+        ...DEFAULT_KOL_DELIVERIES,
+        video: {
+          text: "",
+          video_url: videoUrl,
+          review_status: "submitted",
+          submitted_at: now,
+          compliance_score: complianceScore ?? undefined,
+          blocked_flag: blocked,
+        },
+      },
+      creator_self_check_score: complianceScore ?? undefined,
+    });
     setVideoSubmitted(true);
     setReviewTick((t) => t + 1);
     reloadInbox();
@@ -509,8 +596,8 @@ export function CreatorWorkbench() {
   const briefSelected = !!activeBriefId && !!brief;
 
   return (
-    <div className="flex h-full w-full">
-      <aside className="flex h-full w-52 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
+    <div className="flex h-full min-h-0 w-full overflow-hidden">
+      <aside className="flex h-full min-h-0 w-52 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white">
         <div className="shrink-0 border-b border-slate-100 px-3 py-2.5">
           <p className="text-[10px] font-medium text-violet-700">Path 2 · 达人创作</p>
           <h1 className="text-sm font-bold text-slate-900">达人媒介工作台</h1>
@@ -570,11 +657,7 @@ export function CreatorWorkbench() {
           </div>
         )}
 
-        <div
-          className={`flex min-h-0 min-w-0 flex-1 w-full ${
-            isSelectPhase ? "overflow-hidden px-2 py-2" : "overflow-hidden px-2 py-2"
-          }`}
-        >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-2 py-2">
           {isSelectPhase ? (
             <CreatorBriefSelectPanel
               briefs={inbox}
@@ -586,7 +669,7 @@ export function CreatorWorkbench() {
             <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 {phase === "create" && (
-                  <>
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                     <div className="mx-2 mt-2 shrink-0">
                       <CollapsibleSection
                         title="合作 Brief"
@@ -611,17 +694,6 @@ export function CreatorWorkbench() {
                         已驳回
                       </div>
                     )}
-                    {scriptApprovedByOps && phase === "create" && (
-                      <div className="mx-2 mt-2 flex shrink-0 items-center justify-end gap-2 rounded-md border border-brand-200 bg-brand-50 px-3 py-2">
-                        <button
-                          type="button"
-                          onClick={() => setPhase("video")}
-                          className="shrink-0 rounded bg-brand-600 px-2.5 py-1 text-[10px] text-white hover:bg-brand-700"
-                        >
-                          进入成片对照 →
-                        </button>
-                      </div>
-                    )}
                     <div className="min-h-0 flex-1 overflow-hidden px-2 pb-2 pt-2">
                       <CreatorScriptPanel
                         embedded
@@ -632,10 +704,11 @@ export function CreatorWorkbench() {
                         activePlatform={activePlatform}
                         activeStyle={activeStyle}
                         whitelistTerms={whitelistTerms}
+                        forbiddenTerms={forbiddenTerms}
                         isRunning={isRunning}
                         agentRunBlocked={agentRunBlocked}
-                        agentScore={complianceScore ?? undefined}
-                        riskItems={riskItems}
+                        agentScore={undefined}
+                        riskItems={[]}
                         onGenerate={handleGenerate}
                         onPlatformChange={handlePlatformChange}
                         onStyleChange={setActiveStyle}
@@ -646,11 +719,11 @@ export function CreatorWorkbench() {
                         onRunSelfCheck={handleSelfCheck}
                       />
                     </div>
-                  </>
+                  </div>
                 )}
 
                 {phase === "video" && (
-                  <div className="h-full overflow-y-auto p-2">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2">
                     <CreatorVideoPanel
                       contentData={contentData}
                       draft={draft}
@@ -668,7 +741,9 @@ export function CreatorWorkbench() {
                 )}
 
                 {phase === "analytics" && (
-                  <CreatorDataDashboard data={performanceData} videoUnlocked={analyticsUnlocked} />
+                  <div className="min-h-0 flex-1 overflow-hidden">
+                    <CreatorDataDashboard data={performanceData} videoUnlocked={analyticsUnlocked} />
+                  </div>
                 )}
               </div>
 
@@ -681,11 +756,12 @@ export function CreatorWorkbench() {
                       focusedSceneId={complianceBridge.focusedSceneId}
                       onLocateScene={complianceBridge.locateScene}
                       onFixAll={complianceBridge.fixAllBlocked}
-                      agentScore={complianceBridge.agentScore}
-                      riskItems={complianceBridge.riskItems}
+                      agentScore={undefined}
+                      riskItems={[]}
                       onRunAgentCheck={handleSelfCheck}
-                      agentCheckRunning={isRunning}
+                      agentCheckRunning={false}
                       agentCheckDisabled={!contentData}
+                      agentCheckLabel="重新扫描严禁词"
                     />
                   ) : (
                     <div className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -701,7 +777,7 @@ export function CreatorWorkbench() {
                                 blocked || complianceScore < 60 ? "text-red-800" : "text-brand-800"
                               }`}
                             >
-                              Agent 评分 {complianceScore}/100
+                              严禁词扫描 {complianceScore}/100
                             </p>
                           </div>
                         )}
@@ -709,11 +785,11 @@ export function CreatorWorkbench() {
                       <div className="shrink-0 border-t border-slate-100 p-2">
                         <button
                           type="button"
-                          disabled={isRunning || !contentData}
+                          disabled={!contentData}
                           onClick={handleSelfCheck}
                           className="w-full rounded-md border border-brand-300 bg-brand-50 px-2 py-1.5 text-[10px] font-medium text-brand-800 hover:bg-brand-100 disabled:opacity-40"
                         >
-                          {isRunning ? "检测中…" : "Agent 合规自检"}
+                          严禁词合规检查
                         </button>
                       </div>
                     </div>
@@ -774,7 +850,7 @@ export function CreatorWorkbench() {
           )}
 
           {phase === "video" && (
-            <>
+            <div className="ml-auto flex flex-wrap gap-2">
               <button
                 type="button"
                 disabled={isGeneratingVideo}
@@ -783,25 +859,15 @@ export function CreatorWorkbench() {
               >
                 {isGeneratingVideo ? "生成中…" : "生成视频"}
               </button>
-              <div className="ml-auto flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={isRunning || !videoReady}
-                  onClick={handleSelfCheck}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 disabled:opacity-40"
-                >
-                  {isRunning ? "检测中…" : "成片合规自检"}
-                </button>
-                <button
-                  type="button"
-                  disabled={!videoReady || videoSubmitted || blocked}
-                  onClick={handleSubmitVideo}
-                  className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-40"
-                >
-                  {videoSubmitted ? "成片已提交 ✓" : "提交成片"}
-                </button>
-              </div>
-            </>
+              <button
+                type="button"
+                disabled={!videoReady || videoSubmitted || blocked}
+                onClick={handleSubmitVideo}
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-700 disabled:opacity-40"
+              >
+                {videoSubmitted ? "成片已提交 ✓" : "提交成片"}
+              </button>
+            </div>
           )}
 
           {phase === "analytics" && analyticsUnlocked && (

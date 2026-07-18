@@ -19,6 +19,7 @@ interface ComplianceEmbedPanelProps {
   onRunAgentCheck?: () => void;
   agentCheckRunning?: boolean;
   agentCheckDisabled?: boolean;
+  agentCheckLabel?: string;
 }
 
 function countSeverity(hits: FieldComplianceHit[], severity: string) {
@@ -41,6 +42,7 @@ export function ComplianceEmbedPanel({
   onRunAgentCheck,
   agentCheckRunning = false,
   agentCheckDisabled = false,
+  agentCheckLabel = "严禁词合规检查",
 }: ComplianceEmbedPanelProps) {
   const openHits = hits.filter((h) => !h.confirmed && h.status !== "whitelist");
   const displayScore = agentScore ?? score;
@@ -144,7 +146,7 @@ export function ComplianceEmbedPanel({
                 disabled={agentCheckDisabled || agentCheckRunning}
                 className="w-full rounded-md border border-brand-300 bg-brand-50 px-2 py-1.5 text-[10px] font-medium text-brand-800 hover:bg-brand-100 disabled:opacity-40"
               >
-                {agentCheckRunning ? "检测中…" : "Agent 合规自检"}
+                {agentCheckRunning ? "检测中…" : agentCheckLabel}
               </button>
             )}
             {!readOnly && (

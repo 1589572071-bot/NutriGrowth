@@ -66,7 +66,7 @@ export function Stepper({
                           : "bg-slate-200 text-slate-600"
                 }`}
               >
-                {locked ? "🔒" : state === "done" ? statusIcon.done : i}
+                {locked ? "🔒" : state === "done" ? statusIcon.done : i + 1}
               </span>
               <div className="min-w-0">
                 <p
